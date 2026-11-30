@@ -1,3 +1,5 @@
+require "rhoella"
+
 module IsoDoc
   module XrefGen
     module OlTypeProvider
@@ -16,7 +18,7 @@ module IsoDoc
         when 1 then (96 + @num).chr.to_s
         else
           if @style == :japanese
-            @num.localize(:ja).spellout
+            Rhoella.spellout(@num, locale: "ja", ruleset: "spellout-numbering")
           else
             @num.to_s
           end

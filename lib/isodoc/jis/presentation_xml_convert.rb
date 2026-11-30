@@ -1,3 +1,5 @@
+require "rhoella"
+
 module IsoDoc
   module Jis
     class PresentationXMLConvert < IsoDoc::Iso::PresentationXMLConvert
@@ -76,7 +78,8 @@ module IsoDoc
         x or return
         /^\d+$/.match?(x.text) or return
         num = x.text.to_i
-        @autonumbering_style == :japanese and num = num.localize(:ja).spellout
+        @autonumbering_style == :japanese and
+          num = Rhoella.spellout(num, locale: "ja", ruleset: "spellout-numbering")
         x.next =
           %(<edition language="#{@lang}" numberonly="true">#{num}</edition>)
         num
@@ -95,7 +98,7 @@ module IsoDoc
         super
         a = docxml.at(ns("//localized-strings")) or return
         ret = (0..1000).map do |i|
-          n = i.localize(:ja).spellout
+          n = Rhoella.spellout(i, locale: "ja", ruleset: "spellout-numbering")
           "<localized-string key='#{i}' language='ja'>#{n}</localized-string>"
         end.join("\n")
         a << ret
