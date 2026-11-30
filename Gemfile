@@ -23,3 +23,7 @@ gem "metanorma-utils", "~> 2.0" # GcBudget + table cell buffer
 gem "metanorma-core", "~> 0.2.7" # published flavor/taste table (metanorma-core#18)
 gem "mn-requirements", "~> 0.5.17" # 0.5.17 drops relaton-render: the frozen 3.0 gem carried the pre-reconciliation JIS styles and shadowed the relaton gem's engine (metanorma-jis#551)
 gem "lutaml-model", "~> 0.8"  # tracking; relaton floors ~> 0.8.113
+
+# kaleidl loads the LADL label-style profile carried as data under lib/
+# (metanorma-document#215 item 5); dev-bundle test dependency only
+gem "kaleidl", "~> 0.1"
