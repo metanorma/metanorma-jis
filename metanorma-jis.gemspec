@@ -39,6 +39,11 @@ Gem::Specification.new do |spec|
   # approved reconciliation (relaton#575) first ships in 3.1.8. An older
   # transitive relaton would render pre-reconciliation citations.
   spec.add_dependency "relaton", "~> 3.1", ">= 3.1.8"
+  # rhoella-cldr is the sealed CLDR data package rhoella reads; both are
+  # declared because the ja spellout paths address the package directly
+  # (twitter_cldr retirement)
+  spec.add_dependency "rhoella", "~> 0.1"
+  spec.add_dependency "rhoella-cldr", "~> 0.1"
   spec.add_dependency "uniword", "~> 1.5"
 
   spec.add_development_dependency "debug"

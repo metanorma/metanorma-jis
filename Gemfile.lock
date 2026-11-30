@@ -25,12 +25,14 @@ GIT
 PATH
   remote: .
   specs:
-    metanorma-jis (1.2.5)
+    metanorma-jis (1.2.6)
       japanese_calendar (~> 0)
       liquid (~> 5.4)
       metanorma-iso (>= 3.4.2)
       pubid (~> 2.0.3)
       relaton (~> 3.1, >= 3.1.8)
+      rhoella (~> 0.1)
+      rhoella-cldr (~> 0.1)
       uniword (~> 1.5)
 
 GEM
@@ -1026,7 +1028,8 @@ GEM
     rfcxml (0.4.5)
       lutaml-model (~> 0.8.0)
       nokogiri
-    rhoella (0.1.2)
+    rhoella (0.1.6)
+    rhoella-cldr (0.1.1)
     roman-numerals (0.3.0)
     rouge (4.7.0)
     rspec (3.13.2)
@@ -1489,7 +1492,7 @@ CHECKSUMS
   metanorma-core (0.2.9) sha256=8bf01ac0328f0d764a94b1bb927a88ca5a1fbb3a64d57dcfc48ffc4107f8b4d4
   metanorma-document (0.5.17) sha256=ace5e374afddcecc29b159d4fa1c7d230ef2cb5b8f31992c602c0c50ea9f1683
   metanorma-iso (3.5.30)
-  metanorma-jis (1.2.5)
+  metanorma-jis (1.2.6)
   metanorma-mirror (1.0.0)
   metanorma-plugin-glossarist (0.5.12) sha256=9ba546a7a6d3b2a9a28ebe7b887b1bd0b91e8b20bd99dac44bcfdb6999566410
   metanorma-plugin-lutaml (0.7.81) sha256=c03e1641a75d756bedf5e714bbbc5fc4c760798d837a2f864c7f393ab4889aa6
@@ -1592,7 +1595,8 @@ CHECKSUMS
   reverse_markdown (2.1.1) sha256=b2206466b682ac1177b6b8ec321d00a84fca02d096c5d676a7a0cc5838dc0701
   rexml (3.4.4) sha256=19e0a2c3425dfbf2d4fc1189747bdb2f849b6c5e74180401b15734bc97b5d142
   rfcxml (0.4.5) sha256=64e116de26cb5447bcd9132c4324844a55ce30dd033fd1e35ca08a9693c4ce02
-  rhoella (0.1.2) sha256=a1275915b088d83ed6cef0b96360e8d53e20eb488417cb51e753158c46bba32e
+  rhoella (0.1.6) sha256=4aa3a0c6cfc86b783604e0b6d36a5a99a5956addb42597457f61f6c4190c26e7
+  rhoella-cldr (0.1.1) sha256=3003bc95d715e2d7361e3285490a3b032a16813eb4464e9885e396384765cc12
   roman-numerals (0.3.0) sha256=76f3d7c4b4da10e2352764d3b7d0da27af60eff1fd4c0b02d2415db82908ca24
   rouge (4.7.0) sha256=dba5896715c0325c362e895460a6d350803dbf6427454f49a47500f3193ea739
   rspec (3.13.2) sha256=206284a08ad798e61f86d7ca3e376718d52c0bc944626b2349266f239f820587
