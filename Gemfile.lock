@@ -26,7 +26,7 @@ GIT
 PATH
   remote: .
   specs:
-    metanorma-jis (1.2.7)
+    metanorma-jis (1.2.8)
       japanese_calendar (~> 0)
       liquid (~> 5.4)
       metanorma-iso (>= 3.4.2)
@@ -1472,7 +1472,7 @@ CHECKSUMS
   metanorma-core (0.2.14) sha256=0b96a5484afa048163b1234d572674a6e1216f3027bd583da3a2037dd2fdd73c
   metanorma-document (0.5.22) sha256=0dce8f09850cd2bbc966ee2788bfe56928566cfb2e0d4c65c3f6755b3cb8b76a
   metanorma-iso (3.5.37)
-  metanorma-jis (1.2.7)
+  metanorma-jis (1.2.8)
   metanorma-mirror (1.0.0)
   metanorma-plugin-glossarist (0.5.12) sha256=9ba546a7a6d3b2a9a28ebe7b887b1bd0b91e8b20bd99dac44bcfdb6999566410
   metanorma-plugin-lutaml (0.7.95) sha256=b413e72fb4eca38d10984c99e8c911c9621d64fe9a8db8362565ce75647a6ee1
