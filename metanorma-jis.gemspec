@@ -41,7 +41,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "relaton", "~> 3.1", ">= 3.1.8"
   # rhoella-cldr is the sealed CLDR data package rhoella reads; both are
   # declared because the ja spellout paths address the package directly
-  # (twitter_cldr retirement)
+  # (rhoella CLDR migration)
   spec.add_dependency "rhoella", "~> 0.1"
   spec.add_dependency "rhoella-cldr", "~> 0.1"
   spec.add_dependency "uniword", "~> 1.5"
