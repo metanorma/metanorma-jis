@@ -7,6 +7,33 @@ module Metanorma
       # register alongside the ISO classes the parent renderer covers
       # (exact-class dispatch, OGC pattern).
       class Renderer < Metanorma::Iso::Html::Renderer
+        # --- Flavor theme wiring ---
+
+        # Per-class flavor theme dir (the iso#1929 convention): this
+        # subclass declares its own gem's dir — subclasses do not
+        # inherit ISO's.
+        @theme_dir = THEME_DIR
+
+        class << self
+          attr_accessor :theme_dir
+        end
+
+        # The flavor's own theme dir, loaded through the same
+        # Theme.from_theme_dir path the harness's theme_override seam
+        # uses (BaseRenderer#load_theme_override): JIS rendering reads
+        # this gem's theme.yaml + templates/ directly and never falls
+        # back to the engine's data/themes copies. An explicit `theme:`
+        # passed to Generator.generate still wins.
+        def resolve_theme
+          return load_theme_override(@theme_override) if @theme_override
+
+          if (dir = self.class.theme_dir)
+            Metanorma::Html::Theme.from_theme_dir(dir)
+          else
+            Metanorma::Html::Theme.load(flavor_name)
+          end
+        end
+
         register_render "Metanorma::Jis::Document::Root", :render_document
         register_render "Metanorma::Jis::Document::Sections::JisAnnexSection",
                         :render_annex
