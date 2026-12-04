@@ -19,3 +19,6 @@ tmp_inspect_styles.rb
 
 # Cached reference data
 spec/relatondb/
+
+# Libraries carry no lockfile (owner ruling; see metanorma-iec#635)
+Gemfile.lock
