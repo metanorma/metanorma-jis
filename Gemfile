@@ -4,7 +4,7 @@ git_source(:github) { |repo| "https://github.com/#{repo}" }
 gemspec
 
 
-gem "metanorma-standoc", "~> 3.5.7" # Standoc::Document rename
+gem "metanorma-standoc", "~> 3.5.42"
 gem "metanorma-document", "~> 0.5.15"
 gem "isodoc", "~> 3.7.9"
 # The render engine ships inside the consolidated relaton gem (the
