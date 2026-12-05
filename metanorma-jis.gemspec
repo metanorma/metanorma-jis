@@ -31,7 +31,6 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
   spec.add_dependency "japanese_calendar", "~> 0"
-  spec.add_dependency "liquid", "~> 5.4"
   spec.add_dependency "metanorma-iso", ">= 3.4.2" # audit chain
   spec.add_dependency "pubid", "~> 2.0.3"
   # The citation renderer loads the JIS packs by family name from the
