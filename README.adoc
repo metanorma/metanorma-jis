@@ -1,0 +1,86 @@
+= JDT2026 binaries: the JIS drafting template (JIS Draft Template 2026)
+
+Reference binaries of JDT2026 (JIS Draft Template 2026), the Japanese
+Standards Association's Word template tool for drafting Japanese
+Industrial Standards (JIS), amendments (追補), Technical Specifications
+(TS) and Technical Reports (TR). JDT2026 produces drafts in the style of
+JIS Z 8301:2019. The files are kept on this orphan branch so that the
+repository history stays light. They are the reference set for the
+Metanorma-JIS DOCX output port tracked by metanorma-jis.
+
+The previous generation, JDT2023, is committed in extracted form under
+`reference-docs/JDT2023/` on the `main` branch.
+
+== Files
+
+* `JDT2026/JDT2026.zip`: the vendor's setup package, byte for byte as
+  distributed by METI. It contains the Word add-in templates
+  `JIS_Control.dotm` and `JIS_NewStyle.dotm` (style library and VBA
+  automation), the ten layout templates under `ﾚｲｱｳﾄ/` (`JDT_本文.dotx`,
+  `JDT_本文_MOD.dotx`, `JDT_索引.dotx`, `JDT_解説.dotx`,
+  `JDT_表紙_JIS.dotx`, `JDT_表紙_TR.dotx`, `JDT_表紙_TS.dotx`,
+  `JDT_表紙_追補.dotx`, `JDT_追補_国際規格指示有り_本文.dotx`,
+  `JDT_追補_国際規格指示無し_本文.dotx`), the seven model documents
+  under `ひな形/`, the fixed-phrase (定型文) text files, the bundled
+  reference manual `manual/manual.pdf`, and the tool configuration and
+  check files (`StyleCheck.txt`, `Yougolst.txt`, `Nextstyle.txt`,
+  `unconditional.txt`, `利用不可Style.txt`, `JIStemplate.ini`,
+  `Version.ini`).
+* `JDT2026/JDT2026_extracted.zip`: the complete contents of the setup
+  package, extracted without modification (50 files, 8 folders). The
+  text files are Shift-JIS (CP932) encoded.
+* `JDT2026/jdt2026manual_kihon.pdf`: the operation manual, basic
+  edition (操作マニュアル（基本編）), dated 2026-08-31, 54 pages.
+* `JDT2026/jdt2026manual_ouyou.pdf`: the operation manual, applied
+  edition (操作マニュアル（応用編）), dated 2026-10, 40 pages.
+
+== Version and provenance
+
+* JDT2026 version: `Version.ini` in the package reads
+  `version=1.0 (2026.8.31)`, `copyright=Copyright (C) Japanese Standards
+  Association, 2026`.
+* METI announces JDT2026 as released on 2026-10-26 and labels the three
+  downloads "2026年10月版" (October 2026 edition). The page was last
+  updated on 2026-11-20.
+* Source page:
+  https://www.meti.go.jp/policy/economy/hyojun-kijun/maintenance/proposal-info.html[JIS原案作成テンプレートについて]
+* Download links published on that page (relative to the page):
+  `pdf/JDT2026.zip`, `pdf/jdt2026manual_kihon.pdf`,
+  `pdf/jdt2026manual_ouyou.pdf`, and the companion guide
+  `pdf/jdt_guide_2026.pdf` ("JDT2026ガイド", which explains how to
+  collaborate with JDT2023).
+* Download date: 2026-12-05. The METI site was behind an AWS WAF
+  challenge on that date, so the hosted bytes could not be re-fetched
+  and compared from a script; the files here are the ones downloaded
+  from the links above through a browser session.
+* The companion guide `jdt_guide_2026.pdf` is not included in this
+  branch.
+
+== Checksums (SHA-256)
+
+[source]
+----
+0da3693811749f54fad4e2aacbc4fa86d979a3c87a57b103124b39369dae1a3d  JDT2026/JDT2026.zip
+fb6c5bc82f9c132f3c81ca1d0d64fd09f21825c90a6aa7aeb195239bbeaedfcb  JDT2026/jdt2026manual_kihon.pdf
+9f0124869b53ef8b3b838e61af3d00937d0f3b7da718ee73eea031ddeb5ba38c  JDT2026/jdt2026manual_ouyou.pdf
+----
+
+The checksum of `JDT2026_extracted.zip` depends on the archiver run and
+is not recorded; its contents are the unmodified extraction of
+`JDT2026.zip`.
+
+== License notice
+
+The package carries `使用許諾.txt`, which states the following terms
+(paraphrased from the Japanese original):
+
+* The template may be used only for drafting JIS, amendments, TS and TR
+  drafts; any other use is not permitted.
+* The program and the manuals must not be modified in any way.
+* Copying, reprinting and distribution for commercial purposes, and for
+  purposes other than JIS draft creation, are prohibited.
+* Copyright (C) Japanese Standards Association, 2026.
+
+These files are retained as reference material for producing JIS drafts
+with Metanorma. They are not part of the gem and are not redistributed
+in any gem package.
