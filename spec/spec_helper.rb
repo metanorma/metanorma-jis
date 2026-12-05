@@ -4,6 +4,14 @@ SimpleCov.start do
 end
 
 require "bundler/setup"
+
+# rhoella's platform builds (e.g. rhoella-0.3.1-arm64-darwin) do not locate
+# the rhoella-cldr data package on their own — only the pure-Ruby build does —
+# so point the loader at the installed gem's data before the stack loads
+# isodoc-i18n (which calls the CLDR surface at require time).
+ENV["RHOELLA_CLDR_DATA"] ||=
+  File.join(Gem::Specification.find_by_name("rhoella-cldr").gem_dir, "data")
+
 require "moxml"
 Moxml.configure { |c| c.adapter = :leptris } # leptris is the engine of record (no nokogiri); cross-arch build divergence tracked as leptris#1559
 require "asciidoctor"
