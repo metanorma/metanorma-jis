@@ -31,19 +31,10 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
   spec.add_dependency "japanese_calendar", "~> 0"
-  spec.add_dependency "metanorma-iso", ">= 3.4.2" # audit chain
+  spec.add_dependency "metanorma-iso", ">= 3.4.2"
   spec.add_dependency "pubid", "~> 2.0.3"
-  # The citation renderer loads the JIS packs by family name from the
-  # consolidated relaton gem's bundled styles (metanorma-jis#551); the
-  # approved reconciliation (relaton#575) first ships in 3.1.8. An older
-  # transitive relaton would render pre-reconciliation citations.
   spec.add_dependency "relaton", "~> 3.1", ">= 3.1.8"
-  # rhoella-cldr is the sealed CLDR data package rhoella reads; both are
-  # declared because the ja spellout paths address the package directly
-  # (rhoella CLDR migration). The 0.3 line is where the platform builds
-  # locate that package without an explicit data path (rhoella/rhoella#57).
   spec.add_dependency "rhoella", "~> 0.3"
-  spec.add_dependency "rhoella-cldr", "~> 0.1"
   spec.add_dependency "uniword", "~> 1.5"
 
   spec.add_development_dependency "debug"
@@ -60,5 +51,4 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "simplecov", "~> 0.15"
   spec.add_development_dependency "timecop", "~> 0.9"
   spec.add_development_dependency "webmock"
-  # spec.metadata["rubygems_mfa_required"] = "true"
 end
