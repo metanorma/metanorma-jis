@@ -14,6 +14,7 @@ module Metanorma
         super.merge(
           html: "html",
           pdf: "pdf",
+          doc: "doc",
           docx: "docx",
         )
       end
@@ -37,7 +38,7 @@ module Metanorma
       end
 
       def use_presentation_xml(ext)
-        return true if ext == :docx
+        return true if %i[doc docx].include?(ext)
 
         super
       end
@@ -48,7 +49,7 @@ module Metanorma
         when :html
           IsoDoc::Jis::HtmlConvert.new(options)
             .convert(inname, xml, nil, outname)
-        when :docx
+        when :doc, :docx
           # The compile's pooled path passes xml=nil with the presentation
           # XML path as inname (IsoDoc convention: read it yourself); the
           # Adapter takes content, so bridge the two here.
