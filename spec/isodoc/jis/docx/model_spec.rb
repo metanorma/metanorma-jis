@@ -58,6 +58,45 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
     end
   end
 
+  describe "doctype XML mapping" do
+    let(:cover) do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <ext>
+            <doctype language="ja">追補</doctype>
+            <doctype#{language_attribute}>technical-report</doctype>
+            <doctype#{language_attribute}>amendment</doctype>
+          </ext>
+        </bibdata>
+      XML
+      described_class::Cover.from_xml(xml)
+    end
+
+    context "with no language attribute" do
+      let(:language_attribute) { "" }
+
+      it "prefers the first unlocalized doctype" do
+        expect(cover.doctype).to eq("technical-report")
+      end
+    end
+
+    context "with an empty language attribute" do
+      let(:language_attribute) { ' language=""' }
+
+      it "prefers the first unlocalized doctype" do
+        expect(cover.doctype).to eq("technical-report")
+      end
+    end
+
+    context "when every doctype has a language" do
+      let(:language_attribute) { ' language="en"' }
+
+      it "falls back to the first doctype" do
+        expect(cover.doctype).to eq("追補")
+      end
+    end
+  end
+
   describe "amendment fixture" do
     let(:fixture) do
       File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
@@ -68,6 +107,22 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
       root = described_class::Root.from_xml(fixture)
       expect(root.cover.doctype).to eq("amendment")
       expect(root.cover.amendment?).to be(true)
+    end
+  end
+
+  describe "sample fixture" do
+    let(:cover) do
+      xml = File.read(File.expand_path("../../../fixtures/jis_sample.xml",
+                                       __dir__))
+      described_class::Root.from_xml(xml).cover
+    end
+
+    it "reads the standard doctype from bibdata/ext" do
+      expect(cover.doctype).to eq("japanese-industrial-standard")
+    end
+
+    it "does not identify the standard as an amendment" do
+      expect(cover.amendment?).to be(false)
     end
   end
 
