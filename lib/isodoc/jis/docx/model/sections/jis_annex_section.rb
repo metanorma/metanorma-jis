@@ -14,12 +14,17 @@ module IsoDoc
           # attribute as a typed boolean.
           class JisAnnexSection < Metanorma::IsoDocument::Sections::IsoAnnexSection
             attribute :commentary, :boolean
+            attribute :clause, JisClauseSection, collection: true
+            attribute :pagebreak,
+                      Metanorma::Document::Components::EmptyElements::PageBreakElement,
+                      collection: true
 
             xml do
               element "annex"
               ordered
 
               map_attribute "commentary", to: :commentary
+              map_element "pagebreak", to: :pagebreak
             end
           end
         end
