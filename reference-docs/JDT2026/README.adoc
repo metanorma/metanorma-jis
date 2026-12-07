@@ -23,7 +23,7 @@ To import an individual layout:
 bundle exec ruby scripts/import_jdt2026_templates.rb body reference-docs/JDT2026/ﾚｲｱｳﾄ/JDT_本文.dotx
 ----
 
-The archive provides amendment bodies with and without international
-direction. It has no separate generic amendment body; the `body-amd`
-source mapping awaits maintainer clarification. The per-key spec includes
-that required key so this missing golden cannot silently pass verification.
+JDT2026 has no separate generic amendment body. `body-amd` is the default
+amendment body and uses the with-international-direction source
+(国際規格指示有り), the same file as `body-amd-intl`.
+`body-amd-no-intl` is used when there is no international direction.

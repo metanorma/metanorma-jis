@@ -15,6 +15,7 @@ module Jdt2026Templates
     "cover-amd" => "JDT_表紙_追補.dotx",
     "body" => "JDT_本文.dotx",
     "body-mod" => "JDT_本文_MOD.dotx",
+    "body-amd" => "JDT_追補_国際規格指示有り_本文.dotx",
     "body-amd-no-intl" => "JDT_追補_国際規格指示無し_本文.dotx",
     "body-amd-intl" => "JDT_追補_国際規格指示有り_本文.dotx",
     "commentary" => "JDT_解説.dotx",
