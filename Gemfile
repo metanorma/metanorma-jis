@@ -12,7 +12,7 @@ gem "isodoc", "~> 3.7.46"
 # frozen on the pre-reconciliation JIS forms), whose bundled styles
 # carry the JIS-approved instances (metanorma-jis#551); 3.1.8 is the
 # first release carrying them.
-gem "relaton", "~> 3.1.22"
+gem "relaton", "~> 3.1.24"
 gem "pubid", "~> 2.0"
 
 eval_gemfile("Gemfile.devel") rescue nil

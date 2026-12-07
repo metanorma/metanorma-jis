@@ -33,7 +33,7 @@ Gem::Specification.new do |spec|
   spec.add_dependency "japanese_calendar", "~> 0"
   spec.add_dependency "metanorma-iso", ">= 3.4.2"
   spec.add_dependency "pubid", "~> 2.0.3"
-  spec.add_dependency "relaton", "~> 3.1.22", ">= 3.1.8"
+  spec.add_dependency "relaton", "~> 3.1.24", ">= 3.1.8"
   spec.add_dependency "rhoella", "~> 0.3"
   spec.add_dependency "uniword", "~> 1.5"
 
