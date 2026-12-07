@@ -4,8 +4,38 @@ module IsoDoc
   module Jis
     class PresentationXMLConvert < IsoDoc::Iso::PresentationXMLConvert
       def inline(docxml)
+        halfwidth_alphanumerics(docxml)
         super
         strong(docxml)
+      end
+
+      HALFWIDTH_EXCLUSIONS = %w(sourcecode code tt stem math pre bibdata
+                                docidentifier).freeze
+      MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML".freeze
+
+      def halfwidth_alphanumerics(docxml)
+        docxml.xpath("//text()").each do |text|
+          content = text.text
+          /[０-９Ａ-Ｚａ-ｚ]/.match?(content) or next
+          next unless japanese_text?(text) && !halfwidth_excluded?(text)
+
+          text.content = content.tr("０-９Ａ-Ｚａ-ｚ", "0-9A-Za-z")
+        end
+      end
+
+      def japanese_text?(text)
+        ancestor = text.at_xpath("ancestor::*[@lang or @xml:lang][1]")
+        lang = ancestor ? (ancestor["lang"] || ancestor["xml:lang"]) : @lang
+        lang == "ja"
+      end
+
+      def halfwidth_excluded?(text)
+        text.ancestors.any? do |ancestor|
+          next false unless ancestor.element?
+
+          HALFWIDTH_EXCLUSIONS.include?(ancestor.name) ||
+            ancestor.namespace&.href == MATHML_NAMESPACE
+        end
       end
 
       JPAN = "\\p{Hiragana}\\p{Katakana}\\p{Han}".freeze
