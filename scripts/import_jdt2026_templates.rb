@@ -7,6 +7,19 @@ module Jdt2026Templates
     cover-jis cover-tr cover-ts cover-amd body body-mod body-amd
     body-amd-no-intl body-amd-intl commentary index
   ].freeze
+  SOURCE_DIR = File.expand_path("../reference-docs/JDT2026/ﾚｲｱｳﾄ", __dir__)
+  SOURCES = {
+    "cover-jis" => "JDT_表紙_JIS.dotx",
+    "cover-tr" => "JDT_表紙_TR.dotx",
+    "cover-ts" => "JDT_表紙_TS.dotx",
+    "cover-amd" => "JDT_表紙_追補.dotx",
+    "body" => "JDT_本文.dotx",
+    "body-mod" => "JDT_本文_MOD.dotx",
+    "body-amd-no-intl" => "JDT_追補_国際規格指示無し_本文.dotx",
+    "body-amd-intl" => "JDT_追補_国際規格指示有り_本文.dotx",
+    "commentary" => "JDT_解説.dotx",
+    "index" => "JDT_索引.dotx",
+  }.freeze
   OUTPUT_DIR = File.expand_path("../data/jis/jdt2026", __dir__)
   CONTENT_TYPES = "[Content_Types].xml".freeze
   TEMPLATE_TYPE = "application/vnd.openxmlformats-officedocument.wordprocessingml.template.main+xml".freeze

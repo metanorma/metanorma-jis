@@ -1,0 +1,29 @@
+= JDT2026 layout sources
+
+The ten `.dotx` files in `ﾚｲｱｳﾄ/` are copied byte for byte from
+`JDT2026/JDT2026_extracted.zip` on the maintainer's
+`reference/jdt2026-binaries` branch, commit
+`24687e6ad30c8f16098adb294548b5a8071e3a4b`.
+That branch's README records the vendor distribution provenance and license.
+Keep these source files unchanged.
+
+The source filenames for the ASCII output keys are recorded in
+`Jdt2026Templates::SOURCES`. Regenerate the mapped DOCX files from the
+repository root with:
+
+[source,ruby]
+----
+bundle exec ruby -r ./scripts/import_jdt2026_templates -e 'Jdt2026Templates::SOURCES.each { |key, name| Jdt2026Templates.import(key, File.join(Jdt2026Templates::SOURCE_DIR, name)) }'
+----
+
+To import an individual layout:
+
+[source,shell]
+----
+bundle exec ruby scripts/import_jdt2026_templates.rb body reference-docs/JDT2026/ﾚｲｱｳﾄ/JDT_本文.dotx
+----
+
+The archive provides amendment bodies with and without international
+direction. It has no separate generic amendment body; the `body-amd`
+source mapping awaits maintainer clarification. The per-key spec includes
+that required key so this missing golden cannot silently pass verification.
