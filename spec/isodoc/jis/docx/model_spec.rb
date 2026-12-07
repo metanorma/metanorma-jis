@@ -58,6 +58,19 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
     end
   end
 
+  describe "amendment fixture" do
+    let(:fixture) do
+      File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
+                                 __dir__))
+    end
+
+    it "parses into a Root whose cover is an amendment" do
+      root = described_class::Root.from_xml(fixture)
+      expect(root.cover.doctype).to eq("amendment")
+      expect(root.cover.amendment?).to be(true)
+    end
+  end
+
   describe "Sections" do
     it "dispatches JisClauseSection as subclass of IsoClauseSection" do
       expect(described_class::Sections::JisClauseSection.ancestors)
