@@ -70,6 +70,19 @@ RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/Spec
     expect(values).to eq([1247, 1247, 1588, 1644, 0, 0, 0])
   end
 
+  def margins_of(section)
+    %i[top bottom left right header footer gutter]
+      .map { |name| section.page_margins.public_send(name) }
+  end
+
+  it "uses the JDT A4 portrait margins of the template's final section",
+     :aggregate_failures do
+    manager.insert_section_break(:portrait)
+    jdt = [1644, 1588, 1247, 1247, 907, 1134, 0]
+    expect(margins_of(last_section)).to eq(jdt)
+    expect(margins_of(root.body.section_properties)).to eq(jdt)
+  end
+
   def insert_both_breaks
     %i[landscape portrait].map do |orientation|
       manager.insert_section_break(orientation)

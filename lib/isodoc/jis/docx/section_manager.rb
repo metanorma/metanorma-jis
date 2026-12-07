@@ -20,8 +20,9 @@ module IsoDoc
         TEMPLATE_PROPERTIES = %i[header_references footer_references title_pg
                                  columns doc_grid footnote_columns].freeze
         PAGE_MARGINS = {
-          portrait: { top: 1797, bottom: 1797, left: 1440, right: 1440,
-                      header: 851, footer: 992 },
+          # JDT2023/ひな形/A4縦 blanks and data/jis/template.docx, in twips.
+          portrait: { top: 1644, bottom: 1588, left: 1247, right: 1247,
+                      header: 907, footer: 1134, gutter: 0 },
           # JDT2023/ひな形/A4横/A4横白紙ひな形.docx page setup, in twips.
           landscape: { top: 1247, bottom: 1247, left: 1588, right: 1644,
                        header: 0, footer: 0, gutter: 0 },
