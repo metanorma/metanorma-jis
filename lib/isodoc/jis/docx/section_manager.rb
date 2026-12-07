@@ -3,54 +3,75 @@
 module IsoDoc
   module Jis
     module Docx
-      # Manages the three-section DOCX layout:
-      #   1. Cover page — no headers/footers, no page numbering
-      #   2. Front matter — Japanese page numbers (iroha or arabic)
-      #   3. Body — Arabic page numbers starting at 1
-      #
-      # Each section break is a sectPr attached to the last paragraph of
-      # the section. SectionManager binds headers/footers from the
-      # template to the appropriate sectPr via HeaderReference /
-      # FooterReference.
-      #
-      # Adding a new section layout = adding one entry to SECTION_LAYOUTS.
+      # Adds paragraph-level section breaks, preserving the template's
+      # running heads and grid while allowing page orientation to change.
       class SectionManager
         SECTION_LAYOUTS = {
-          cover: { page_numbering: nil, headers: false, footers: false },
-          front_matter: { page_numbering: :lower_letter, headers: true, footers: true },
-          body: { page_numbering: :decimal, headers: true, footers: true },
-          commentary: { page_numbering: :decimal_restart, headers: true, footers: true },
+          portrait: :portrait,
+          landscape: :landscape,
+          cover: :portrait,
+          front_matter: :portrait,
+          body: :portrait,
+          commentary: :portrait,
         }.freeze
 
         PAGE_WIDTH_A4 = 11_906
         PAGE_HEIGHT_A4 = 16_838
+        TEMPLATE_PROPERTIES = %i[header_references footer_references title_pg
+                                 columns doc_grid footnote_columns].freeze
+        PAGE_MARGINS = {
+          # JDT2023/ひな形/A4縦 blanks and data/jis/template.docx, in twips.
+          portrait: { top: 1644, bottom: 1588, left: 1247, right: 1247,
+                      header: 907, footer: 1134, gutter: 0 },
+          # JDT2023/ひな形/A4横/A4横白紙ひな形.docx page setup, in twips.
+          landscape: { top: 1247, bottom: 1247, left: 1588, right: 1644,
+                       header: 0, footer: 0, gutter: 0 },
+        }.freeze
 
         def initialize(doc)
           @doc = doc
         end
 
-        # Inserts a section break with the given layout.
-        # Binds headers/footers from the template when configured.
         def insert_section_break(layout_key)
           layout = SECTION_LAYOUTS[layout_key]
           return unless layout
+
           para = Uniword::Builder::ParagraphBuilder.new
-          sect_pr = build_sect_pr(layout)
-          para.properties = sect_pr
+          para.model.properties = Uniword::Wordprocessingml::ParagraphProperties.new(
+            section_properties: build_sect_pr(layout),
+          )
           @doc << para
         end
 
         private
 
         def build_sect_pr(layout)
-          props = Uniword::Wordprocessingml::SectionProperties.new
-          props.page_size = Uniword::Wordprocessingml::PageSize.new(
-            width: PAGE_WIDTH_A4, height: PAGE_HEIGHT_A4,
-          )
+          props = template_properties
+          props.page_size = page_size(layout)
           props.page_margins = Uniword::Wordprocessingml::PageMargins.new(
-            top: 1797, bottom: 1797, left: 1440, right: 1440,
-            header: 851, footer: 992,
+            **PAGE_MARGINS.fetch(layout),
           )
+          props
+        end
+
+        def page_size(layout)
+          dimensions = [PAGE_WIDTH_A4, PAGE_HEIGHT_A4]
+          dimensions.reverse! if layout == :landscape
+          Uniword::Wordprocessingml::PageSize.new(
+            width: dimensions.first, height: dimensions.last,
+            orientation: layout.to_s
+          )
+        end
+
+        def template_properties
+          props = Uniword::Wordprocessingml::SectionProperties.new
+          template = @doc.model.body.section_properties
+          return props unless template
+
+          copy = Uniword::Wordprocessingml::SectionProperties.from_xml(template.to_xml)
+          TEMPLATE_PROPERTIES.each do |name|
+            props.public_send("#{name}=", copy.public_send(name))
+          end
           props
         end
       end
