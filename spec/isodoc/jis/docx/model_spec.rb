@@ -103,7 +103,7 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
                                  __dir__))
     end
 
-    it "parses into a Root whose cover is an amendment" do
+    it "parses into a Root whose cover is an amendment", :aggregate_failures do
       root = described_class::Root.from_xml(fixture)
       expect(root.cover.doctype).to eq("amendment")
       expect(root.cover.amendment?).to be(true)
