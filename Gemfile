@@ -31,3 +31,7 @@ gem "lutaml-model", "~> 0.8.211"  # tracking; relaton floors ~> 0.8.113
 # kaleidl loads the LADL label-style profile carried as data under lib/
 # (metanorma-document#215 item 5); dev-bundle test dependency only
 gem "kaleidl", "~> 0.1"
+
+# Plugins that the cimas-managed .rubocop.yml loads
+gem "rubocop-rake"
+gem "rubocop-rspec"

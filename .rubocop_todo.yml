@@ -1,0 +1,2 @@
+# Per-file grandfathering for .rubocop.yml, which inherits this file last.
+# Regenerate with `bundle exec rubocop --auto-gen-config`; empty for now.
