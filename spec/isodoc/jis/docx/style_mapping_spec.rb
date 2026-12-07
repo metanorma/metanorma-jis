@@ -5,7 +5,7 @@ require "isodoc/jis"
 require "zip"
 require "nokogiri"
 
-# This spec covers mapping data and uses the style_mapping_spec.rb filename.
+# The filename follows the mapping data this spec verifies.
 # rubocop:disable-next RSpec/SpecFilePathFormat
 RSpec.describe IsoDoc::Jis::Docx::StyleResolver do
   let(:resolver) { described_class.new }
@@ -27,7 +27,7 @@ RSpec.describe IsoDoc::Jis::Docx::StyleResolver do
         id = styles.at_xpath(
           "//w:style[@w:type='paragraph'][w:name/@w:val='序文']/@w:styleId",
         )
-        expect(resolver.paragraph_style(:amendment_preamble)).to eq(id&.value)
+        expect(resolver.paragraph_style(:amendment_preamble)).to eq(id.value)
       end
 
       it "resolves ruled_paragraph to the underlined 罫線段落 style" do
@@ -35,7 +35,7 @@ RSpec.describe IsoDoc::Jis::Docx::StyleResolver do
           "//w:style[@w:type='paragraph'][w:name/@w:val='罫線段落']" \
           "[w:rPr/w:u/@w:val='single']/@w:styleId",
         )
-        expect(resolver.paragraph_style(:ruled_paragraph)).to eq(id&.value)
+        expect(resolver.paragraph_style(:ruled_paragraph)).to eq(id.value)
       end
     end
   end
