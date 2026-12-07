@@ -51,7 +51,12 @@ paragraph_styles:
 
   # ── Body text ──
   body_text: af             # 段落
-  definition: af0           # 図表説明＿段落 — TODO: find a true 定義リスト style
+  definition: afffffffffffffff5  # 定義リスト
+  definition_term: afffffffffffffff5  # 定義リスト (one JDT2026 style serves term and body)
+  definition_body: afffffffffffffff5  # 定義リスト
+  group_heading: aff5       # くくり見出し (in a clause)
+  body_text_noindent: affffffff8  # 字下げなし段落
+  layout_spacer: affffffffffffffffffffffffffff1  # レイアウト調整用
 
   # ── Figures ──
   figure_title: afffff5     # 図題
