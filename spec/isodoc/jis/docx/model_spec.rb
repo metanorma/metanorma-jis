@@ -140,6 +140,21 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
         .to eq("X 0002:2021")
     end
 
+    it "prefers the JIS identifier when the updated standard has several identifiers" do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <relation type="updates">
+            <bibitem>
+              <docidentifier type="ISO">ISO 1</docidentifier>
+              <docidentifier type="JIS">JIS X 0001:2020</docidentifier>
+            </bibitem>
+          </relation>
+        </bibdata>
+      XML
+      expect(described_class::Cover.from_xml(xml).parent_docidentifier)
+        .to eq("X 0001:2020")
+    end
+
     it "keeps explicitly supplied metadata" do
       explicit = described_class::Cover.new(
         parent_docidentifier: "X 0003:2022", amendment_number: "2",

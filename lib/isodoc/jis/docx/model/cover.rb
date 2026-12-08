@@ -48,13 +48,31 @@ module IsoDoc
             end
           end
 
+          class DocidentifierEntry < Lutaml::Model::Serializable
+            attribute :type, :string
+            attribute :value, :string
+
+            xml do
+              element "docidentifier"
+              namespace Namespace
+              map_attribute "type", to: :type
+              map_content to: :value
+            end
+          end
+
           class Bibitem < Lutaml::Model::Serializable
-            attribute :docidentifier, :string
+            attribute :docidentifier_entries, DocidentifierEntry, collection: true
+
+            def docidentifier
+              entry = docidentifier_entries.find { |id| id.type == "JIS" } ||
+                docidentifier_entries.first
+              entry&.value
+            end
 
             xml do
               element "bibitem"
               namespace Namespace
-              map_element "docidentifier", to: :docidentifier
+              map_element "docidentifier", to: :docidentifier_entries
             end
           end
 
