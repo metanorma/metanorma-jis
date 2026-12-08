@@ -110,6 +110,46 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
     end
   end
 
+  describe "amendment metadata" do
+    let(:cover) do
+      xml = File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
+                                       __dir__))
+      described_class::Root.from_xml(xml).cover
+    end
+
+    it "reads the base standard identifier without the JIS prefix" do
+      expect(cover.parent_docidentifier).to eq("X 0001:2020")
+    end
+
+    it "reads the amendment number from the structured identifier" do
+      expect(cover.amendment_number).to eq("1")
+    end
+
+    it "ignores relations that do not update a standard" do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <relation type="adoptedFrom">
+            <bibitem><docidentifier>ISO 123:2024</docidentifier></bibitem>
+          </relation>
+          <relation type="updates">
+            <bibitem><docidentifier>X 0002:2021</docidentifier></bibitem>
+          </relation>
+        </bibdata>
+      XML
+      expect(described_class::Cover.from_xml(xml).parent_docidentifier)
+        .to eq("X 0002:2021")
+    end
+
+    it "keeps explicitly supplied metadata" do
+      explicit = described_class::Cover.new(
+        parent_docidentifier: "X 0003:2022", amendment_number: "2",
+        intl_alignment: :mod
+      )
+      expect([explicit.parent_docidentifier, explicit.amendment_number,
+              explicit.intl_alignment]).to eq(["X 0003:2022", "2", :mod])
+    end
+  end
+
   describe "sample fixture" do
     let(:cover) do
       xml = File.read(File.expand_path("../../../fixtures/jis_sample.xml",
@@ -119,6 +159,11 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
 
     it "reads the standard doctype from bibdata/ext" do
       expect(cover.doctype).to eq("japanese-industrial-standard")
+    end
+
+    it "has no amendment metadata" do
+      expect([cover.parent_docidentifier, cover.amendment_number])
+        .to eq([nil, nil])
     end
 
     it "does not identify the standard as an amendment" do
