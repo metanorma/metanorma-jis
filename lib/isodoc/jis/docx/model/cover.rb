@@ -14,6 +14,39 @@ module IsoDoc
         # Liquid templates in lib/metanorma/jis/boilerplate/ consume these
         # fields when rendering the cover page.
         class Cover < Lutaml::Model::Serializable
+          # `<doctype>` entry inside `<bibdata>/<ext>`. The presentation step
+          # adds a localized label (`language="ja"`) next to the doctype code.
+          class DoctypeEntry < Lutaml::Model::Serializable
+            attribute :language, :string
+            attribute :value, :string
+
+            xml do
+              element "doctype"
+              namespace Namespace
+              map_attribute "language", to: :language
+              map_content to: :value
+            end
+          end
+
+          # `<bibdata>/<ext>`: only the doctype entries are read.
+          class Ext < Lutaml::Model::Serializable
+            attribute :doctype_entries, DoctypeEntry, collection: true
+
+            # The unlocalized entry is the doctype code; fall back to the
+            # first entry when every one carries a language.
+            def doctype
+              entry = doctype_entries.find { |e| e.language.to_s.empty? } ||
+                doctype_entries.first
+              entry&.value
+            end
+
+            xml do
+              element "ext"
+              namespace Namespace
+              map_element "doctype", to: :doctype_entries
+            end
+          end
+
           JIS_DOCTYPES = %w[
             japanese-industrial-standard
             technical-report
@@ -63,6 +96,7 @@ module IsoDoc
           end
 
           attribute :doctype, :string
+          attribute :ext, Ext
           attribute :docidentifier, :string
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
@@ -92,6 +126,11 @@ module IsoDoc
             nil
           end
 
+          # An explicit `doctype:` wins; otherwise it is read from `<ext>`.
+          def doctype
+            super || ext&.doctype
+          end
+
           def valid_doctype?
             JIS_DOCTYPES.include?(doctype)
           end
@@ -118,7 +157,7 @@ module IsoDoc
 
           xml do
             element "bibdata"
-            map_element "doctype", to: :doctype
+            map_element "ext", to: :ext
             map_element "docidentifier", to: :docidentifier
             map_element "docnumber", to: :docnumber
             map_element "ext", to: :ext
