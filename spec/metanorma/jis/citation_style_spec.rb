@@ -62,6 +62,43 @@ RSpec.describe Metanorma::Jis::CitationStyle do
     end
   end
 
+  describe "spacing around the Japanese separators" do
+    let(:style) { described_class.new(language: "ja") }
+    let(:four_per_em) { [0x2005].pack("U") }
+
+    def titled(title)
+      described_class_builder(
+        type: "standard",
+        titles: [title],
+        docids: { "IEEE" => "IEEE 1234" },
+        contribs: [{ role: [{ type: "publisher" }],
+                     organization: { name: [{ content: "Institute" }] } }],
+        dates: [{ type: "published", from: "2020" }],
+        language: "ja",
+      )
+    end
+
+    it "closes the space before CJK text after the fullwidth comma" do
+      expect(style.render(titled("通則， 第1版"), embedded: true))
+        .to eq("<span class='stddocTitle'>通則，第1版</span>，Institute")
+    end
+
+    it "takes a four-per-em space before Latin text after the fullwidth comma" do
+      expect(style.render(titled("通則， Directory"), embedded: true))
+        .to eq("<span class='stddocTitle'>通則，#{four_per_em}Directory</span>，Institute")
+    end
+
+    it "gives the ideographic comma the same spacing" do
+      expect(style.render(titled("通則、 第1版"), embedded: true))
+        .to eq("<span class='stddocTitle'>通則、第1版</span>，Institute")
+    end
+
+    it "lets a fullwidth comma before a sentence period yield to it" do
+      expect(style.render(titled("通則，。次"), embedded: true))
+        .to eq("<span class='stddocTitle'>通則。次</span>，Institute")
+    end
+  end
+
   private
 
   # Models are built directly: parsing the same XML yields different fields
