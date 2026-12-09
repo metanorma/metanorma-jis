@@ -108,7 +108,7 @@ RSpec.describe Metanorma::Jis::Processor do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
+      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_equivalent_to output.strip
   end
@@ -161,6 +161,12 @@ RSpec.describe Metanorma::Jis::Processor do
     expect(File.exist?("test.html")).to be true
     expect(File.exist?("test.doc")).to be true
     expect(File.exist?("test.pdf")).to be true
+  end
+
+  it "generates a DOC file from presentation XML" do
+    FileUtils.rm_f "test.doc"
+    processor.output(inputxml, "test.xml", "test.doc", :doc)
+    expect(File.size?("test.doc")).to be > 0
   end
 
   it "generates HTML from Metanorma XML" do
