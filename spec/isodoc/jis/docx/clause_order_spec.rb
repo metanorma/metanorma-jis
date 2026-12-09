@@ -97,6 +97,24 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
     end
   end
 
+  context "with blocks whose renderers append their own output" do
+    let(:sections) do
+      <<~XML
+        <sections><clause>
+          <p>Before</p>
+          <note><p>Note text</p></note>
+          <p>After</p>
+        </clause></sections>
+      XML
+    end
+
+    it "adds each block to the body exactly once" do
+      registry.render(model.sections)
+
+      expect(body_sequence).to eq(["Before", "注記　Note text", "After"])
+    end
+  end
+
   context "with a clause inside an annex" do
     let(:sections) { "<annex><clause>#{content}</clause></annex>" }
 
