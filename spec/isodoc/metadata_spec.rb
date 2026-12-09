@@ -272,7 +272,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
         doctype_display: "Standard",
         docyear: "2000",
         draft: "0.3.4",
-        draftinfo: " （案 0.3.4、平成十二年1月1日）",
+        draftinfo: " （案 0.3.4，平成十二年1月1日）",
         edition: "2",
         editorialgroup: "IEC TC 62 及び TC 210/SC 62A/WG 62A1",
         horizontal: "true",

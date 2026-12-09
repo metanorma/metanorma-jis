@@ -58,6 +58,134 @@ RSpec.describe IsoDoc::Jis::Docx::Model do
     end
   end
 
+  describe "doctype XML mapping" do
+    let(:cover) do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <ext>
+            <doctype language="ja">追補</doctype>
+            <doctype#{language_attribute}>technical-report</doctype>
+            <doctype#{language_attribute}>amendment</doctype>
+          </ext>
+        </bibdata>
+      XML
+      described_class::Cover.from_xml(xml)
+    end
+
+    context "with no language attribute" do
+      let(:language_attribute) { "" }
+
+      it "prefers the first unlocalized doctype" do
+        expect(cover.doctype).to eq("technical-report")
+      end
+    end
+
+    context "with an empty language attribute" do
+      let(:language_attribute) { ' language=""' }
+
+      it "prefers the first unlocalized doctype" do
+        expect(cover.doctype).to eq("technical-report")
+      end
+    end
+
+    context "when every doctype has a language" do
+      let(:language_attribute) { ' language="en"' }
+
+      it "falls back to the first doctype" do
+        expect(cover.doctype).to eq("追補")
+      end
+    end
+  end
+
+  describe "amendment fixture" do
+    let(:fixture) do
+      File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
+                                 __dir__))
+    end
+
+    it "parses into a Root whose cover is an amendment", :aggregate_failures do
+      root = described_class::Root.from_xml(fixture)
+      expect(root.cover.doctype).to eq("amendment")
+      expect(root.cover.amendment?).to be(true)
+    end
+  end
+
+  describe "amendment metadata" do
+    let(:cover) do
+      xml = File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
+                                       __dir__))
+      described_class::Root.from_xml(xml).cover
+    end
+
+    it "reads the base standard identifier without the JIS prefix" do
+      expect(cover.parent_docidentifier).to eq("X 0001:2020")
+    end
+
+    it "reads the amendment number from the structured identifier" do
+      expect(cover.amendment_number).to eq("1")
+    end
+
+    it "ignores relations that do not update a standard" do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <relation type="adoptedFrom">
+            <bibitem><docidentifier>ISO 123:2024</docidentifier></bibitem>
+          </relation>
+          <relation type="updates">
+            <bibitem><docidentifier>X 0002:2021</docidentifier></bibitem>
+          </relation>
+        </bibdata>
+      XML
+      expect(described_class::Cover.from_xml(xml).parent_docidentifier)
+        .to eq("X 0002:2021")
+    end
+
+    it "prefers the JIS identifier when the updated standard has several identifiers" do
+      xml = <<~XML
+        <bibdata xmlns="https://www.metanorma.org/ns/jis">
+          <relation type="updates">
+            <bibitem>
+              <docidentifier type="ISO">ISO 1</docidentifier>
+              <docidentifier type="JIS">JIS X 0001:2020</docidentifier>
+            </bibitem>
+          </relation>
+        </bibdata>
+      XML
+      expect(described_class::Cover.from_xml(xml).parent_docidentifier)
+        .to eq("X 0001:2020")
+    end
+
+    it "keeps explicitly supplied metadata" do
+      explicit = described_class::Cover.new(
+        parent_docidentifier: "X 0003:2022", amendment_number: "2",
+        intl_alignment: :mod
+      )
+      expect([explicit.parent_docidentifier, explicit.amendment_number,
+              explicit.intl_alignment]).to eq(["X 0003:2022", "2", :mod])
+    end
+  end
+
+  describe "sample fixture" do
+    let(:cover) do
+      xml = File.read(File.expand_path("../../../fixtures/jis_sample.xml",
+                                       __dir__))
+      described_class::Root.from_xml(xml).cover
+    end
+
+    it "reads the standard doctype from bibdata/ext" do
+      expect(cover.doctype).to eq("japanese-industrial-standard")
+    end
+
+    it "has no amendment metadata" do
+      expect([cover.parent_docidentifier, cover.amendment_number])
+        .to eq([nil, nil])
+    end
+
+    it "does not identify the standard as an amendment" do
+      expect(cover.amendment?).to be(false)
+    end
+  end
+
   describe "Sections" do
     it "dispatches JisClauseSection as subclass of IsoClauseSection" do
       expect(described_class::Sections::JisClauseSection.ancestors)

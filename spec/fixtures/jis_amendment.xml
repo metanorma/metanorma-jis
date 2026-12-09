@@ -1,0 +1,79 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+  <bibdata type="standard">
+    <title language="en" type="title-amendment-prefix">AMENDMENT 1</title>
+    <title language="ja" type="title-amendment-prefix">追補1</title>
+    <docidentifier type="JIS" primary="true">X 0001:2020/AMD 1:2026</docidentifier>
+    <docnumber>X 0001</docnumber>
+    <date type="created">令和二年1月1日</date>
+    <contributor>
+      <role type="author"/>
+      <organization>
+        <name language="ja">日本工業規格</name>
+        <name language="en">Japanese Industrial Standards</name>
+        <abbreviation>JIS</abbreviation>
+      </organization>
+    </contributor>
+    <contributor>
+      <role type="publisher"/>
+      <organization>
+        <name language="ja">日本工業規格</name>
+        <name language="en">Japanese Industrial Standards</name>
+        <abbreviation>JIS</abbreviation>
+      </organization>
+    </contributor>
+    <language current="true">ja</language>
+    <script current="true">Jpan</script>
+    <status>
+      <stage language="">60</stage>
+      <stage language="ja">追補</stage>
+      <substage>60</substage>
+    </status>
+    <copyright>
+      <from>2026</from>
+      <owner>
+        <organization>
+          <name language="ja">日本工業規格</name>
+          <name language="en">Japanese Industrial Standards</name>
+          <abbreviation>JIS</abbreviation>
+        </organization>
+      </owner>
+    </copyright>
+    <relation type="updates">
+      <bibitem>
+        <title language="ja" type="main">日本語タイトル</title>
+        <docidentifier type="JIS" primary="true">JIS X 0001:2020</docidentifier>
+      </bibitem>
+    </relation>
+    <ext>
+      <doctype language="">amendment</doctype>
+      <doctype language="ja">追補</doctype>
+      <flavor>jis</flavor>
+      <structuredidentifier>
+        <project-number amendment="1" origyr="2020-01-01">X 0001</project-number>
+      </structuredidentifier>
+    </ext>
+  </bibdata>
+  <sections>
+    <clause id="_amendment_scope" obligation="normative" displayorder="4">
+      <title id="_amendment_scope_title">適用範囲</title>
+      <fmt-title depth="1" id="_amendment_scope_fmt_title">
+        <semx element="title" source="_amendment_scope_title">適用範囲</semx>
+      </fmt-title>
+      <amend id="_amend_1" change="modify">
+        <description>
+          <p original-id="_amend_1_desc">JIS X 0001:2020 の 3.1 を，次の文に置き換える。</p>
+        </description>
+        <newcontent>
+          <p original-id="_amend_1_new">置換後の本文。</p>
+        </newcontent>
+      </amend>
+      <semx element="amend" source="_amend_1">
+        <p id="_amend_1_desc">JIS X 0001:2020 の 3.1 を，次の文に置き換える。</p>
+        <quote type="newcontent">
+          <p id="_amend_1_new">置換後の本文。</p>
+        </quote>
+      </semx>
+    </clause>
+  </sections>
+</jis-standard>
