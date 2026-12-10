@@ -35,7 +35,7 @@ module Metanorma
       end
 
       # CJK typography takes the four-per-em space after CJK
-      # punctuation (。、：) in place of the ASCII space
+      # punctuation (。、，：) in place of the ASCII space
       def render(model, **opts)
         out = super
         @lang.to_s.start_with?("ja") ? cjk_spacing(out) : out
@@ -75,13 +75,13 @@ module Metanorma
           # (letters and digits); the other separators take it before
           # letters alone
           .gsub(/。 (?=[A-Za-z0-9])/) { "。#{FOUR_PER_EM}" }
-          .gsub(/([、：；]) (?=[A-Za-z<])/) { "#{Regexp.last_match(1)}#{FOUR_PER_EM}" }
+          .gsub(/([、，：；]) (?=[A-Za-z<])/) { "#{Regexp.last_match(1)}#{FOUR_PER_EM}" }
           # a CJK period directly before Latin text takes it too
           .gsub(/。(?=[A-Za-z])/) { "。#{FOUR_PER_EM}" }
           # a space before CJK text closes up entirely
-          .gsub(/([。、：；]) (?=第|一-鿿|\p{Han}|\p{Hiragana}|\p{Katakana})/) { Regexp.last_match(1) }
+          .gsub(/([。、，：；]) (?=第|一-鿿|\p{Han}|\p{Hiragana}|\p{Katakana})/) { Regexp.last_match(1) }
           # a sentence period after a closing CJK separator yields to it
-          .gsub(/([：、；])。/) { Regexp.last_match(1) }
+          .gsub(/([：、，；])。/) { Regexp.last_match(1) }
           # the role marker's fullwidth paren stands after a period
           # ("P. （編）") and closes up after a word ("Bradner（編）")
           .gsub(/\.（編）/u) { ". （編）" }

@@ -14,6 +14,101 @@ module IsoDoc
         # Liquid templates in lib/metanorma/jis/boilerplate/ consume these
         # fields when rendering the cover page.
         class Cover < Lutaml::Model::Serializable
+          # `<doctype>` entry inside `<bibdata>/<ext>`. The presentation step
+          # adds a localized label (`language="ja"`) next to the doctype code.
+          class DoctypeEntry < Lutaml::Model::Serializable
+            attribute :language, :string
+            attribute :value, :string
+
+            xml do
+              element "doctype"
+              namespace Namespace
+              map_attribute "language", to: :language
+              map_content to: :value
+            end
+          end
+
+          class ProjectNumber < Lutaml::Model::Serializable
+            attribute :amendment, :string
+
+            xml do
+              element "project-number"
+              namespace Namespace
+              map_attribute "amendment", to: :amendment
+            end
+          end
+
+          class StructuredIdentifier < Lutaml::Model::Serializable
+            attribute :project_number, ProjectNumber
+
+            xml do
+              element "structuredidentifier"
+              namespace Namespace
+              map_element "project-number", to: :project_number
+            end
+          end
+
+          class DocidentifierEntry < Lutaml::Model::Serializable
+            attribute :type, :string
+            attribute :value, :string
+
+            xml do
+              element "docidentifier"
+              namespace Namespace
+              map_attribute "type", to: :type
+              map_content to: :value
+            end
+          end
+
+          class Bibitem < Lutaml::Model::Serializable
+            attribute :docidentifier_entries, DocidentifierEntry, collection: true
+
+            def docidentifier
+              entry = docidentifier_entries.find { |id| id.type == "JIS" } ||
+                docidentifier_entries.first
+              entry&.value
+            end
+
+            xml do
+              element "bibitem"
+              namespace Namespace
+              map_element "docidentifier", to: :docidentifier_entries
+            end
+          end
+
+          class Relation < Lutaml::Model::Serializable
+            attribute :type, :string
+            attribute :bibitem, Bibitem
+
+            xml do
+              element "relation"
+              namespace Namespace
+              map_attribute "type", to: :type
+              map_element "bibitem", to: :bibitem
+            end
+          end
+
+          # `<bibdata>/<ext>`: doctype and structured identifier metadata.
+          class Ext < Lutaml::Model::Serializable
+            attribute :doctype_entries, DoctypeEntry, collection: true
+            attribute :structuredidentifier, StructuredIdentifier
+
+            # The unlocalized entry is the doctype code; fall back to the
+            # first entry when every one carries a language.
+            def doctype
+              entry = doctype_entries.find { |e| e.language.to_s.empty? } ||
+                doctype_entries.first
+              entry&.value
+            end
+
+            xml do
+              element "ext"
+              namespace Namespace
+              map_element "doctype", to: :doctype_entries
+              map_element "structuredidentifier", to: :structuredidentifier
+            end
+          end
+
           JIS_DOCTYPES = %w[
             japanese-industrial-standard
             technical-report
@@ -25,6 +120,7 @@ module IsoDoc
           INTERNATIONAL_ALIGNMENT = %i[idt mod neq none].freeze
 
           attribute :doctype, :string
+          attribute :ext, Ext
           attribute :docidentifier, :string
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
@@ -34,6 +130,22 @@ module IsoDoc
           attribute :title_en, :string
           attribute :intl_alignment, :symbol
           attribute :parent_docidentifier, :string
+          attribute :amendment_number, :string
+          attribute :relations, Relation, collection: true
+
+          # An explicit `doctype:` wins; otherwise it is read from `<ext>`.
+          def doctype
+            super || ext&.doctype
+          end
+
+          def parent_docidentifier
+            @parent_docidentifier || relations.find { |relation| relation.type == "updates" }
+              &.bibitem&.docidentifier&.sub(/\AJIS\s+/, "")
+          end
+
+          def amendment_number
+            @amendment_number || ext&.structuredidentifier&.project_number&.amendment
+          end
 
           def valid_doctype?
             JIS_DOCTYPES.include?(doctype)
@@ -53,7 +165,8 @@ module IsoDoc
 
           xml do
             element "bibdata"
-            map_element "doctype", to: :doctype
+            map_element "ext", to: :ext
+            map_element "relation", to: :relations
             map_element "docidentifier", to: :docidentifier
             map_element "docnumber", to: :docnumber
           end
