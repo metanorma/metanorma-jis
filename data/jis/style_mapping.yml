@@ -51,7 +51,14 @@ paragraph_styles:
 
   # ── Body text ──
   body_text: af             # 段落
-  definition: af0           # 図表説明＿段落 — TODO: find a true 定義リスト style
+  # JDT2026 commentary (JDT_解説.dotx) IDs align with the annex and clause keys above.
+  # JSA marks 定義リスト unusable; these keys identify the named style.
+  definition: affffffff     # 定義リスト
+  definition_term: affffffff  # 定義リスト (same style for term and body)
+  definition_body: affffffff  # 定義リスト
+  group_heading: ae         # くくり見出し (shared with annex headings)
+  body_text_noindent: affffffffffffffffe  # 字下げなし段落
+  layout_spacer: afffffffffffffffffffff7  # レイアウト調整用
 
   # ── Figures ──
   figure_title: afffff5     # 図題

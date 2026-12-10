@@ -195,12 +195,14 @@ module IsoDoc
         XPATH
       end
 
+      JIS_READING_COMMA = "，"
+
       def termsource_join_delim(_elem)
-        @lang == "ja" ? "、" : "; "
+        @lang == "ja" ? JIS_READING_COMMA : "; "
       end
 
       def source_join_delim(_elem)
-        @lang == "ja" ? "、" : "; "
+        @lang == "ja" ? JIS_READING_COMMA : "; "
       end
 
       def termsource_mod_text_delim(_elem)
