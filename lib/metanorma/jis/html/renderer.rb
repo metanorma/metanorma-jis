@@ -37,6 +37,23 @@ module Metanorma
         register_render "Metanorma::Jis::Document::Root", :render_document
         register_render "Metanorma::Jis::Document::Sections::JisAnnexSection",
                         :render_annex
+
+        # JIS presentation XML writes its own middle title into <sections>
+        # (the standard designation and number lines, and the title in
+        # the document language). Render those paragraphs in place of the
+        # ISO title synthesized from the English bibdata title. Paragraphs
+        # without a displayorder are not displayed, so they do not count.
+        def render_doc_title(doc)
+          return nil if middle_title_paragraphs?(doc)
+
+          super
+        end
+
+        def middle_title_paragraphs?(doc)
+          Array(safe_attr(doc.sections, :p)).any? do |p|
+            title_paragraph?(p) && safe_attr(p, :displayorder)
+          end
+        end
       end
     end
   end
