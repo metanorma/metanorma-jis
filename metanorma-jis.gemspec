@@ -31,24 +31,21 @@ Gem::Specification.new do |spec|
   spec.test_files = `git ls-files -- {spec}/*`.split("\n")
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
+  spec.add_dependency "asciidoctor"
+  spec.add_dependency "isodoc", "~> 3.7.46"
   spec.add_dependency "japanese_calendar", "~> 0"
-  spec.add_dependency "liquid", "~> 5.4"
-  spec.add_dependency "metanorma-iso", ">= 3.4.2" # audit chain
+  spec.add_dependency "lutaml-model", "~> 0.8.217"
+  spec.add_dependency "metanorma-core", "~> 0.2.7"
+  spec.add_dependency "metanorma-document", "~> 0.5.15"
+  spec.add_dependency "metanorma-iso", ">= 3.4.2"
+  spec.add_dependency "metanorma-standoc", "~> 3.5.42"
   spec.add_dependency "pubid", "~> 2.0.3"
-  # The citation renderer loads the JIS packs by family name from the
-  # consolidated relaton gem's bundled styles (metanorma-jis#551); the
-  # approved reconciliation (relaton#575) first ships in 3.1.8. An older
-  # transitive relaton would render pre-reconciliation citations.
-  spec.add_dependency "relaton", "~> 3.1", ">= 3.1.8"
-  # rhoella-cldr is the sealed CLDR data package rhoella reads; both are
-  # declared because the ja spellout paths address the package directly
-  # (rhoella CLDR migration)
-  spec.add_dependency "rhoella", "~> 0.1"
-  spec.add_dependency "rhoella-cldr", "~> 0.1"
+  spec.add_dependency "relaton", "~> 3.1.30"
+  spec.add_dependency "rhoella", "~> 0.3"
   spec.add_dependency "uniword", "~> 1.5"
 
-  spec.add_development_dependency "debug"
   spec.add_development_dependency "canon", "~> 0.3"
+  spec.add_development_dependency "debug"
   spec.add_development_dependency "guard", "~> 2.14"
   spec.add_development_dependency "guard-rspec", "~> 4.7"
   spec.add_development_dependency "iev", "~> 0.3.0"
@@ -61,5 +58,4 @@ Gem::Specification.new do |spec|
   spec.add_development_dependency "simplecov", "~> 0.15"
   spec.add_development_dependency "timecop", "~> 0.9"
   spec.add_development_dependency "webmock"
-  # spec.metadata["rubygems_mfa_required"] = "true"
 end
