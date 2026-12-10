@@ -40,10 +40,12 @@ RSpec.describe Jdt2026Templates do
 
     Dir.mktmpdir do |dir|
       described_class.import("body", source, output_dir: dir)
-      golden = File.join(dir, "body.docx")
+      # Read the golden once and check it from memory: Windows cannot
+      # remove the temp dir while anything still holds the file open
+      golden = File.binread(File.join(dir, "body.docx"))
       expect(Uniword.load(golden)).not_to be_nil
       Zip::File.open(source) do |template|
-        Zip::File.open(golden) do |document|
+        Zip::File.open_buffer(golden) do |document|
           manifest = described_class::CONTENT_TYPES
           expect(document.read(manifest)).to include(described_class::DOCUMENT_TYPE)
           expect(document.entries.map(&:name)).to match_array(template.entries.map(&:name))
