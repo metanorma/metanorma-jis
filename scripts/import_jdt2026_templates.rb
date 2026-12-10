@@ -1,5 +1,5 @@
 require "fileutils"
-require "tempfile"
+require "tmpdir"
 require "zip"
 
 module Jdt2026Templates
@@ -30,10 +30,12 @@ module Jdt2026Templates
     raise ArgumentError, "Unknown layout key: #{key}" unless KEYS.include?(key)
 
     FileUtils.mkdir_p(output_dir)
-    Tempfile.create(["jdt2026-", ".docx"], output_dir) do |output|
-      FileUtils.cp(source, output.path)
-      convert_content_type(output.path)
-      File.rename(output.path, File.join(output_dir, "#{key}.docx"))
+    Dir.mktmpdir("jdt2026-", output_dir) do |dir|
+      # RubyZip replaces the archive by renaming it, which needs a closed file on Windows.
+      output = File.join(dir, "#{key}.docx")
+      FileUtils.cp(source, output)
+      convert_content_type(output)
+      File.rename(output, File.join(output_dir, "#{key}.docx"))
     end
   end
 
