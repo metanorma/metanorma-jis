@@ -45,6 +45,10 @@ paragraph_styles:
   introduction: ae          # くくり見出し (Introduction title)
   bibliography: aff1        # 引用規格 (Normative references title)
 
+  # ── Amendment opening (amendment body template) ──
+  amendment_preamble: affffffffa # 序文
+  ruled_paragraph: af6      # 罫線段落
+
   # ── Box wrapping (notes / examples / admonitions) ──
   note: af0                 # 図表説明＿段落 — TODO: verify, may need a true 注記 style
   example: af0              # TODO: differentiate from note
