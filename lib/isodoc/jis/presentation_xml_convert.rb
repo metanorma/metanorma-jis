@@ -9,8 +9,9 @@ module IsoDoc
         strong(docxml)
       end
 
+      # Bibliography labels contain rendered document identifiers.
       HALFWIDTH_EXCLUSIONS = %w(sourcecode code tt stem math pre bibdata
-                                docidentifier).freeze
+                                docidentifier biblio-tag).freeze
       MATHML_NAMESPACE = "http://www.w3.org/1998/Math/MathML".freeze
 
       def halfwidth_alphanumerics(docxml)

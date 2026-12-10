@@ -16,13 +16,14 @@ RSpec.describe IsoDoc::Jis do # rubocop:disable RSpec/SpecFilePathFormat
     XML
   end
 
-  def presentation(language, content)
+  def presentation(language, content, bibliography: "")
     input = <<~XML
       <iso-standard xmlns="http://riboseinc.com/isoxml">
         <bibdata><language>#{language}</language></bibdata>
         <sections><clause id="clause"><title>Text</title>
           #{content}
         </clause></sections>
+        #{bibliography}
       </iso-standard>
     XML
     Nokogiri.XML(converter.convert("test", input, true))
@@ -36,6 +37,23 @@ RSpec.describe IsoDoc::Jis do # rubocop:disable RSpec/SpecFilePathFormat
   it "preserves full-width text in an unannotated English paragraph" do
     output = presentation("en", '<p id="sample">ＪＩＳ　Ｘ　０２０８</p>')
     expect(output.at("//*[@id='sample']").text).to eq("ＪＩＳ　Ｘ　０２０８")
+  end
+
+  it "preserves the identifier width in both the citation and reference label" do
+    identifier = "ＪＩＳ　Ｚ　８３０１"
+    output = presentation("ja", '<p><eref bibitemid="ref1"/></p>',
+                          bibliography: <<~XML)
+      <bibliography>
+        <references normative="true">
+          <bibitem id="ref1" type="standard">
+            <title format="text/plain" type="main">Reference</title>
+            <docidentifier type="JIS">#{identifier}</docidentifier>
+          </bibitem>
+        </references>
+      </bibliography>
+    XML
+    expect(output.at("//xmlns:fmt-xref").text).to eq(identifier)
+    expect(output.at("//xmlns:biblio-tag").text).to include(identifier)
   end
 
   it "preserves sourcecode in Japanese presentation XML" do
