@@ -172,12 +172,17 @@ module Metanorma
         ret = { number: node.attr("docnumber") || "0",
                 part: node.attr("partnumber"),
                 series: node.attr("docseries"),
+                revision_same_year: revision_same_year?(node),
                 language: node.attr("language") == "en" ? "E" : nil,
                 type: get_typeabbr(node),
-                publisher: pub[0],
-                copublisher: pub[1..-1] }.compact
+                publisher: pub[0], copublisher: pub[1..] }.compact
         ret[:copublisher].empty? and ret.delete(:copublisher)
         compact_blank(ret)
+      end
+
+      def revision_same_year?(node)
+        node.attr?("revision-same-year") &&
+          node.attr("revision-same-year") != "false"
       end
 
       def iso_id_params_add(node)
@@ -192,8 +197,10 @@ module Metanorma
 
       def iso_id_out(xml, params)
         id = iso_id_default(params).to_s(with_publisher: false)
-        add_noko_elem(xml, "docidentifier", id.strip.squeeze(" "), type: "JIS",
-                                                                  primary: "true")
+        # Pubid's reaffirmed suffix follows the year, not the number.
+        id = id.sub(/(?=:\d)/, "R") if params[:revision_same_year]
+        add_noko_elem(xml, "docidentifier", id.strip.squeeze(" "),
+                      type: "JIS", primary: "true")
       end
 
       # pubid 2 dropped `Identifier.create`; construct the typed JIS
