@@ -47,8 +47,11 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
-          IsoDoc::Jis::HtmlConvert.new(options)
-            .convert(inname, xml, nil, outname)
+          Metanorma::Core::Isodoc.create(
+            :jis, presxml: false, html_engine: :document,
+                  lang: options[:language] || "en",
+                  script: options[:script] || "Latn"
+          ).convert(inname, xml, nil, outname)
         when :doc, :docx
           # The compile's pooled path passes xml=nil with the presentation
           # XML path as inname (IsoDoc convention: read it yourself); the

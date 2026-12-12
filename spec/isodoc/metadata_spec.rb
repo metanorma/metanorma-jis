@@ -3,7 +3,7 @@ require "nokogiri"
 
 RSpec.describe IsoDoc::Jis::Metadata do
   it "processes IsoXML metadata" do
-    c = IsoDoc::Jis::HtmlConvert.new({})
+    c = IsoDoc::Jis::XrefHost.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
@@ -243,7 +243,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
         wg: "WG 62A1" }
     expect(metadata(c.info(Nokogiri::XML(input),
                            nil))).to eq output
-    c = IsoDoc::Jis::HtmlConvert.new({})
+    c = IsoDoc::Jis::XrefHost.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
        <bibdata>
