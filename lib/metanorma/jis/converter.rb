@@ -50,12 +50,15 @@ module Metanorma
         node.attr("document-scheme")
       end
 
+      # HTML comes from the document-model engine (metanorma-core); the old
+      # IsoDoc HTML converter is removed.
       def html_converter(node)
-        if node.nil?
-          IsoDoc::Jis::HtmlConvert.new({})
-        else
-          IsoDoc::Jis::HtmlConvert.new(html_extract_attributes(node))
-        end
+        Metanorma::Core::Isodoc.create(
+          :jis, presxml: false, html_engine: :document,
+                lang: node&.attr("language") || "en",
+                script: (node && html_extract_attributes(node)[:script]) ||
+                  "Latn"
+        )
       end
 
       def docx_converter(_node)

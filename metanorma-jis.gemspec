@@ -31,13 +31,14 @@ Gem::Specification.new do |spec|
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
   spec.add_dependency "asciidoctor"
-  spec.add_dependency "isodoc", "~> 3.7.46"
+  spec.add_dependency "metanorma", "~> 3.0.1"
+  spec.add_dependency "metanorma-plugin-glossarist", "~> 0.5"
+  spec.add_dependency "metanorma-plugin-lutaml", "~> 0.7", ">= 0.7.74"
+  spec.add_dependency "metanorma-plugin-plantuml", "~> 1.0.0"
   spec.add_dependency "japanese_calendar", "~> 0"
   spec.add_dependency "lutaml", "~> 0.12.0"
-  spec.add_dependency "metanorma-core", "~> 0.2.7"
   spec.add_dependency "metanorma-document", "~> 0.5.15"
   spec.add_dependency "metanorma-iso", ">= 3.4.2"
-  spec.add_dependency "metanorma-standoc", "~> 3.5.42"
   spec.add_dependency "pubid", "~> 2.0.3"
   spec.add_dependency "relaton", "~> 3.1.30"
   spec.add_dependency "rhoella", "~> 0.3"
