@@ -177,14 +177,41 @@ RSpec.describe Metanorma::Jis::Processor do
       .gsub(%r{^.*<main}m, "<main")
       .gsub(%r{</main>.*}m, "</main>")))
       .to be_xml_equivalent_to <<~OUTPUT
-        <main class="main-section">
-          <p class="doc-title">
-          <span class="title-text">English</span>
+        <main class="main-section"><section class="title-section" aria-label="Cover">
+          <p class="cover-publisher">日本産業規格</p>
+          <p class="cover-doc-id">Z 100</p>
+          <h1 class="cover-title">English</h1>
+          <div class="coverpage-stage-block"><p><span class="coverpage-maturity" id="60">60 XXX</span></p></div>
+  
+        </section>
+        <section class="theme-intro" aria-label="Publication notices">
+          <div class="prefatory-section"><div class="boilerplate-copyright"><h1>DOCUMENT PROTÉGÉ PAR COPYRIGHT</h1><p id="boilerplate-year">© ISO 2021</p>
+        <p id="boilerplate-message">
+        Droits de reproduction réservés. Sauf indication contraire, aucune partie de cette publication ne
+        peut être reproduite ni utilisée sous quelque forme que ce soit et par aucun procédé, électronique
+        ou mécanique, y compris la photocopie, l’affichage sur l’internet ou sur un Intranet, sans
+        autorisation écrite préalable. Les demandes d’autorisation peuvent être adressées à l’ISO à
+        l’adresse ci-après ou au comité membre de l’ISO dans le pays du demandeur.
           </p>
-          <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
-          <p>Term2</p>
-          </div></div>
-        </main>
+        <p id="boilerplate-address" style="text-align: left">
+            ISO copyright office<br />
+            Ch. de Blandonnet 8 • CP 401<br />
+            CH-1214 Vernier, Geneva, Switzerland<br />
+            Phone: +41 22 749 01 11<br />
+            Email: copyright@iso.org<br />
+            Website: www.iso.org
+          </p>
+        <p id="boilerplate-place">
+            Publié en Suisse
+          </p>
+        </div></div><hr class="cover-separator" />
+        </section>
+        <p class="doc-title">
+        <span class="title-text">English</span>
+        </p>
+        <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
+        <p>Term2</p>
+        </div></div></main>
       OUTPUT
   end
 end
