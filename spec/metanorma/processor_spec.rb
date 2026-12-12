@@ -178,22 +178,12 @@ RSpec.describe Metanorma::Jis::Processor do
       .gsub(%r{</main>.*}m, "</main>")))
       .to be_xml_equivalent_to <<~OUTPUT
         <main class="main-section">
-          <button onclick="topFunction()" id="myBtn" title="Go to top">Top</button>
-          <div class="authority">
-        </div>
-          <div id="H">
-            <h1 id="_">
-              <a class="anchor" href="#H"/>
-              <a class="header" href="#H">1  Terms, Definitions, Symbols and Abbreviated Terms</a>
-            </h1>
-            <div id="J">
-              <h2 class="TermNum" id="_">
-                <a class="anchor" href="#J"/>
-                <a class="header" href="#J">1.1</a>
-              </h2>
-            </div>
-            <p class="Terms" style="text-align:left;">Term2</p>
-          </div>
+          <p class="doc-title">
+          <span class="title-text">English</span>
+          </p>
+          <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
+          <p>Term2</p>
+          </div></div>
         </main>
       OUTPUT
   end
