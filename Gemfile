@@ -1,10 +1,9 @@
 source "https://rubygems.org"
-git_source(:github) { |repo| "https://github.com/#{repo}" }
 
 gemspec
 
-gem "metanorma-mirror", github: "metanorma/metanorma-mirror", branch: "main"
-gem "metanorma-iso", "~> 3.5.58"
-gem "kaleidl", "~> 0.1"
+group :development, :test do
+  gem "sassc-embedded", "~> 1"
+end
 
 eval_gemfile("Gemfile.devel") rescue nil
