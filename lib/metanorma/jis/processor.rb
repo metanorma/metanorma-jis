@@ -47,10 +47,13 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
+          fonts = { body: options[:bodyfont], header: options[:headerfont],
+                    monospace: options[:monospacefont] }.compact
           Metanorma::Core::Isodoc.create(
             :jis, presxml: false, html_engine: :document,
                   lang: options[:language] || "en",
-                  script: options[:script] || "Latn"
+                  script: options[:script] || "Latn",
+                  fonts: fonts.empty? ? nil : fonts
           ).convert(inname, xml, nil, outname)
         when :doc, :docx
           # The compile's pooled path passes xml=nil with the presentation
