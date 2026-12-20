@@ -180,8 +180,8 @@ RSpec.describe Metanorma::Jis::Processor do
         <main class="main-section"><section class="title-section" aria-label="Cover">
           <p class="cover-publisher">日本産業規格</p>
           <p class="cover-doc-id">Z 100</p>
-          <h1 class="cover-title">English</h1>
-          <div class="coverpage-stage-block"><p><span class="coverpage-maturity" id="60">60 XXX</span></p></div>
+          <h1 class="cover-title">French</h1>
+          <div class="coverpage-stage-block"><p><span class="coverpage-maturity" id="60">60</span></p></div>
   
         </section>
         <section class="theme-intro" aria-label="Publication notices">
@@ -207,7 +207,7 @@ RSpec.describe Metanorma::Jis::Processor do
         </div></div><hr class="cover-separator" />
         </section>
         <p class="doc-title">
-        <span class="title-text">English</span>
+        <span class="title-text">French</span>
         </p>
         <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
         <p>Term2</p>
