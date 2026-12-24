@@ -3,6 +3,8 @@ require "metanorma/processor"
 module Metanorma
   module Jis
     class Processor < Metanorma::Processor
+      # :doc and :docx share one target, and compile runs formats in parallel.
+      DOCX_LOCK = Mutex.new
 
       def initialize # rubocop:disable Lint/MissingSuper
         @short = :jis
@@ -14,7 +16,7 @@ module Metanorma
         super.merge(
           html: "html",
           pdf: "pdf",
-          doc: "doc",
+          doc: "docx",
           docx: "docx",
         )
       end
@@ -60,7 +62,7 @@ module Metanorma
           # XML path as inname (IsoDoc convention: read it yourself); the
           # Adapter takes content, so bridge the two here.
           content = xml || File.read(inname, encoding: "utf-8")
-          ::IsoDoc::Jis::Docx::Adapter.new.convert(content, outname)
+          output_docx(content, outname)
         when :pdf
           IsoDoc::Jis::PdfConvert.new(options)
             .convert(inname, xml, nil, outname)
@@ -69,6 +71,17 @@ module Metanorma
             .convert(inname, xml, nil, outname)
         else
           super
+        end
+      end
+
+      private
+
+      # :doc is another name for :docx. A .doc name would make Uniword write
+      # MHTML, so the DOCX package always gets a .docx name.
+      def output_docx(content, outname)
+        target = outname.sub(/\.(doc|mht|mhtml)\z/i, ".docx")
+        DOCX_LOCK.synchronize do
+          ::IsoDoc::Jis::Docx::Adapter.new.convert(content, target)
         end
       end
     end
