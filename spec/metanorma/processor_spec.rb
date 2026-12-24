@@ -108,7 +108,7 @@ RSpec.describe Metanorma::Jis::Processor do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:doc, "doc"], [:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
+      [[:doc, "docx"], [:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_equivalent_to output.strip
   end
@@ -154,19 +154,40 @@ RSpec.describe Metanorma::Jis::Processor do
     OUTPUT
 
     FileUtils.rm_f "test.html"
-    FileUtils.rm_f "test.doc"
+    FileUtils.rm_f %w[test.doc test.docx]
     FileUtils.rm_f "test.pdf"
     expect(strip_guid(Asciidoctor.convert(input, *OPTIONS)))
       .to be_xml_equivalent_to output
     expect(File.exist?("test.html")).to be true
-    expect(File.exist?("test.doc")).to be true
+    # .docx once metanorma/metanorma-iso#2127 is released, .doc before
+    expect(Dir["test.{doc,docx}"]).not_to be_empty
     expect(File.exist?("test.pdf")).to be true
   end
 
-  it "generates a DOC file from presentation XML" do
+  it "writes :doc as a DOCX package under a .docx name" do
     FileUtils.rm_f "test.doc"
+    FileUtils.rm_f "test.docx"
     processor.output(inputxml, "test.xml", "test.doc", :doc)
-    expect(File.size?("test.doc")).to be > 0
+    expect(File.binread("test.docx", 2)).to eq "PK"
+    expect(File.exist?("test.doc")).to be false
+  end
+
+  it "writes the shared :doc and :docx target one at a time" do
+    running = 0
+    peak = 0
+    adapter = instance_double(IsoDoc::Jis::Docx::Adapter)
+    allow(adapter).to receive(:convert) do
+      peak = [peak, running += 1].max
+      sleep 0.2
+      running -= 1
+    end
+    allow(IsoDoc::Jis::Docx::Adapter).to receive(:new).and_return(adapter)
+    %i[doc docx].map do |format|
+      Thread.new do
+        processor.output(inputxml, "test.xml", "test.docx", format)
+      end
+    end.each(&:join)
+    expect(peak).to eq 1
   end
 
   it "generates HTML from Metanorma XML" do
