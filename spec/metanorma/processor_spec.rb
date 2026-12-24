@@ -154,12 +154,13 @@ RSpec.describe Metanorma::Jis::Processor do
     OUTPUT
 
     FileUtils.rm_f "test.html"
-    FileUtils.rm_f "test.doc"
+    FileUtils.rm_f %w[test.doc test.docx]
     FileUtils.rm_f "test.pdf"
     expect(strip_guid(Asciidoctor.convert(input, *OPTIONS)))
       .to be_xml_equivalent_to output
     expect(File.exist?("test.html")).to be true
-    expect(File.exist?("test.doc")).to be true
+    # .docx once metanorma/metanorma-iso#2127 is released, .doc before
+    expect(Dir["test.{doc,docx}"]).not_to be_empty
     expect(File.exist?("test.pdf")).to be true
   end
 
