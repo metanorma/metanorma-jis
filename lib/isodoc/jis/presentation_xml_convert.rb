@@ -241,7 +241,7 @@ module IsoDoc
         (ids[:ordinal] || ids[:content] || ids[:metanorma]) && ids[:sdo] and
           ret += "#{delim}<strong>#{esc ids[:sdo]}</strong>"
         !ids[:ordinal] && !ids[:content] && !ids[:metanorma] && ids[:sdo] and
-          ret = "<strong>#{ret}</ret>"
+          ret = "<strong>#{ret}</strong>"
         ret += datefn
         ret.empty? and return ret
         ids[:sdo] and ret += delim
