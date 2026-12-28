@@ -4,7 +4,7 @@ require "metanorma-iso"
 module IsoDoc
   module Jis
     autoload :BaseConvert, "isodoc/jis/base_convert"
-    autoload :HtmlConvert, "isodoc/jis/html_convert"
+    autoload :XrefHost, "isodoc/jis/xref_host"
     autoload :PdfConvert, "isodoc/jis/pdf_convert"
     autoload :PresentationXMLConvert, "isodoc/jis/presentation_xml_convert"
     autoload :PresentationSection, "isodoc/jis/presentation_section"
