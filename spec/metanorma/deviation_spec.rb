@@ -25,6 +25,10 @@ RSpec.describe Metanorma::Jis do
 
       The [deviation]#revised text# and [underline]#ordinary underline#.
 
+      *[deviation]#revised#* and _[deviation]#emphasized#_.
+
+      x~[deviation]+i+~ and y^[deviation]+2+^.
+
       == Requirements
 
       [deviation=changed]
@@ -36,8 +40,12 @@ RSpec.describe Metanorma::Jis do
       |===
     INPUT
 
-    deviation = xml.at("//xmlns:underline[@style='dotted'][@type='deviation']")
-    expect(deviation&.text).to eq("revised text")
+    deviation = "xmlns:underline[@style='dotted'][@type='deviation']"
+    expect(xml.at("//xmlns:p/#{deviation}")&.text).to eq("revised text")
+    expect(xml.at("//xmlns:strong/#{deviation}")&.text).to eq("revised")
+    expect(xml.at("//xmlns:em/#{deviation}")&.text).to eq("emphasized")
+    expect(xml.at("//xmlns:sub/#{deviation}")&.text).to eq("i")
+    expect(xml.at("//xmlns:sup/#{deviation}")&.text).to eq("2")
     expect(xml.at("//xmlns:underline[not(@style or @type)]")&.text)
       .to eq("ordinary underline")
     expect(xml.at("//xmlns:p[@deviation='changed']")&.text)

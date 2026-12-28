@@ -4,16 +4,17 @@
   <include href="isostandard.rng">
     <define name="underline">
       <element name="underline">
-        <optional>
-          <attribute name="style"/>
-        </optional>
-        <optional>
-          <attribute name="type">
-            <value>deviation</value>
-          </attribute>
-        </optional>
+        <ref name="UnderlineAttributes"/>
         <zeroOrMore>
           <ref name="NestedTextElement"/>
+        </zeroOrMore>
+      </element>
+    </define>
+    <define name="pure_underline">
+      <element name="underline">
+        <ref name="UnderlineAttributes"/>
+        <zeroOrMore>
+          <ref name="PureTextElement"/>
         </zeroOrMore>
       </element>
     </define>
@@ -29,6 +30,16 @@
     </define>
   </include>
   <!-- end overrides -->
+  <define name="UnderlineAttributes">
+    <optional>
+      <attribute name="style"/>
+    </optional>
+    <optional>
+      <attribute name="type">
+        <value>deviation</value>
+      </attribute>
+    </optional>
+  </define>
   <define name="DeviationAttribute">
     <optional>
       <attribute name="deviation">
