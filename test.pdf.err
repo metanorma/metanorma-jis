@@ -1,0 +1,56 @@
+Glyph "：" (0xff1a, colonmonospace) not available in font "NotoSans-Regular".
+Glyph "（" (0xff08, parenleftmonospace) not available in font "NotoSans-Regular".
+Glyph "）" (0xff09, parenrightmonospace) not available in font "NotoSans-Regular".
+Glyph "改" (0x6539) not available in font "NotoSans-Regular".
+Glyph "正" (0x6b63) not available in font "NotoSans-Regular".
+Glyph "審" (0x5be9) not available in font "NotoSans-Regular".
+Glyph "議" (0x8b70) not available in font "NotoSans-Regular".
+Glyph "発" (0x767a) not available in font "NotoSans-Regular".
+Glyph "行" (0x884c) not available in font "NotoSans-Regular". Found in the character sequence "行）".
+Glyph "著" (0x8457) not available in font "NotoSans-Regular".
+Glyph "作" (0x4f5c) not available in font "NotoSans-Regular".
+Glyph "権" (0x6a29) not available in font "NotoSans-Regular".
+Glyph "法" (0x6cd5) not available in font "NotoSans-Regular".
+Glyph "に" (0x306b, nihiragana) not available in font "NotoSans-Regular".
+Glyph "よ" (0x3088, yohiragana) not available in font "NotoSans-Regular".
+Glyph "り" (0x308a, rihiragana) not available in font "NotoSans-Regular".
+Glyph "無" (0x7121) not available in font "NotoSans-Regular".
+Glyph "断" (0x65ad) not available in font "NotoSans-Regular".
+Glyph "で" (0x3067, dehiragana) not available in font "NotoSans-Regular".
+Glyph "の" (0x306e, nohiragana) not available in font "NotoSans-Regular".
+Glyph "複" (0x8907) not available in font "NotoSans-Regular".
+Glyph "製" (0x88fd) not available in font "NotoSans-Regular". Found in the character sequence "製，".
+Glyph "，" (0xff0c, commamonospace) not available in font "NotoSans-Regular". Found in the character sequence "製，".
+Glyph "転" (0x8ee2) not available in font "NotoSans-Regular".
+Glyph "載" (0x8f09) not available in font "NotoSans-Regular".
+Glyph "等" (0x7b49) not available in font "NotoSans-Regular".
+Glyph "は" (0x306f, hahiragana) not available in font "NotoSans-Regular".
+Glyph "禁" (0x7981) not available in font "NotoSans-Regular".
+Glyph "止" (0x6b62) not available in font "NotoSans-Regular".
+Glyph "さ" (0x3055, sahiragana) not available in font "NotoSans-Regular".
+Glyph "れ" (0x308c, rehiragana) not available in font "NotoSans-Regular".
+Glyph "て" (0x3066, tehiragana) not available in font "NotoSans-Regular".
+Glyph "お" (0x304a, ohiragana) not available in font "NotoSans-Regular".
+Glyph "ま" (0x307e, mahiragana) not available in font "NotoSans-Regular".
+Glyph "す" (0x3059, suhiragana) not available in font "NotoSans-Regular". Found in the character sequence "す。".
+Glyph "。" (0x3002, ideographicperiod) not available in font "NotoSans-Regular". Found in the character sequence "す。".
+Glyph "目" (0x76ee) not available in font "NotoSans-Regular".
+Glyph "次" (0x6b21) not available in font "NotoSans-Regular".
+Glyph "ペ" (0x30da, pekatakana) not available in font "NotoSans-Regular". Found in the character sequence "ペー".
+Glyph "ー" (0x30fc, prolongedkana) not available in font "NotoSans-Regular". Found in the character sequence "ペー".
+Glyph "ジ" (0x30b8, zikatakana) not available in font "NotoSans-Regular".
+Glyph "日" (0x65e5) not available in font "NotoSans-Regular".
+Glyph "本" (0x672c) not available in font "NotoSans-Regular".
+Glyph "産" (0x7523) not available in font "NotoSans-Regular".
+Glyph "業" (0x696d) not available in font "NotoSans-Regular".
+Glyph "規" (0x898f) not available in font "NotoSans-Regular".
+Glyph "格" (0x683c) not available in font "NotoSans-Regular".
+WARNING: Font 'IPAexMincho,normal,400' (font family 'IPAexMincho', style 'normal', weight 'normal/400') doesn't exist. Replaced by 'NotoSans-Regular' (/Users/hassan/.metanorma/fonts/NotoSans-Regular.ttf).
+WARNING: Font 'IPAexMincho,normal,700' (font family 'IPAexMincho', style 'normal', weight 'bold/700') doesn't exist. Replaced by 'NotoSans-Bold' (/Users/hassan/.metanorma/fonts/NotoSans-Bold.ttf).
+WARNING: Font 'IPAexMincho,italic,400' (font family 'IPAexMincho', style 'italic', weight 'normal/400') doesn't exist. Replaced by 'NotoSans-Italic' (/Users/hassan/.metanorma/fonts/NotoSans-Italic.ttf).
+WARNING: Font 'IPAexMincho,italic,700' (font family 'IPAexMincho', style 'italic', weight 'bold/700') doesn't exist. Replaced by 'NotoSans-BoldItalic' (/Users/hassan/.metanorma/fonts/NotoSans-BoldItalic.ttf).
+WARNING: Font 'IPAexGothic,normal,400' (font family 'IPAexGothic', style 'normal', weight 'normal/400') doesn't exist. Replaced by 'NotoSans-Regular' (/Users/hassan/.metanorma/fonts/NotoSans-Regular.ttf).
+WARNING: Font 'IPAexGothic,normal,700' (font family 'IPAexGothic', style 'normal', weight 'bold/700') doesn't exist. Replaced by 'NotoSans-Bold' (/Users/hassan/.metanorma/fonts/NotoSans-Bold.ttf).
+WARNING: Font 'IPAexGothic,italic,400' (font family 'IPAexGothic', style 'italic', weight 'normal/400') doesn't exist. Replaced by 'NotoSans-Italic' (/Users/hassan/.metanorma/fonts/NotoSans-Italic.ttf).
+WARNING: Font 'IPAexGothic,italic,700' (font family 'IPAexGothic', style 'italic', weight 'bold/700') doesn't exist. Replaced by 'NotoSans-BoldItalic' (/Users/hassan/.metanorma/fonts/NotoSans-BoldItalic.ttf).
+
