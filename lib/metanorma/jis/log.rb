@@ -9,6 +9,9 @@ module Metanorma
         "JIS_2": { category: "Document Attributes",
                    error: "%s is not a recognised script",
                    severity: 2 },
+        "JIS_3": { category: "Document Attributes",
+                   error: "Patent notice for %s omitted: no :patent-state:",
+                   severity: 2 },
       }.freeze
       Ractor.make_shareable(JIS_LOG_MESSAGES)
       # rubocop:enable Naming/VariableNumber

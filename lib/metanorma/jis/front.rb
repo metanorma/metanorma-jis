@@ -14,6 +14,118 @@ module Metanorma
 
       def committee_contributors(node, xml, default, opt); end
 
+      # Element order follows BibDataExtensionType in relaton-jis.rng
+      def metadata_ext(node, xml)
+        super
+        metadata_ext_jis(node, xml)
+      end
+
+      def metadata_ext_jis(node, xml)
+        add_noko_elem(xml, "revision-type", node.attr("revision-type"))
+        add_noko_elem(xml, "legal-route", node.attr("legal-route"))
+        metadata_association_standard(node, xml)
+        metadata_repeated(node, xml, "proposer")
+        add_noko_elem(xml, "tr-ts-type", node.attr("tr-ts-type"))
+        metadata_repeated(node, xml, "competent-minister")
+        metadata_drafters(node, xml)
+        metadata_patents(node, xml)
+        metadata_parts(node, xml)
+      end
+
+      # The suffixes "", "_2", "_3"... for which any of attrs is given
+      def attr_suffixes(node, *attrs)
+        ret = []
+        suffix = ""
+        while attrs.any? { |a| node.attr("#{a}#{suffix}") }
+          ret << suffix
+          suffix = "_#{ret.size + 1}"
+        end
+        ret
+      end
+
+      # The attribute value, treating an empty one as absent
+      def given_attr(node, name)
+        value = node.attr(name)
+        value unless value.to_s.empty?
+      end
+
+      def metadata_repeated(node, xml, attr)
+        attr_suffixes(node, attr).each do |i|
+          add_noko_elem(xml, attr, node.attr("#{attr}#{i}"))
+        end
+      end
+
+      # :association-standard: identifier, name (the name is optional)
+      def metadata_association_standard(node, xml)
+        value = given_attr(node, "association-standard") or return
+        id, name = value.split(/,\s*/, 2)
+        type = id[/\A([A-Z]+)\s/, 1]
+        xml.send :"based-on-association-standard" do |a|
+          add_noko_elem(a, "docidentifier", id, **attr_code(type: type))
+          add_noko_elem(a, "name", name)
+        end
+      end
+
+      def metadata_drafters(node, xml)
+        attr_suffixes(node, "drafter").each do |i|
+          given_attr(node, "drafter#{i}") or next
+          xml.drafter do |d|
+            add_noko_elem(d, "name", node.attr("drafter#{i}"))
+            add_noko_elem(d, "address", node.attr("drafter-address#{i}"))
+            add_noko_elem(d, "phone", node.attr("drafter-phone#{i}"))
+          end
+        end
+      end
+
+      # One notice per patent holder; :patent-state: alone gives one notice
+      # without a holder
+      def metadata_patents(node, xml)
+        suffixes = attr_suffixes(node, "patent-holder",
+                                 "patent-holder-address")
+        suffixes.empty? and suffixes = [""]
+        suffixes.each { |i| metadata_patent(node, xml, i) }
+      end
+
+      # A holder without its own :patent-state_N: takes :patent-state:.
+      # The schema requires a state, so there is no notice without one
+      def metadata_patent(node, xml, idx)
+        holder = given_attr(node, "patent-holder#{idx}")
+        address = given_attr(node, "patent-holder-address#{idx}")
+        state = given_attr(node, "patent-state#{idx}") ||
+          given_attr(node, "patent-state")
+        unless state
+          (holder || address) and
+            @log.add("JIS_3", nil, params: [holder || address])
+          return
+        end
+        xml.patent(**attr_code(state: state)) do |p|
+          add_noko_elem(p, "holder-name", holder)
+          add_noko_elem(p, "holder-address", address)
+        end
+      end
+
+      # :part-title-N: and :part-title-N-en:, where N is the part number
+      def metadata_parts(node, xml)
+        numbers = node.attributes.keys
+          .filter_map { |k| k.to_s[/\Apart-title-(\d+)(?:-en)?\z/, 1] }
+          .uniq.sort_by(&:to_i)
+          .select do |n|
+            given_attr(node, "part-title-#{n}") ||
+              given_attr(node, "part-title-#{n}-en")
+          end
+        numbers.empty? and return
+        xml.parts do |parts|
+          numbers.each { |n| metadata_part(node, parts, n) }
+        end
+      end
+
+      def metadata_part(node, xml, number)
+        xml.part(number: number) do |p|
+          add_noko_elem(p, "title-ja", node.attr("part-title-#{number}"))
+          add_noko_elem(p, "title-en", node.attr("part-title-#{number}-en"))
+        end
+      end
+
       def metadata_publisher(node, xml)
         [{ source: ["publisher", "pub"], role: "publisher", default: pub_hash },
          { role: "authorizer",
