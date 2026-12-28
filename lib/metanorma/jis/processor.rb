@@ -81,7 +81,7 @@ module Metanorma
       def output_docx(content, outname)
         target = outname.sub(/\.(doc|mht|mhtml)\z/i, ".docx")
         DOCX_LOCK.synchronize do
-          ::IsoDoc::Jis::Docx::Adapter.new.convert(content, target)
+          ::Metanorma::Jis::Docx::Adapter.new.convert(content, target)
         end
       end
     end

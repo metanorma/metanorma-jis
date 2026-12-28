@@ -14,6 +14,5 @@ module IsoDoc
     autoload :Xref, "isodoc/jis/xref"
     autoload :I18n, "isodoc/jis/i18n"
     autoload :Init, "isodoc/jis/init"
-    autoload :Docx, "isodoc/jis/docx"
   end
 end
