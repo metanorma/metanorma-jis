@@ -62,7 +62,7 @@ typed model
 
 === Layer 3 — Typed model → DOCX (via Uniword)
 
-`IsoDoc::Jis::Docx::Adapter` is the only entry point for DOCX
+`Metanorma::Jis::Docx::Adapter` is the only entry point for DOCX
 output. It composes Uniword's typed OOXML model:
 
 ```
@@ -111,7 +111,7 @@ lib/metanorma/jis/document/                    # typed model (Layer 2)
   terms.rb                                     # Document::Terms namespace
   terms/jis_term.rb
 
-lib/isodoc/jis/docx/                           # DOCX Adapter (Layer 3)
+lib/metanorma/jis/docx/                        # DOCX Adapter (Layer 3)
   adapter.rb                                   # Adapter: the only entry point
   body_renderer.rb                             # walk clauses → Uniword builders
   cover_renderer.rb                            # cover from Bibdata model
@@ -138,7 +138,7 @@ data/jis/                                      # runtime assets
 * **Model-driven, semantically-driven**: every render decision comes
   from the typed model. The DOCX is a *projection* of the model, not
   a transformation of XML strings.
-* **No Nokogiri in `lib/isodoc/jis/docx/`**: the Adapter takes the
+* **No Nokogiri in `lib/metanorma/jis/docx/`**: the Adapter takes the
   typed model in, emits Uniword builders out. XML parsing is
   upstream (`Root.from_xml`) and never leaks into the write path.
 * **No hand-rolled OOXML**: every `<w:p>`, `<w:r>`, `<w:t>` is
