@@ -1,5 +1,6 @@
 # frozen_string_literal: true
 
+require "relaton/jis"
 require "metanorma/standoc"
 module Metanorma
   module Jis::Document
@@ -10,7 +11,7 @@ module Metanorma
         :jis_document
       end
 
-      attribute :bibdata, Metadata::JisBibliographicItem
+      attribute :bibdata, ::Relaton::Jis::Bibdata
       attribute :preface,
                 Metanorma::IsoDocument::Sections::IsoPreface
       attribute :sections,
