@@ -25,6 +25,28 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
         <drafter>
           <name>Second drafter</name>
         </drafter>
+        <patent state="confirmed">
+          <holder-name>First holder</holder-name>
+          <holder-address>東京都港区三田3-13-12</holder-address>
+        </patent>
+        <patent state="unconfirmed">
+          <holder-name>Second holder</holder-name>
+          <holder-address>Second address</holder-address>
+        </patent>
+        <parts>
+          <part number="1">
+            <title-ja>第1部：一般事項</title-ja>
+            <title-en>Part 1: General</title-en>
+          </part>
+          <part number="2">
+            <title-ja>第2部：試験方法</title-ja>
+            <title-en>Part 2: Test methods</title-en>
+          </part>
+          <part number="3">
+            <title-ja>第3部：要求事項</title-ja>
+            <title-en>Part 3: Requirements</title-en>
+          </part>
+        </parts>
       </ext>
     XML
   end
@@ -80,6 +102,45 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
 
   it "accepts the JIS ext elements in jis.rng" do
     expect(schema_errors(document)).to be_empty
+  end
+
+  it "types the patent notices" do
+    patents = described_class.from_xml(bibdata).ext.patent
+    expect(patents.map(&:state)).to eq(%w(confirmed unconfirmed))
+    expect(patents.map(&:holder_name))
+      .to eq(["First holder", "Second holder"])
+    expect(patents.map(&:holder_address))
+      .to eq(["東京都港区三田3-13-12", "Second address"])
+  end
+
+  it "types the part list" do
+    parts = described_class.from_xml(bibdata).ext.parts.part
+    expect(parts.map(&:number)).to eq(%w(1 2 3))
+    expect(parts.map(&:title_ja))
+      .to eq(%w(第1部：一般事項 第2部：試験方法 第3部：要求事項))
+    expect(parts.map(&:title_en))
+      .to eq(["Part 1: General", "Part 2: Test methods",
+              "Part 3: Requirements"])
+  end
+
+  it "round-trips a patent notice stating there is no patent" do
+    xml = bibdata.sub(ext, %(<ext><patent state="none"/></ext>\n))
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
+  it "rejects a part without a number in jis.rng" do
+    xml = document.sub(%( number="2"), "")
+    expect(schema_errors(xml)).not_to be_empty
+  end
+
+  it "enumerates the patent states in the grammar" do
+    grammar = File.read(File.join(__dir__,
+                                  "../../../lib/metanorma/jis/relaton-jis.rng"))
+    declared = Moxml.new.parse(grammar).xpath(
+      "//r:element[@name='patent']/r:attribute/r:choice/r:value",
+      "r" => "http://relaxng.org/ns/structure/1.0",
+    )
+    expect(declared.map(&:text)).to eq(%w(confirmed unconfirmed none))
   end
 
   # leptris does not enforce RELAX NG <value> choices, so check the

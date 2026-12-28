@@ -13,6 +13,8 @@ module Metanorma
         attribute :tr_ts_type, :string
         attribute :competent_minister, :string, collection: true
         attribute :drafter, JisDrafter, collection: true
+        attribute :patent, JisPatent, collection: true
+        attribute :parts, JisParts
 
         xml do
           ordered
@@ -24,6 +26,8 @@ module Metanorma
           map_element "tr-ts-type", to: :tr_ts_type
           map_element "competent-minister", to: :competent_minister
           map_element "drafter", to: :drafter
+          map_element "patent", to: :patent
+          map_element "parts", to: :parts
         end
       end
     end
