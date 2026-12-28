@@ -29,6 +29,97 @@
         <a:documentation>Human-readable name of the stage of publication, corresponding to the numeric stage code given in `/bibdata/status/stage`</a:documentation>
       </ref>
     </optional>
+    <optional>
+      <ref name="revision-type"/>
+    </optional>
+    <optional>
+      <ref name="legal-route"/>
+    </optional>
+    <optional>
+      <ref name="based-on-association-standard"/>
+    </optional>
+    <zeroOrMore>
+      <ref name="proposer"/>
+    </zeroOrMore>
+    <optional>
+      <ref name="tr-ts-type"/>
+    </optional>
+    <zeroOrMore>
+      <ref name="competent-minister"/>
+    </zeroOrMore>
+    <zeroOrMore>
+      <ref name="drafter"/>
+    </zeroOrMore>
+  </define>
+  <define name="revision-type">
+    <element name="revision-type">
+      <a:documentation>Whether the JIS is newly established (制定) or revised (改正)</a:documentation>
+      <choice>
+        <value>establishment</value>
+        <value>revision</value>
+      </choice>
+    </element>
+  </define>
+  <define name="legal-route">
+    <element name="legal-route">
+      <a:documentation>Article of the Industrial Standardization Act under which the JIS is enacted or revised</a:documentation>
+      <choice>
+        <value>article-11</value>
+        <value>article-12</value>
+        <value>article-14</value>
+        <value>article-15</value>
+      </choice>
+    </element>
+  </define>
+  <define name="based-on-association-standard">
+    <element name="based-on-association-standard">
+      <a:documentation>Association standard (団体規格) the JIS is based on</a:documentation>
+      <optional>
+        <ref name="docidentifier"/>
+      </optional>
+      <optional>
+        <element name="name">
+          <text/>
+        </element>
+      </optional>
+    </element>
+  </define>
+  <define name="proposer">
+    <element name="proposer">
+      <text/>
+    </element>
+  </define>
+  <define name="tr-ts-type">
+    <element name="tr-ts-type">
+      <choice>
+        <value>TR</value>
+        <value>TS type-1</value>
+        <value>TS type-2</value>
+      </choice>
+    </element>
+  </define>
+  <define name="competent-minister">
+    <element name="competent-minister">
+      <text/>
+    </element>
+  </define>
+  <define name="drafter">
+    <element name="drafter">
+      <a:documentation>Drafter of the original JIS proposal (原案作成者)</a:documentation>
+      <element name="name">
+        <text/>
+      </element>
+      <optional>
+        <element name="address">
+          <text/>
+        </element>
+      </optional>
+      <optional>
+        <element name="phone">
+          <text/>
+        </element>
+      </optional>
+    </element>
   </define>
   <define name="documentnumber">
     <element name="project-number">
