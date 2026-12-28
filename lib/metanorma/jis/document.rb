@@ -12,7 +12,6 @@ end
 
 module Metanorma
   module Jis::Document
-    autoload :Metadata, "metanorma/jis/document/metadata"
     autoload :Root, "metanorma/jis/document/root"
     autoload :Sections, "metanorma/jis/document/sections"
   end
