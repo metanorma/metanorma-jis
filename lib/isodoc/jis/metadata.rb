@@ -1,9 +1,22 @@
 require "isodoc"
 require "metanorma-iso"
+require_relative "metadata_ext"
 
 module IsoDoc
   module Jis
     class Metadata < IsoDoc::Iso::Metadata
+      include MetadataExt
+
+      def initialize(lang, script, locale, i18n)
+        super
+        set(:continueddate, nil) # 継続年月日, not an isodoc date type
+      end
+
+      def doctype(isoxml, _out)
+        super
+        metadata_ext_jis(isoxml)
+      end
+
       def title(isoxml, _out)
         lang = @lang
         %w(en ja).include?(lang) or lang = "ja"
