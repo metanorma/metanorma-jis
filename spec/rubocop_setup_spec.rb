@@ -3,9 +3,9 @@
 require "json"
 require "open3"
 require "rbconfig"
-require "rubocop"
 
-RSpec.describe RuboCop do
+# Load RuboCop only in the subprocess. Its String#blank? changes XML delimiters.
+RSpec.describe "RuboCop" do
   let(:inspection) do
     Open3.capture3(
       RbConfig.ruby, Gem.bin_path("rubocop", "rubocop"),
