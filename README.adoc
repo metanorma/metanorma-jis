@@ -207,6 +207,25 @@ Proposers, competent ministers, drafters and patent holders are repeated with
 the suffixes `_2`, `_3`, and so on. A further patent holder takes
 `:patent-state:`, unless it has its own `:patent-state_2:` etc.
 
+=== Dates and relations
+
+These document attributes populate `bibdata/date` and `bibdata/relation`.
+All are optional.
+
+`:implemented-date:`:: 発効年, year of taking effect
+`:issued-date:`:: 制定年月日, date of establishment
+`:updated-date:`:: 改正年月日, date of revision
+`:announced-date:`:: 官報掲載日, date of publication in the Official Gazette
+`:published-date:`:: 公表年月日, date of publication
+`:continued-date:`:: 継続年月日, date of continuation
+`:obsoleted-date:`:: 有効期限, date of expiry
+`:confirmed-date:`:: 最終確認年, year of last confirmation
+`:merges:`:: documents merged into this one (統合)
+`:splits:`:: documents this one is split from (分割)
+`:obsoletes:`:: documents this one withdraws (廃止)
+
+Several documents in one relation are separated by `;`.
+
 * Metanorma documentation: https://www.metanorma.com
 * JIS samples: https://github.com/metanorma/mn-samples-jis
 * JIS templates: https://github.com/metanorma/mn-templates-jis

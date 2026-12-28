@@ -14,6 +14,16 @@ module Metanorma
 
       def committee_contributors(node, xml, default, opt); end
 
+      # :continued-date: is 継続年月日; the other JIS dates have standoc types
+      def datetypes
+        super + %w[continued]
+      end
+
+      # 統合 and 分割; 廃止 is the inherited obsoletes
+      def relaton_relations
+        super + %w[merges splits]
+      end
+
       # Element order follows BibDataExtensionType in relaton-jis.rng
       def metadata_ext(node, xml)
         super
