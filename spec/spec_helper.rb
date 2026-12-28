@@ -162,17 +162,10 @@ BOILERPLATE_EN =
 
 BOILERPLATE =
   boilerplate_read(
-    File.read(ASCIIDOCTOR_ISO_DIR / "boilerplate-ja.adoc", encoding: "utf-8")
-    .gsub(/\{\{ agency \}\}/, "JIS")
-  .gsub(/\{\{ revdate \}\}/, "")
-  .gsub(/\{\{ announceddate \}\}/, "")
-  .gsub(/\{\{ investigative-organization \}\}/, "日本工業規格")
-  .gsub(/\{\{ investigative-committee \}\}/, "")
-  .gsub(/\{\{ investigative-committee-representative-name \}\}/, "")
-  .gsub(/\{\{ investigative-committee-representative-role \}\}/, "")
-  .gsub(/\{% if.+?\{% endif %\}/, "")
-    .gsub(/\{\{ docyear \}\}/, Date.today.year.to_s)
-    .gsub(/(?<=\p{Alnum})'(?=\p{Alpha})/, "’"),
+    Liquid::Template.parse(
+      File.read(ASCIIDOCTOR_ISO_DIR / "boilerplate-ja.adoc",
+                encoding: "utf-8"),
+    ).render("investigative-organization" => "日本工業規格"),
   ).freeze
 
 BLANK_HDR = <<~"HDR".freeze
