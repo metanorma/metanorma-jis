@@ -26,15 +26,34 @@ class DocxStructure
     end
   end
 
+  # Match the complete paragraph text across Word runs, including table cells.
+  def paragraph_styles(*patterns)
+    patterns.to_h do |pattern|
+      matches = @paragraphs.select { |text, _| pattern.match?(text) }
+      [pattern, matches.map(&:last).uniq]
+    end
+  end
+
   private
 
   def read_body(xml)
     body = REXML::Document.new(xml)
-    @style_ids = nodes(body, "//w:p/w:pPr/w:pStyle")
-      .filter_map { |style| style.attributes["w:val"] }.uniq.sort
+    @paragraphs = nodes(body, "//w:p").map do |paragraph|
+      [paragraph_text(paragraph), paragraph_style(paragraph)]
+    end
+    @style_ids = @paragraphs.filter_map(&:last).uniq.sort
     @sections = nodes(body, "//w:sectPr").map do |section|
       section_setup(section)
     end
+  end
+
+  def paragraph_text(paragraph)
+    nodes(paragraph, ".//w:t").map(&:text).join
+  end
+
+  def paragraph_style(paragraph)
+    style = nodes(paragraph, "w:pPr/w:pStyle").first
+    style&.attributes&.[]("w:val")
   end
 
   def nodes(xml, path)
@@ -66,9 +85,7 @@ class DocxStructure
   def part_texts(parts, archive)
     parts.map do |part|
       xml = REXML::Document.new(archive.read(part.path))
-      nodes(xml, "//w:p").map do |paragraph|
-        nodes(paragraph, ".//w:t").map(&:text).join
-      end.join("\n")
+      nodes(xml, "//w:p").map { |p| paragraph_text(p) }.join("\n")
     end
   end
 end
