@@ -30,15 +30,21 @@ Gem::Specification.new do |spec|
   spec.test_files = `git ls-files -- {spec}/*`.split("\n")
   spec.required_ruby_version = Gem::Requirement.new(">= 3.3.0")
 
+  spec.add_dependency "asciidoctor"
+  spec.add_dependency "metanorma", "~> 3.6.0"
+  spec.add_dependency "metanorma-plugin-glossarist", "~> 0.5"
+  spec.add_dependency "metanorma-plugin-lutaml", "~> 0.7", ">= 0.7.74"
+  spec.add_dependency "metanorma-plugin-plantuml", "~> 1.0.0"
   spec.add_dependency "japanese_calendar", "~> 0"
+  spec.add_dependency "lutaml", "~> 0.12.48"
   spec.add_dependency "metanorma-iso", ">= 3.4.2"
   spec.add_dependency "pubid", "~> 2.0.3"
-  spec.add_dependency "relaton", "~> 3.1.22", ">= 3.1.8"
+  spec.add_dependency "relaton", "~> 3.1.30"
   spec.add_dependency "rhoella", "~> 0.3"
   spec.add_dependency "uniword", "~> 1.5"
 
-  spec.add_development_dependency "debug"
   spec.add_development_dependency "canon", "~> 0.3"
+  spec.add_development_dependency "debug"
   spec.add_development_dependency "guard", "~> 2.14"
   spec.add_development_dependency "guard-rspec", "~> 4.7"
   spec.add_development_dependency "iev", "~> 0.3.0"

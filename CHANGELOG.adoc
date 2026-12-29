@@ -8,7 +8,7 @@
 
 === Added
 
-* Native DOCX output via `IsoDoc::Jis::Docx::Adapter` — visually faithful to the JDT2023 template.
+* Native DOCX output via `Metanorma::Jis::Docx::Adapter` — visually faithful to the JDT2023 template.
 ** Builds the OOXML package programmatically from `data/jis/*.yml` (no committed `.docx` template).
 ** Per-section assembly: cover, body, annexes, bibliography, index, commentary.
 ** JIS-specific renderers for cover (4 doctypes), commentary, dual-alphabet index, list flattening.

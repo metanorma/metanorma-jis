@@ -25,6 +25,25 @@ module Metanorma
         @default_doctype = "japanese-industrial-standard"
       end
 
+      def inline_quoted(node)
+        quoted = super
+        return quoted unless node.role == "deviation"
+
+        noko do |xml|
+          xml.underline(style: "dotted", type: "deviation") do |span|
+            span << quoted
+          end
+        end
+      end
+
+      def para_attrs(node)
+        super.merge(deviation: node.attributes["deviation"]).compact
+      end
+
+      def table_attrs(node)
+        super.merge(deviation: node.attributes["deviation"])
+      end
+
       def ol_attrs(node)
         ret = super
         ret.delete(:type)
@@ -50,16 +69,20 @@ module Metanorma
         node.attr("document-scheme")
       end
 
+      # HTML comes from the document-model engine (metanorma-core); the old
+      # IsoDoc HTML converter is removed.
       def html_converter(node)
-        if node.nil?
-          IsoDoc::Jis::HtmlConvert.new({})
-        else
-          IsoDoc::Jis::HtmlConvert.new(html_extract_attributes(node))
-        end
+        Metanorma::Core::Isodoc.create(
+          :jis, presxml: false, html_engine: :document,
+                lang: node&.attr("language") || "en",
+                script: (node && html_extract_attributes(node)[:script]) ||
+                  "Latn",
+                fonts: document_fonts(node)
+        )
       end
 
       def docx_converter(_node)
-        ::IsoDoc::Jis::Docx::Adapter.new
+        ::Metanorma::Jis::Docx::Adapter.new
       end
 
       def pdf_converter(node)

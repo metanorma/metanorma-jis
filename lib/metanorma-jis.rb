@@ -8,6 +8,7 @@ require "metanorma/jis"
 # bare FlavorLoader paths (e.g. `metanorma site generate`) crashed with
 # "missing converter for backend 'jis'".
 require "metanorma/jis/converter"
+require "metanorma/jis/document"
 require "isodoc/jis"
 
 if defined? Metanorma::Registry

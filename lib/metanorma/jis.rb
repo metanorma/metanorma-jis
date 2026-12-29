@@ -9,6 +9,7 @@ module Metanorma
     autoload :Front, "metanorma/jis/front"
     autoload :Log, "metanorma/jis/log"
     autoload :Document, "metanorma/jis/document"
+    autoload :Docx, "metanorma/jis/docx"
     autoload :CitationStyle, "metanorma/jis/citation_style"
     autoload :JisElements, "metanorma/jis/jis_elements"
     autoload :VERSION, "metanorma/jis/version"

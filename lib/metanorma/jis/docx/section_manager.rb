@@ -3,8 +3,18 @@
 module Metanorma
   module Jis
     module Docx
-      # Adds paragraph-level section breaks, preserving the template's
-      # running heads and grid while allowing page orientation to change.
+      # Manages the three-section DOCX layout:
+      #   1. Cover page — no headers/footers, no page numbering
+      #   2. Front matter — Japanese page numbers (iroha or arabic)
+      #   3. Body — Arabic page numbers starting at 1
+      #
+      # Each section break is a sectPr attached to the last paragraph of
+      # the section. SectionManager binds headers/footers from the
+      # template to the appropriate sectPr via HeaderReference /
+      # FooterReference, preserving the template's grid while allowing
+      # page orientation to change.
+      #
+      # Adding a new section layout = adding one entry to SECTION_LAYOUTS.
       class SectionManager
         SECTION_LAYOUTS = {
           portrait: { orientation: :portrait, headers: true, footers: true },
@@ -34,6 +44,8 @@ module Metanorma
           @doc = doc
         end
 
+        # Inserts a section break with the given layout.
+        # Binds headers/footers from the template when configured.
         def insert_section_break(layout_key)
           layout = SECTION_LAYOUTS[layout_key]
           return unless layout
