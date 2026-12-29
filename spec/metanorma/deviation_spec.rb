@@ -26,6 +26,16 @@ RSpec.describe Metanorma::Jis do # rubocop:disable RSpec/SpecFilePathFormat
 
       x~[deviation]+i+~ and y^[deviation]+2+^.
 
+      A [deviation]*bold text* here.
+
+      A [deviation]_italic text_ here.
+
+      x[deviation]^2^ here.
+
+      H[deviation]~2~O here.
+
+      A [deviation]"`quoted`" here.
+
       == Requirements
 
       [deviation=changed]
@@ -51,6 +61,26 @@ RSpec.describe Metanorma::Jis do # rubocop:disable RSpec/SpecFilePathFormat
     expect(xml.at("//xmlns:em/#{deviation}")&.text).to eq("emphasized")
     expect(xml.at("//xmlns:sub/#{deviation}")&.text).to eq("i")
     expect(xml.at("//xmlns:sup/#{deviation}")&.text).to eq("2")
+  end
+
+  it "preserves bold text marked as a deviation" do
+    expect(xml.at("//#{deviation}/xmlns:strong")&.text).to eq("bold text")
+  end
+
+  it "preserves italic text marked as a deviation" do
+    expect(xml.at("//#{deviation}/xmlns:em")&.text).to eq("italic text")
+  end
+
+  it "preserves a superscript marked as a deviation" do
+    expect(xml.at("//#{deviation}/xmlns:sup")&.text).to eq("2")
+  end
+
+  it "preserves a subscript marked as a deviation" do
+    expect(xml.at("//#{deviation}/xmlns:sub")&.text).to eq("2")
+  end
+
+  it "preserves double quotation marks inside a deviation" do
+    expect(xml.xpath("//#{deviation}").map(&:text)).to include("“quoted”")
   end
 
   it "keeps ordinary underlines unmarked" do

@@ -26,11 +26,12 @@ module Metanorma
       end
 
       def inline_quoted(node)
-        return super unless node.role == "deviation"
+        quoted = super
+        return quoted unless node.role == "deviation"
 
         noko do |xml|
           xml.underline(style: "dotted", type: "deviation") do |span|
-            span << node.text
+            span << quoted
           end
         end
       end
