@@ -1,11 +1,10 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/docx/section_manager"
 require "uniword"
 
-# IsoDoc specs follow the library path, which spells the namespace isodoc.
-RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Jis::Docx::SectionManager do
   let(:root) do
     Uniword.load(File.expand_path("../../../../data/jis/template.docx",
                                   __dir__))
@@ -28,6 +27,11 @@ RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/Spec
     node.xpath("w:headerReference | w:footerReference | w:titlePg | " \
                "w:cols | w:docGrid", namespaces)
       .group_by(&:name).transform_values { |nodes| nodes.map(&:to_xml) }
+  end
+
+  it "appends a landscape break through the JIS DOCX section manager" do
+    expect { manager.insert_section_break(:landscape) }
+      .to change { root.body.paragraphs.size }.by(1)
   end
 
   { portrait: %w[11906 16838],
