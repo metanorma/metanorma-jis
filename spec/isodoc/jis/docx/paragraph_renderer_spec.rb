@@ -4,6 +4,8 @@ require "spec_helper"
 require "metanorma/jis"
 require "uniword"
 require "metanorma/document"
+require "nokogiri"
+require "zip"
 
 # This DOCX renderer lives under Metanorma::Jis in the IsoDoc spec tree.
 # rubocop:disable-next RSpec/SpecFilePathFormat
@@ -20,6 +22,15 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
 
   def rendered_style(xml)
     rendered_paragraph(xml).style
+  end
+
+  def saved_paragraph
+    buffer = StringIO.new("".b)
+    Uniword::DocumentWriter.new(doc.model).write_to_stream(buffer)
+    Zip::File.open_buffer(buffer.string) do |zip|
+      xml = Nokogiri::XML(zip.read("word/document.xml"))
+      return xml.at_xpath("//w:body/w:p")
+    end
   end
 
   it "uses 字下げなし段落 for Standoc's noindent role" do
@@ -72,6 +83,29 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
 
   it "protects a whitespace-only spacer" do
     expect(rendered_paragraph('<p type="spacer">　 </p>').text).to eq("\u00A0")
+  end
+
+  ["<br/>", "<tab/>", "<index/>", "<em/>", '<xref target="a"/>',
+   "<stem/>"].each do |element|
+    it "protects a spacer containing only #{element}" do
+      paragraph = rendered_paragraph(%(<p type="spacer">#{element}</p>))
+      expect(paragraph.text).to eq("\u00A0")
+    end
+  end
+
+  it "protects an anchor-only spacer while keeping its bookmark" do
+    xml = '<p class="spacer"><bookmark id="b1" anchor="anchorx"/></p>'
+    expect(rendered_paragraph(xml)).to have_attributes(
+      text: "\u00A0", bookmark_starts: [have_attributes(name: "b1")],
+    )
+  end
+
+  it "writes a point bookmark between the surrounding text runs" do
+    rendered_paragraph('<p>x<bookmark id="mid"/>y</p>')
+    children = saved_paragraph.element_children.reject { |e| e.name == "pPr" }
+    expect(children.map { |e| [e.name, e.text] }).to eq(
+      [["r", "x"], ["bookmarkStart", ""], ["bookmarkEnd", ""], ["r", "y"]],
+    )
   end
 
   it "recognizes the no-indent role in the paragraph class" do

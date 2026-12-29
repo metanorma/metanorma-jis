@@ -75,9 +75,9 @@ module Metanorma
 
         def add_text_run(para, text)
           return if text.nil? || text.to_s.empty?
-          run = Uniword::Builder::RunBuilder.new
-          run.text(text)
-          para << run
+
+          # Appending a RunBuilder can merge text across a point bookmark.
+          para << text
         end
 
         def add_formatted_run(para, element, format, style_id = nil)

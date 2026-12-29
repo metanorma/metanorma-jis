@@ -22,20 +22,20 @@ module Metanorma
             key = style_key(node)
             doc.paragraph do |para|
               para.style = resolver.paragraph_style(key)
-              if key == :layout_spacer && blank_paragraph?(node)
-                # Keep the blank line through JDT's empty-paragraph cleanup.
-                para << "\u00A0"
-              else
-                inline_renderer.render(node, para)
-              end
+              inline_renderer.render(node, para)
+              protect_spacer(para) if key == :layout_spacer
             end
           end
 
           private
 
-          def blank_paragraph?(node)
-            Array(node.text).join.match?(/\A[[:space:]]*\z/) &&
-              node.each_mixed_content.all?(String)
+          def protect_spacer(para)
+            return if para.model.text.match?(/[^[:space:]]/)
+
+            # Replace blank runs while retaining bookmarks and their order.
+            para.model.runs.clear
+            para.model.element_order&.delete_if { |entry| entry.name == "r" }
+            para << "\u00A0"
           end
 
           def style_key(node)
