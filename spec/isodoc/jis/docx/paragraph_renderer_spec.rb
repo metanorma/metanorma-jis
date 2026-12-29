@@ -52,6 +52,28 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
     )
   end
 
+  it "keeps author text in a paragraph with the spacer class" do
+    paragraph = rendered_paragraph('<p class="spacer">Real text</p>')
+    expect(paragraph.text).to eq("Real text")
+  end
+
+  it "keeps inline-only content and its formatting in a layout spacer" do
+    xml = '<p type="layout-spacer"><strong>Title</strong></p>'
+    runs = rendered_paragraph(xml).runs
+    expect(runs.map { |run| [run.text_string, run.properties&.bold&.value] })
+      .to eq([["Title", true]])
+  end
+
+  it "preserves a point bookmark in a spacer" do
+    xml = '<p type="spacer"><bookmark id="target"/></p>'
+    paragraph = rendered_paragraph(xml)
+    expect(paragraph.bookmark_starts.map(&:name)).to eq(["target"])
+  end
+
+  it "protects a whitespace-only spacer" do
+    expect(rendered_paragraph('<p type="spacer">　 </p>').text).to eq("\u00A0")
+  end
+
   it "recognizes the no-indent role in the paragraph class" do
     expect(rendered_style('<p class="no-indent">Text</p>'))
       .to eq(resolver.paragraph_style(:body_text_noindent))

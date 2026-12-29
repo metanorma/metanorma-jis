@@ -19,20 +19,24 @@ module Metanorma
           }.freeze
 
           def render(node)
-            para = Uniword::Builder::ParagraphBuilder.new
             key = style_key(node)
-            para.style = resolver.paragraph_style(key)
-            if key == :layout_spacer
-              # Keep the blank line through JDT's empty-paragraph cleanup.
-              para << "\u00A0"
-            else
-              inline_renderer.render(node, para)
+            doc.paragraph do |para|
+              para.style = resolver.paragraph_style(key)
+              if key == :layout_spacer && blank_paragraph?(node)
+                # Keep the blank line through JDT's empty-paragraph cleanup.
+                para << "\u00A0"
+              else
+                inline_renderer.render(node, para)
+              end
             end
-            doc << para
-            para
           end
 
           private
+
+          def blank_paragraph?(node)
+            Array(node.text).join.match?(/\A[[:space:]]*\z/) &&
+              node.each_mixed_content.all?(String)
+          end
 
           def style_key(node)
             ROLE_STYLES[node.type_attr] ||

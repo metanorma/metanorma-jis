@@ -67,10 +67,10 @@ module Metanorma
         end
 
         def render_paragraph(para_block, doc)
-          para = Uniword::Builder::ParagraphBuilder.new
-          para.style = body_style
-          inline_renderer.render(para_block, para)
-          doc << para
+          doc.paragraph do |para|
+            para.style = body_style
+            inline_renderer.render(para_block, para)
+          end
         end
 
         def render_list(list, doc)

@@ -36,6 +36,8 @@ module Metanorma
           node.each_mixed_content do |value|
             case value
             when String then add_text_run(para, value)
+            when Metanorma::Document::Components::IdElements::Bookmark
+              add_bookmark(para, value)
             when Metanorma::Document::Components::Inline::EmRawElement
               add_formatted_run(para, value, :italic)
             when Metanorma::Document::Components::Inline::StrongRawElement
@@ -53,6 +55,17 @@ module Metanorma
               add_text_run(para, extract_text(value))
             end
           end
+        end
+
+        def add_bookmark(para, bookmark)
+          name = bookmark.id || bookmark.anchor
+          return if name.to_s.empty?
+
+          id = para.allocator.alloc_bookmark_id
+          para << Uniword::Wordprocessingml::BookmarkStart.new(
+            id: id, name: name,
+          )
+          para << Uniword::Wordprocessingml::BookmarkEnd.new(id: id)
         end
 
         def render_plain(node, para)
