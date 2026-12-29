@@ -7,12 +7,14 @@ module IsoDoc
       # running heads and grid while allowing page orientation to change.
       class SectionManager
         SECTION_LAYOUTS = {
-          portrait: :portrait,
-          landscape: :landscape,
-          cover: :portrait,
-          front_matter: :portrait,
-          body: :portrait,
-          commentary: :portrait,
+          portrait: { orientation: :portrait, headers: true, footers: true },
+          landscape: { orientation: :landscape, headers: true, footers: true },
+          cover: { page_numbering: nil, headers: false, footers: false },
+          front_matter: { page_numbering: :lower_letter, headers: true,
+                          footers: true },
+          body: { page_numbering: :decimal, headers: true, footers: true },
+          commentary: { page_numbering: :decimal_restart, headers: true,
+                        footers: true },
         }.freeze
 
         PAGE_WIDTH_A4 = 11_906
@@ -47,11 +49,34 @@ module IsoDoc
 
         def build_sect_pr(layout)
           props = template_properties
-          props.page_size = page_size(layout)
-          props.page_margins = Uniword::Wordprocessingml::PageMargins.new(
-            **PAGE_MARGINS.fetch(layout),
-          )
+          props.header_references.clear unless layout[:headers]
+          props.footer_references.clear unless layout[:footers]
+          props.page_numbering = page_numbering(layout[:page_numbering])
+          apply_page_setup(props, layout[:orientation])
           props
+        end
+
+        def apply_page_setup(props, orientation)
+          props.page_size = page_size(orientation || :portrait)
+          props.page_margins = Uniword::Wordprocessingml::PageMargins.new(
+            **margins(orientation),
+          )
+        end
+
+        def margins(orientation)
+          return PAGE_MARGINS.fetch(orientation) if orientation
+
+          { top: 1797, bottom: 1797, left: 1440, right: 1440,
+            header: 851, footer: 992 }
+        end
+
+        def page_numbering(numbering)
+          return unless numbering
+
+          Uniword::Wordprocessingml::PageNumbering.new(
+            fmt: numbering == :lower_letter ? "lowerLetter" : "decimal",
+            start: numbering == :decimal_restart ? 1 : nil,
+          )
         end
 
         def page_size(layout)

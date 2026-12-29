@@ -11,6 +11,7 @@ RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/Spec
                                   __dir__))
   end
   let(:doc) { Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator) }
+  let(:template) { Nokogiri::XML(root.body.section_properties.to_xml).root }
   let(:namespaces) do
     { "w" => "http://schemas.openxmlformats.org/wordprocessingml/2006/main" }
   end
@@ -37,7 +38,6 @@ RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/Spec
         xml = Nokogiri::XML(root.body.paragraphs.last.to_xml)
         xml.at_xpath("/w:p/w:pPr/w:sectPr", namespaces)
       end
-      let(:template) { Nokogiri::XML(root.body.section_properties.to_xml).root }
 
       it "nests the oriented A4 size inside paragraph properties" do
         size = section.at_xpath("w:pgSz", namespaces)
@@ -105,5 +105,42 @@ RSpec.describe IsoDoc::Jis::Docx::SectionManager do # rubocop:disable RSpec/Spec
     manager.insert_section_break(:portrait)
     expect(last_section.header_references).to be_empty
     expect(last_section.page_numbering).to be_nil
+  end
+
+  it "keeps the cover free of running heads and page numbering",
+     :aggregate_failures do
+    manager.insert_section_break(:cover)
+    expect(last_section.header_references).to be_empty
+    expect(last_section.footer_references).to be_empty
+    expect(last_section.page_numbering).to be_nil
+  end
+
+  it "leaves the template's running heads intact after a cover break",
+     :aggregate_failures do
+    manager.insert_section_break(:cover)
+    expect(root.body.section_properties.header_references.size).to eq(3)
+    expect(root.body.section_properties.footer_references.size).to eq(3)
+  end
+
+  { front_matter: ["lowerLetter", nil], body: ["decimal", nil],
+    commentary: ["decimal", "1"] }.each do |layout, numbering|
+    it "preserves #{layout} numbering and running heads",
+       :aggregate_failures do
+      manager.insert_section_break(layout)
+      section = Nokogiri::XML(last_section.to_xml).root
+      expect(retained_settings(section)).to eq(retained_settings(template))
+      page_numbers = section.at_xpath("w:pgNumType", namespaces)
+      expect([page_numbers["w:fmt"], page_numbers["w:start"]]).to eq(numbering)
+    end
+  end
+
+  %i[cover front_matter body commentary].each do |layout|
+    it "preserves the #{layout} page setup", :aggregate_failures do
+      manager.insert_section_break(layout)
+      expect(last_section.page_size.width).to eq(11_906)
+      expect(last_section.page_size.height).to eq(16_838)
+      margins = [1797, 1797, 1440, 1440, 851, 992]
+      expect(margins_of(last_section).first(6)).to eq(margins)
+    end
   end
 end
