@@ -23,7 +23,7 @@ module Metanorma
       def validate(doc)
         super
         stripped = formattedstr_strip(doc.dup)
-        # Older Standoc versions already declare the namespace during cleanup.
+        # Newer Standoc converters defer the namespace until after content checks.
         add_validation_namespace(stripped) if respond_to?(:add_validation_namespace)
         schema_validate(stripped, schema_location)
       end
