@@ -78,13 +78,22 @@ module Metanorma
 
           class Relation < Lutaml::Model::Serializable
             attribute :type, :string
+            attribute :description, :string
             attribute :bibitem, Bibitem
 
             xml do
               element "relation"
               namespace Namespace
               map_attribute "type", to: :type
+              map_element "description", to: :description
               map_element "bibitem", to: :bibitem
+            end
+
+            def adoption_degree
+              case description
+              when /\Aidentical/ then :idt
+              when /\Amodified/ then :mod
+              end
             end
           end
 
@@ -138,6 +147,15 @@ module Metanorma
             super || ext&.doctype
           end
 
+          # An explicit `intl_alignment:` wins; otherwise it is read from the
+          # `adoptedFrom` relations: `:none` without any, nil if unrecognized.
+          def intl_alignment
+            return @intl_alignment unless @intl_alignment.nil?
+            return :none if adoption_relations.empty?
+
+            adoption_relations.filter_map(&:adoption_degree).first
+          end
+
           def parent_docidentifier
             @parent_docidentifier || relations.find { |relation| relation.type == "updates" }
               &.bibitem&.docidentifier&.sub(/\AJIS\s+/, "")
@@ -163,12 +181,26 @@ module Metanorma
             ["amendment", "technical-corrigendum"].include?(doctype)
           end
 
+          def modified_adoption?
+            intl_alignment == :mod
+          end
+
+          def international_direction?
+            !adoption_relations.empty?
+          end
+
           xml do
             element "bibdata"
             map_element "ext", to: :ext
             map_element "relation", to: :relations
             map_element "docidentifier", to: :docidentifier
             map_element "docnumber", to: :docnumber
+          end
+
+          private
+
+          def adoption_relations
+            Array(relations).select { |rel| rel.type == "adoptedFrom" }
           end
         end
       end
