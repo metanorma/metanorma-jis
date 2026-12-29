@@ -86,13 +86,14 @@ module Metanorma
 
           def render(node)
             style = resolver.lookup(:sourcecode) || "af"
-            self.class.content(node).to_s.each_line(chomp: true) do |line|
+            self.class.each_line(node) do |line|
               doc << build_paragraph(line, style: style)
             end
           end
 
-          def self.content(node)
-            node.body&.decoded_content || node.content
+          def self.each_line(node, &)
+            code = node.body&.decoded_content || node.content
+            code.to_s.each_line(chomp: true, &)
           end
         end
 
@@ -179,8 +180,8 @@ module Metanorma
 
           def render_definition(cell, definition)
             render_content(cell, definition)
-            # Word expects a paragraph after a cell's final nested table.
-            return unless cell.model.element_order&.last&.name == "tbl"
+            # Even an empty listing or a nested table must end in a paragraph.
+            return if cell.model.element_order&.last&.name == "p"
 
             cell << paragraph(nil, :definition_body)
           end
@@ -276,6 +277,8 @@ module Metanorma
           end
 
           def render_table(cell, table)
+            caption = table.fmt_name
+            cell << paragraph(caption, :definition_body) if caption
             [table.thead, table.tbody, table.tfoot].compact.each do |section|
               section.tr.each do |row|
                 row.each_mixed_content do |entry|
@@ -283,11 +286,13 @@ module Metanorma
                 end
               end
             end
+            render_notes(cell, table)
           end
 
           def render_sourcecode(cell, node)
-            code = SourcecodeRenderer.content(node)
-            cell << paragraph(code, :definition_body)
+            SourcecodeRenderer.each_line(node) do |line|
+              cell << paragraph(line, :definition_body)
+            end
           end
 
           def render_notes(target, list)

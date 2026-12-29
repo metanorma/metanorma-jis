@@ -326,6 +326,45 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     end
   end
 
+  context "with multiline source code in a definition" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl><dt>A</dt><dd><sourcecode><body>a = 1
+        if a
+          b = 2
+        end</body></sourcecode></dd>
+        <dt>B</dt><dd><sourcecode><body/></sourcecode></dd></dl>
+      XML
+    end
+
+    it "uses a separate paragraph for each line and keeps indentation" do
+      expect(bodies.first.map(&:text))
+        .to eq(["a = 1", "if a", "  b = 2", "end"])
+    end
+
+    it "leaves a valid cell paragraph for an empty listing" do
+      expect(bodies.last.map(&:text)).to eq([""])
+    end
+  end
+
+  context "with a captioned table and notes in a definition" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl><dt>A</dt><dd>
+          <table>
+            <fmt-name><span>Table 1</span></fmt-name>
+            <tbody><tr><td>v</td></tr></tbody>
+            <note><p>tnote</p></note>
+          </table>
+        </dd></dl>
+      XML
+    end
+
+    it "keeps the caption, cells and notes together in reading order" do
+      expect(bodies.first.map(&:text)).to eq(["Table 1", "v", "tnote"])
+    end
+  end
+
   context "with semantic and presentation maths" do
     let(:list) do
       parse_list(<<~XML)
