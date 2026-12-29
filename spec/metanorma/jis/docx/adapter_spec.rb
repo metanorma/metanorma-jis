@@ -76,4 +76,83 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
                 "[image: diagram.png]", "x = 1"])
     end
   end
+
+  context "with symbol definitions on formulas and figures" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis">
+          <sections><clause>
+            <formula><stem>q</stem>
+              <dl><dt>q</dt><dd><p>charge</p></dd></dl>
+            </formula>
+            <figure><image src="axes.png"/>
+              <dl><dt>x</dt><dd><p>abscissa</p></dd></dl>
+              <dl><dt>y</dt><dd><p>ordinate</p></dd></dl>
+            </figure>
+            <figure><key><dl><dt>z</dt><dd><p>height</p></dd></dl></key></figure>
+            <formula><stem>v</stem>
+              <key><dl><dt>v</dt><dd><p>velocity</p></dd></dl></key>
+            </formula>
+            <formula><stem>m</stem><p>where m is the mass</p></formula>
+            <figure>
+              <p class="ListTitle">Dimensions</p>
+              <p class="dl"><em>r</em>: <strong>radius</strong></p>
+              <p class="dl">d: diameter: in metres</p>
+            </figure>
+          </clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    let(:body) do
+      described_class.new.convert(xml, output_path)
+      Uniword::DocumentFactory.from_file(output_path).body
+    end
+
+    let(:expected_tables) do
+      [[%w[q charge]], [%w[x abscissa]], [%w[y ordinate]], [%w[z height]],
+       [%w[v velocity]], [%w[r radius], ["d", "diameter: in metres"]]]
+    end
+
+    it "keeps direct, key-wrapped and formatted lists", :aggregate_failures do
+      tables = body.tables.map { |t| t.rows.map { |r| r.cells.map(&:text) } }
+      expect(tables).to eq(expected_tables)
+      expect(body.paragraphs.map(&:text))
+        .to include("where m is the mass", "Dimensions")
+    end
+  end
+
+  context "with a nested definition list" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis">
+          <sections><clause>
+            <dl><dt>Dimensions</dt><dd>
+              <p>Before</p>
+              <dl><fmt-name>Symbols</fmt-name>
+                <dt><em>r</em></dt><dd><p>radius</p></dd>
+                <dt>d</dt><dd><p>diameter</p></dd>
+                <note><p>In metres</p></note>
+              </dl>
+              <p>After</p>
+            </dd></dl>
+          </clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    let(:cell) do
+      described_class.new.convert(xml, output_path)
+      body = Uniword::DocumentFactory.from_file(output_path).body
+      body.tables.first.rows.first.cells.last
+    end
+
+    it "places the table between its title and note", :aggregate_failures do
+      expect(cell.paragraphs.map(&:text))
+        .to eq(["Before", "Symbols", "In metres", "After"])
+      expect(cell.element_order.map(&:name)).to eq(%w[tcPr p p tbl p p])
+      expect(cell.tables.first.rows.map { |row| row.cells.map(&:text) })
+        .to eq([%w[r radius], %w[d diameter]])
+    end
+  end
 end

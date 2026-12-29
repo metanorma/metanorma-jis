@@ -39,14 +39,21 @@ module Metanorma
 
           case node
           when String then add_text_run(para, node, formats)
-          when Array
-            node.each { |child| render(child, para, formats) }
+          when Array then render_children(node, para, formats)
           else
             render_element(node, para, formats)
           end
         end
 
         private
+
+        def render_children(children, para, formats)
+          children.each_with_index do |child, index|
+            next if presentation_copy?(child, children[index + 1])
+
+            render(child, para, formats)
+          end
+        end
 
         def render_element(node, para, formats)
           format = FORMATS[node.class]
@@ -58,10 +65,7 @@ module Metanorma
           return stem_content(node) if stem?(node)
           return plain_content(node) unless node.ordered? && node.element_order
 
-          children = node.each_mixed_content.to_a
-          children.reject.with_index do |child, index|
-            presentation_copy?(child, children[index + 1])
-          end
+          node.each_mixed_content.to_a
         end
 
         # Both xref and eref can render as fmt-xref. The outer semx

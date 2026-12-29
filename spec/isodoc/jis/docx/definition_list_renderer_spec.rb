@@ -119,6 +119,8 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
   end
 
   context "with lists in definitions" do
+    let(:nested) { table.rows.last.cells.last.tables.first }
+
     let(:list) do
       parse_list(<<~XML)
         <dl>
@@ -140,8 +142,44 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
       expect(bodies[1].map(&:text)).to eq(["1. only list"])
     end
 
-    it "keeps nested terms and definitions in the parent cell" do
-      expect(bodies.last.map(&:text)).to eq(["x", "nested def"])
+    it "pairs nested terms and definitions in a table in the parent cell" do
+      expect(nested.rows.map { |row| row.cells.map(&:text) })
+        .to eq([["x", "nested def"]])
+    end
+
+    it "ends the containing Word cell with a paragraph after the table" do
+      cell = table.rows.last.cells.last
+      expect(cell.element_order.map(&:name).last(2)).to eq(%w[tbl p])
+    end
+
+    it "uses the same borderless layout and styles at both levels",
+       :aggregate_failures do
+      cells = nested.rows.first.cells
+      expect(nested.properties.table_borders.inside_v.val).to eq("nil")
+      expect(cells.map { |cell| cell.paragraphs.first.style.value })
+        .to eq([resolver.lookup(:definition_term),
+                resolver.lookup(:definition_body)])
+    end
+  end
+
+  context "with symbol lists in definition blocks" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl><dt>Area</dt><dd>
+          <formula><stem>πr²</stem>
+            <dl><dt>r</dt><dd><p>radius</p></dd></dl>
+          </formula>
+          <figure><image src="circle.png"/>
+            <key><dl><dt>d</dt><dd><p>diameter</p></dd></dl></key>
+          </figure>
+        </dd></dl>
+      XML
+    end
+
+    it "keeps both symbol tables within the definition cell" do
+      tables = table.rows.first.cells.last.tables
+      expect(tables.map { |t| t.rows.first.cells.map(&:text) })
+        .to eq([%w[r radius], %w[d diameter]])
     end
   end
 

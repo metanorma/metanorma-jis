@@ -54,10 +54,15 @@ module Metanorma
 
           def render(node)
             doc << paragraph(node.fmt_name, :figure_title) if node.fmt_name
-            return unless node.image
+            render_image(node.image) if node.image
+            DefinitionListRenderer.new(doc: doc, resolver: resolver)
+              .render_attached(node)
+          end
 
-            doc << build_paragraph("[image: #{node.image.source}]",
-                                   style: resolver.paragraph_style(:body_text))
+          private
+
+          def render_image(image)
+            doc << paragraph("[image: #{image.source}]", :body_text)
           end
         end
 
@@ -66,6 +71,8 @@ module Metanorma
 
           def render(node)
             doc << paragraph(self.class.content(node), :body_text)
+            DefinitionListRenderer.new(doc: doc, resolver: resolver)
+              .render_attached(node)
           end
 
           def self.content(node)
@@ -110,30 +117,72 @@ module Metanorma
           Lists = Components::Lists
           Inline = Components::Inline
 
-          def render(node)
-            doc << paragraph(node.fmt_name, :definition) if node.fmt_name
-            doc << build_table(node)
-            render_notes(doc, node)
+          def render(node, target: doc)
+            target << paragraph(node.fmt_name, :definition) if node.fmt_name
+            target << build_table(Array(node.dt).zip(Array(node.dd)))
+            render_notes(target, node)
+          end
+
+          # A formula has one dl, a figure can have several, and both
+          # can carry a symbol list inside a key.
+          def render_attached(node, target: doc)
+            [node, node.key].compact.each do |source|
+              render_symbol_paragraphs(target, source.p)
+              Array(source.dl).each { |list| render(list, target: target) }
+            end
           end
 
           private
 
-          def build_table(node)
+          # JIS presentation XML flattens figure lists into p[@class="dl"].
+          # ISO's single-symbol formula becomes a complete "where" sentence.
+          def render_symbol_paragraphs(target, paragraphs)
+            paragraphs.chunk { |p| p.class_attr == "dl" }.each do |list, group|
+              if list
+                target << build_table(group.map { |p| symbol_pair(p) })
+              else
+                group.each { |p| target << paragraph(p, symbol_style(p)) }
+              end
+            end
+          end
+
+          def symbol_style(para)
+            para.class_attr == "ListTitle" ? :definition : :definition_body
+          end
+
+          # Split only the delimiter inserted by PresentationList, leaving
+          # inline nodes on both sides for InlineRenderer.
+          def symbol_pair(para)
+            parts = para.each_mixed_content.to_a
+            index = parts.index do |part|
+              part.is_a?(String) && part.include?(": ")
+            end
+            return [parts, []] unless index
+
+            term, _, body = parts[index].partition(": ")
+            [parts.take(index) + [term], [body] + parts.drop(index + 1)]
+          end
+
+          def build_table(entries)
             table = Uniword::Builder::TableBuilder.new
             table.model.properties.table_borders = borderless
-            each_entry(node) { |term, body| add_row(table, term, body) }
-            table
+            entries.each { |term, body| add_row(table, term, body) }
+            table.build
           end
 
           def add_row(table, term, definition)
             table.row do |row|
               row.cell { |cell| cell << paragraph(term, :definition_term) }
-              row.cell { |cell| render_content(cell, definition) }
+              row.cell { |cell| render_definition(cell, definition) }
             end
           end
 
-          def each_entry(node, &)
-            Array(node.dt).zip(Array(node.dd), &)
+          def render_definition(cell, definition)
+            render_content(cell, definition)
+            # Word expects a paragraph after a cell's final nested table.
+            return unless cell.model.element_order&.last&.name == "tbl"
+
+            cell << paragraph(nil, :definition_body)
           end
 
           def borderless
@@ -157,6 +206,7 @@ module Metanorma
 
           def content_children(node)
             return [] unless node
+            return node if node.is_a?(Array)
             return content_in_order(node) if node.element_order
             return Array(node.paragraphs) if node.respond_to?(:paragraphs)
 
@@ -181,7 +231,7 @@ module Metanorma
           def render_group(cell, group, marker)
             case node = group.first
             when Blocks::NoteBlock then render_note(cell, node)
-            when Lists::DefinitionList then render_nested_list(cell, node)
+            when Lists::DefinitionList then render(node, target: cell)
             when Lists::UnorderedList then render_items(cell, node)
             when Components::Tables::TableBlock then render_table(cell, node)
             when Ancillary::SourcecodeBlock then render_sourcecode(cell, node)
@@ -192,6 +242,7 @@ module Metanorma
           def render_text_group(cell, group, marker)
             case node = group.first
             when Ancillary::FormulaBlock then render_formula(cell, node, marker)
+            when Ancillary::FigureBlock then render_figure(cell, node)
             when Ancillary::ExampleBlock
               marker = [marker, node.fmt_name, " "] if node.fmt_name
               render_content(cell, node, marker)
@@ -201,11 +252,15 @@ module Metanorma
             end
           end
 
+          def render_figure(cell, node)
+            FigureRenderer.new(doc: cell, resolver: resolver).render(node)
+            render_notes(cell, node)
+          end
+
           def render_formula(cell, node, marker)
             content = [marker, FormulaRenderer.content(node)]
             cell << paragraph(content, :definition_body)
-            node.p.each { |p| cell << paragraph(p, :definition_body) }
-            render_nested_list(cell, node.dl) if node.dl
+            render_attached(node, target: cell)
             render_notes(cell, node)
           end
 
@@ -233,15 +288,6 @@ module Metanorma
           def render_sourcecode(cell, node)
             code = SourcecodeRenderer.content(node)
             cell << paragraph(code, :definition_body)
-          end
-
-          def render_nested_list(cell, list)
-            cell << paragraph(list.fmt_name, :definition) if list.fmt_name
-            each_entry(list) do |term, definition|
-              cell << paragraph(term, :definition_term)
-              render_content(cell, definition)
-            end
-            render_notes(cell, list)
           end
 
           def render_notes(target, list)
