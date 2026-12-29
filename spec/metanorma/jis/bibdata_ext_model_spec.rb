@@ -1,0 +1,129 @@
+require "spec_helper"
+
+RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rubocop:disable RSpec/SpecFilePathFormat
+  let(:parsed) { described_class.from_xml(bibdata).ext }
+
+  let(:ext) do
+    <<~XML
+      <ext>
+        <doctype>technical-specification</doctype>
+        <flavor>jis</flavor>
+        <revision-type>revision</revision-type>
+        <legal-route>article-12</legal-route>
+        <based-on-association-standard>
+          <docidentifier type="JEITA">JEITA ED-0001</docidentifier>
+          <name>Association standard name</name>
+        </based-on-association-standard>
+        <proposer>First proposer</proposer>
+        <proposer>Second proposer</proposer>
+        <tr-ts-type>TS type-2</tr-ts-type>
+        <competent-minister>経済産業大臣</competent-minister>
+        <competent-minister>国土交通大臣</competent-minister>
+        <drafter>
+          <name>一般財団法人日本規格協会</name>
+          <address>東京都港区三田3-13-12</address>
+          <phone>03-0000-0000</phone>
+        </drafter>
+        <drafter>
+          <name>Second drafter</name>
+        </drafter>
+      </ext>
+    XML
+  end
+
+  let(:bibdata) do
+    <<~XML
+      <bibdata type="standard">
+        <title language="en" type="main">Title</title>
+        <docidentifier type="JIS">JIS X 0001</docidentifier>
+        #{ext}
+      </bibdata>
+    XML
+  end
+
+  let(:document) do
+    <<~XML
+      <metanorma xmlns="https://www.metanorma.org/ns/standoc" type="semantic" version="1.0" schema-version="v2.0.0" flavor="jis">
+        #{bibdata}
+        <sections>
+          <clause id="_c1" type="scope"><title id="_t1">Scope</title><p id="_p1">Text</p></clause>
+          <clause id="_c2"><title id="_t2">Clause</title><p id="_p2">Text</p></clause>
+          <clause id="_c3"><title id="_t3">Clause</title><p id="_p3">Text</p></clause>
+        </sections>
+      </metanorma>
+    XML
+  end
+
+  def grammar
+    path = File.join(__dir__, "../../../lib/metanorma/jis/relaton-jis.rng")
+    Moxml.new.parse(File.read(path))
+  end
+
+  def schema_errors(xml)
+    schema = File.join(__dir__, "../../../lib/metanorma/jis/jis.rng")
+    context = Moxml.new
+    context.relaxng_file(schema).validate(context.parse(xml))
+  end
+
+  it "types the enumerated JIS ext elements" do
+    expect(parsed).to have_attributes(
+      revision_type: "revision", legal_route: "article-12",
+      tr_ts_type: "TS type-2"
+    )
+  end
+
+  it "types the association standard" do
+    expect(parsed.based_on_association_standard.name)
+      .to eq("Association standard name")
+  end
+
+  it "types repeated proposers and ministers as lists" do
+    expect(parsed).to have_attributes(
+      proposer: ["First proposer", "Second proposer"],
+      competent_minister: %w(経済産業大臣 国土交通大臣),
+    )
+  end
+
+  it "types the names of the drafters" do
+    expect(parsed.drafter.map(&:name))
+      .to eq(["一般財団法人日本規格協会", "Second drafter"])
+  end
+
+  it "types the address and phone of a drafter" do
+    expect(parsed.drafter.first).to have_attributes(
+      address: "東京都港区三田3-13-12", phone: "03-0000-0000",
+    )
+  end
+
+  it "round-trips the JIS ext elements" do
+    output = described_class.from_xml(bibdata).to_xml
+    expect(output).to be_xml_equivalent_to(bibdata)
+  end
+
+  it "writes single plain-text values set on the model" do
+    ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
+    expect(ext.to_xml).to be_xml_equivalent_to(
+      "<ext><proposer>P</proposer>" \
+      "<competent-minister>M</competent-minister><drafter>D</drafter></ext>",
+    )
+  end
+
+  it "accepts the JIS ext elements in jis.rng" do
+    expect(schema_errors(document)).to be_empty
+  end
+
+  # leptris does not enforce RELAX NG <value> choices, so check the
+  # enumerations as declared in the grammar
+  {
+    "revision-type" => %w(establishment revision),
+    "legal-route" => %w(article-11 article-12 article-14 article-15),
+    "tr-ts-type" => ["TR", "TS type-1", "TS type-2"],
+  }.each do |element, values|
+    it "enumerates the values of #{element} in the grammar" do
+      path = "//r:element[@name='#{element}']/r:choice/r:value"
+      declared = grammar.xpath(path,
+                               "r" => "http://relaxng.org/ns/structure/1.0")
+      expect(declared.map(&:text)).to eq(values)
+    end
+  end
+end
