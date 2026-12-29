@@ -30,6 +30,7 @@ paragraph_styles:
   admonition: afffffffffffffffffffffffffffffffb  # 注記１（番号付き）
   example: afffffffffff7  # 図表説明＿例１
   sourcecode: affffff4  # 固定幅フォント段落
+  formula: afffff3  # 数式
   quote: affffffffffffffffffffffffffff5  # Quote
   definition: afffffffffffffff5  # 定義リスト
   definition_term: afffffffffffffff5  # 定義リスト

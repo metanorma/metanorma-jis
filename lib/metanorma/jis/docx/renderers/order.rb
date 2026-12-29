@@ -4,127 +4,70 @@ module Metanorma
   module Jis
     module Docx
       module Renderers
-        # Renders an OrderedList or UnorderedList as JIS-style flattened
-        # paragraphs with hanging tabs. JIS convention: lists are NOT
-        # rendered as Word <w:numPr> lists, but as indented paragraphs
-        # with manual markers. Mirrors the previous Html2Doc::Jis behavior.
-        class OrderedListRenderer
+        # JIS lists use explicit markers and hanging indents. The typed
+        # list model has no parent links, so carry depth through recursion.
+        class ListRenderer
           include Base
 
-          def render(node)
-            items(node).each_with_index do |item, idx|
-              doc << build_list_item(item, marker: "#{idx + 1}.", depth: depth(node))
+          LEFT_INDENTS = [720, 1080, 1440, 1800].freeze # twips
+
+          def render(node, depth = 0)
+            Array(node.listitem).each_with_index do |item, index|
+              render_item(item, marker(index), depth)
+              render_nested_lists(item, depth + 1)
             end
           end
 
           private
 
-          def items(node) = Array(node.items)
-          def depth(node) = ancestor_depth(node) + 1
-
-          def ancestor_depth(node)
-            node.ancestors.count { |a| ordered_list?(a) }
+          def render_item(item, label, depth)
+            paragraphs = Array(item.paragraphs)
+            paragraphs = [item] if paragraphs.empty?
+            paragraphs.each_with_index do |content, index|
+              para = list_paragraph(index.zero? ? label : nil, depth)
+              inline_renderer.render(content, para)
+              doc << para
+            end
           end
 
-          def ordered_list?(node)
-            node.is_a?(Metanorma::Document::Components::Lists::OrderedList)
-          end
-
-          def build_list_item(item, marker:, depth:)
+          def list_paragraph(label, depth)
             para = Uniword::Builder::ParagraphBuilder.new
-            para.style = list_style_id
-            apply_indent(para, depth)
-            apply_marker(para, marker)
-            apply_label(para, item)
+            key = label ? :list_paragraph : :list_continue1
+            para.style = resolver.paragraph_style(key)
+            left = LEFT_INDENTS.fetch(depth, LEFT_INDENTS.last)
+            para.indent(left: left, hanging: label ? 364 : 0)
+            para << build_run("#{label} ") if label
             para
           end
 
-          def list_style_id
-            resolver.lookup(:body_text) || "af"
+          def inline_renderer
+            @inline_renderer ||= InlineRenderer.new(resolver)
           end
 
-          def apply_indent(para, depth)
-            indent_cm = { 1 => 1.27, 2 => 1.91, 3 => 2.54, 4 => 3.18 }[depth] || 3.18
-            indent_twips = (indent_cm * 567).to_i
-            properties = para.properties || Uniword::Wordprocessingml::ParagraphProperties.new
-            properties.indent = Uniword::Wordprocessingml::Indentation.new(
-              left: indent_twips,
-              hanging: 364,
-            )
-            para.properties = properties
-          end
-
-          def apply_marker(para, marker)
-            run = Uniword::Builder::RunBuilder.new
-            run.text("#{marker} ")
-            para << run
-          end
-
-          def apply_label(para, item)
-            run = Uniword::Builder::RunBuilder.new
-            run.text(text_of(item))
-            para << run
-          end
-
-          def text_of(item)
-            item.is_a?(String) ? item : item.text.to_s
+          def render_nested_lists(item, depth)
+            item.each_mixed_content do |child|
+              case child
+              when Metanorma::Document::Components::Lists::OrderedList
+                OrderedListRenderer.new(doc: doc, resolver: resolver)
+                  .render(child, depth)
+              when Metanorma::Document::Components::Lists::UnorderedList
+                UnorderedListRenderer.new(doc: doc, resolver: resolver)
+                  .render(child, depth)
+              end
+            end
           end
         end
 
-        class UnorderedListRenderer
-          include Base
-
-          def render(node)
-            items(node).each do |item|
-              doc << build_list_item(item, depth: depth(node))
-            end
-          end
-
+        class OrderedListRenderer < ListRenderer
           private
 
-          def items(node) = Array(node.items)
-          def depth(node) = ancestor_depth(node) + 1
-          def ancestor_depth(node) = node.ancestors.count { |a| list?(a) }
-          def list?(node)
-            node.is_a?(Metanorma::Document::Components::Lists::UnorderedList) ||
-              node.is_a?(Metanorma::Document::Components::Lists::OrderedList)
-          end
+          def marker(index) = "#{index + 1}."
+        end
 
-          def build_list_item(item, depth:)
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = list_style_id
-            apply_indent(para, depth)
-            apply_marker(para)
-            apply_label(para, item)
-            para
-          end
+        class UnorderedListRenderer < ListRenderer
+          private
 
-          def list_style_id
-            resolver.lookup(:body_text) || "af"
-          end
-
-          def apply_indent(para, depth)
-            indent_cm = { 1 => 1.27, 2 => 1.91, 3 => 2.54, 4 => 3.18 }[depth] || 3.18
-            indent_twips = (indent_cm * 567).to_i
-            properties = para.properties || Uniword::Wordprocessingml::ParagraphProperties.new
-            properties.indent = Uniword::Wordprocessingml::Indentation.new(
-              left: indent_twips,
-              hanging: 364,
-            )
-            para.properties = properties
-          end
-
-          def apply_marker(para)
-            run = Uniword::Builder::RunBuilder.new
-            run.text("・ ")
-            para << run
-          end
-
-          def apply_label(para, item)
-            run = Uniword::Builder::RunBuilder.new
-            run.text(item.is_a?(String) ? item : item.text.to_s)
-            para << run
-          end
+          def marker(_index) = "・"
         end
       end
     end
