@@ -10,33 +10,29 @@ module Metanorma
         class ParagraphRenderer
           include Base
 
+          ROLE_STYLES = {
+            "noindent" => :body_text_noindent,
+            "no-indent" => :body_text_noindent,
+            "group-heading" => :group_heading,
+          }.freeze
+
           def render(node)
             para = Uniword::Builder::ParagraphBuilder.new
-            apply_style(para, node)
-            render_inline(node, para)
+            para.style = resolver.paragraph_style(style_key(node))
+            inline_renderer.render(node, para)
+            doc << para
             para
           end
 
           private
 
-          def apply_style(para, node)
-            style = node.class_attr || lookup_style_hint(node)
-            para.style = style if style
-          end
-
-          def lookup_style_hint(node)
-            hint = node.class_attr.to_s.downcase.to_sym
-            resolver.lookup(hint)
-          rescue StandardError
-            nil
-          end
-
-          def render_inline(node, para)
-            inline_renderer.render(node, para)
+          def style_key(node)
+            ROLE_STYLES[node.type_attr] ||
+              ROLE_STYLES.fetch(node.class_attr, :body_text)
           end
 
           def inline_renderer
-            @inline_renderer ||= InlineRenderer.new(doc: doc, resolver: resolver)
+            @inline_renderer ||= InlineRenderer.new(resolver)
           end
         end
       end
