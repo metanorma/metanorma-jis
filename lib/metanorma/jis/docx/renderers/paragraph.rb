@@ -14,12 +14,20 @@ module Metanorma
             "noindent" => :body_text_noindent,
             "no-indent" => :body_text_noindent,
             "group-heading" => :group_heading,
+            "spacer" => :layout_spacer,
+            "layout-spacer" => :layout_spacer,
           }.freeze
 
           def render(node)
             para = Uniword::Builder::ParagraphBuilder.new
-            para.style = resolver.paragraph_style(style_key(node))
-            inline_renderer.render(node, para)
+            key = style_key(node)
+            para.style = resolver.paragraph_style(key)
+            if key == :layout_spacer
+              # Keep the blank line through JDT's empty-paragraph cleanup.
+              para << "\u00A0"
+            else
+              inline_renderer.render(node, para)
+            end
             doc << para
             para
           end

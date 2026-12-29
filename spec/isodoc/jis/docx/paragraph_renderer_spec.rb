@@ -12,10 +12,14 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
   let(:renderer) { described_class.new(doc: doc, resolver: resolver) }
 
-  def rendered_style(xml)
+  def rendered_paragraph(xml)
     node = Metanorma::Document::Components::Paragraphs::ParagraphBlock.from_xml(xml)
     renderer.render(node)
-    doc.model.body.paragraphs.first.style
+    doc.model.body.paragraphs.last
+  end
+
+  def rendered_style(xml)
+    rendered_paragraph(xml).style
   end
 
   it "uses 字下げなし段落 for Standoc's noindent role" do
@@ -26,6 +30,26 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   it "uses くくり見出し for a group heading" do
     expect(rendered_style('<p type="group-heading">Title</p>'))
       .to eq(resolver.paragraph_style(:group_heading))
+  end
+
+  it "uses レイアウト調整用 for a layout spacer" do
+    expect(rendered_style('<p class="spacer"/>'))
+      .to eq(resolver.paragraph_style(:layout_spacer))
+  end
+
+  it "keeps a protected layout spacer between body paragraphs" do
+    rendered_paragraph("<p>Before</p>")
+    rendered_paragraph('<p type="layout-spacer"/>')
+    rendered_paragraph("<p>After</p>")
+
+    expect(doc.model.body.paragraphs.map(&:text))
+      .to eq(["Before", "\u00A0", "After"])
+  end
+
+  it "leaves an ordinary empty body paragraph empty" do
+    expect(rendered_paragraph("<p/>")).to have_attributes(
+      style: eq(resolver.paragraph_style(:body_text)), runs: be_empty,
+    )
   end
 
   it "recognizes the no-indent role in the paragraph class" do
