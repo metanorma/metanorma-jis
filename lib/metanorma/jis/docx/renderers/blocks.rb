@@ -99,20 +99,29 @@ module Metanorma
         class DefinitionListRenderer
           include Base
 
+          Lists = Metanorma::Document::Components::Lists
+          Note = Metanorma::Document::Components::Blocks::NoteBlock
+          Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+
           def render(node)
             doc << paragraph(node.fmt_name, :definition) if node.fmt_name
             table = Uniword::Builder::TableBuilder.new
             table.model.properties.table_borders = borderless
-            Array(node.dt).zip(Array(node.dd)) do |term, definition|
+            each_entry(node) do |term, definition|
               table.row do |row|
                 row.cell { |cell| cell << paragraph(term, :definition_term) }
-                row.cell { |cell| render_definition(cell, definition) }
+                row.cell { |cell| render_content(cell, definition) }
               end
             end
             doc << table
+            render_notes(doc, node)
           end
 
           private
+
+          def each_entry(node, &)
+            Array(node.dt).zip(Array(node.dd), &)
+          end
 
           def borderless
             none = Uniword::Wordprocessingml::Border.new(val: "nil")
@@ -122,20 +131,64 @@ module Metanorma
             )
           end
 
-          def render_definition(cell, definition)
-            children = definition_children(definition)
-            return cell << paragraph(nil, :definition_body) if children.empty?
+          def render_content(cell, node, marker = nil)
+            children = content_children(node)
+            children = [nil] if children.empty?
 
-            # Each p stands alone. Adjacent inline children share a paragraph.
-            type = Metanorma::Document::Components::Paragraphs::ParagraphBlock
-            children.slice_when { |a, b| a.is_a?(type) || b.is_a?(type) }
-              .each { |group| cell << paragraph(group, :definition_body) }
+            groups = children.slice_when { |a, b| block?(a) || block?(b) }
+            groups.each do |group|
+              render_group(cell, group, marker)
+              marker = nil
+            end
           end
 
-          def definition_children(definition)
-            return Array(definition&.p) unless definition&.element_order
+          def content_children(node)
+            return [] unless node
+            return node.each_mixed_content.to_a if node.element_order
+            return Array(node.paragraphs) if node.is_a?(Lists::ListItem)
 
-            definition.each_mixed_content.to_a
+            Array(node.p)
+          end
+
+          def block?(node)
+            node.is_a?(Paragraph) || node.is_a?(Lists::List) || node.is_a?(Note)
+          end
+
+          def render_group(cell, group, marker)
+            case node = group.first
+            when Note then render_note(cell, node)
+            when Lists::DefinitionList then render_nested_list(cell, node)
+            when Lists::UnorderedList then render_items(cell, node)
+            else cell << paragraph([marker, *group], :definition_body)
+            end
+          end
+
+          def render_items(cell, list)
+            ordered = list.is_a?(Lists::OrderedList)
+            start = (list.start || 1).to_i if ordered
+            list.listitem.each_with_index do |item, index|
+              marker = ordered ? "#{start + index}. " : "・ "
+              render_content(cell, item, marker)
+            end
+            render_notes(cell, list)
+          end
+
+          def render_nested_list(cell, list)
+            cell << paragraph(list.fmt_name, :definition) if list.fmt_name
+            each_entry(list) do |term, definition|
+              cell << paragraph(term, :definition_term)
+              render_content(cell, definition)
+            end
+            render_notes(cell, list)
+          end
+
+          def render_notes(target, list)
+            Array(list.note).each { |note| render_note(target, note) }
+          end
+
+          def render_note(target, note)
+            target << paragraph(note.fmt_name, :note) if note.fmt_name
+            Array(note.content).each { |p| target << paragraph(p, :note) }
           end
 
           def paragraph(node, style)

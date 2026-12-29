@@ -32,6 +32,10 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     table.rows.map { |row| row.cells.last.paragraphs }
   end
 
+  def parse_list(xml)
+    Metanorma::Document::Components::Lists::DefinitionList.from_xml(xml)
+  end
+
   it "renders one table" do
     expect(doc.model.body.tables.size).to eq(1)
   end
@@ -92,6 +96,118 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
 
     it "preserves emphasis on direct inline content" do
       expect(bodies.first.first.runs.first.properties.italic.value).to be(true)
+    end
+  end
+
+  context "with notes inside and after the table" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt>A</dt><dd><p>d</p><note><p>a note body</p></note></dd>
+          <note><p>list note</p></note>
+        </dl>
+      XML
+    end
+
+    it "renders the note paragraphs in the definition cell" do
+      expect(bodies.first.map(&:text)).to eq(["d", "a note body"])
+    end
+
+    it "renders the list note outside the table" do
+      expect(doc.model.body.paragraphs.map(&:text)).to eq(["list note"])
+    end
+  end
+
+  context "with lists in definitions" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt>A</dt><dd><p>intro</p><ul>
+            <li><p>first item</p></li><li><p>second item</p></li>
+          </ul></dd>
+          <dt>B</dt><dd><ol><li><p>only list</p></li></ol></dd>
+          <dt>C</dt><dd><dl><dt>x</dt><dd><p>nested def</p></dd></dl></dd>
+        </dl>
+      XML
+    end
+
+    it "keeps the introduction and unordered items in order" do
+      expect(bodies.first.map(&:text))
+        .to eq(["intro", "・ first item", "・ second item"])
+    end
+
+    it "renders numbered items when the list is the entire definition" do
+      expect(bodies[1].map(&:text)).to eq(["1. only list"])
+    end
+
+    it "keeps nested terms and definitions in the parent cell" do
+      expect(bodies.last.map(&:text)).to eq(["x", "nested def"])
+    end
+  end
+
+  context "with semantic and presentation maths" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt><stem type="AsciiMath"><asciimath>r</asciimath></stem></dt>
+          <dd><p>radius <stem><asciimath>r</asciimath></stem> here</p></dd>
+          <dt><fmt-stem><semx element="stem">
+            <math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math>
+          </semx></fmt-stem></dt>
+          <dd><p>position</p></dd>
+        </dl>
+      XML
+    end
+
+    it "renders an AsciiMath term" do
+      expect(terms.first.text).to eq("r")
+    end
+
+    it "retains a stem between words" do
+      expect(bodies.first.first.text).to eq("radius r here")
+    end
+
+    it "renders the MathML symbol in a formatted stem" do
+      expect(terms.last.text.strip).to eq("x")
+    end
+  end
+
+  context "with nested formatting and a presentation cross-reference" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt><em><strong>bold-italic</strong></em></dt>
+          <dd>
+            <p><em>H<sub>2</sub>O</em></p>
+            <p>see <semx element="xref" source="x"><fmt-xref target="a"><span
+              class="fmt-element-name">Clause</span> <semx element="autonum"
+              source="a">4</semx></fmt-xref></semx>.</p>
+          </dd>
+        </dl>
+      XML
+    end
+
+    it "renders the reference label and number in order" do
+      expect(bodies.first.last.text).to eq("see Clause 4.")
+    end
+
+    it "keeps the text of the nested term" do
+      expect(terms.first.text).to eq("bold-italic")
+    end
+
+    it "keeps both bold and italic on the term" do
+      style = terms.first.runs.first.properties
+      expect(style).to have_attributes(bold: have_attributes(value: true),
+                                       italic: have_attributes(value: true))
+    end
+
+    it "preserves the subscript inside emphasis" do
+      expect(bodies.first.first.text).to eq("H2O")
+    end
+
+    it "applies subscript formatting to the middle run" do
+      style = bodies.first.first.runs[1].properties
+      expect(style.vertical_align.value).to eq("subscript")
     end
   end
 
