@@ -143,6 +143,21 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
     )
   end
 
+  it "keeps source newlines as literal text", :aggregate_failures do
+    rendered_paragraph("<p>first line\nsecond line</p>")
+    paragraph = saved_paragraph
+    expect(paragraph.xpath(".//w:br")).to be_empty
+    expect(paragraph.xpath(".//w:t").text).to eq("first line\nsecond line")
+  end
+
+  it "keeps a point bookmark between equally formatted runs" do
+    rendered_paragraph('<p><em>x</em><bookmark id="mid"/><em>y</em></p>')
+    path = "w:r[w:rPr/w:i] | w:bookmarkStart | w:bookmarkEnd"
+    expect(saved_paragraph.xpath(path).map { |e| [e.name, e.text] }).to eq(
+      [["r", "x"], ["bookmarkStart", ""], ["bookmarkEnd", ""], ["r", "y"]],
+    )
+  end
+
   it "recognizes the no-indent role in the paragraph class" do
     expect(rendered_style('<p class="no-indent">Text</p>'))
       .to eq(resolver.paragraph_style(:body_text_noindent))

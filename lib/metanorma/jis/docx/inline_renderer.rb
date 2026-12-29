@@ -76,8 +76,8 @@ module Metanorma
         def add_text_run(para, text)
           return if text.nil? || text.to_s.empty?
 
-          # Appending a RunBuilder can merge text across a point bookmark.
-          para << text
+          # ParagraphBuilder treats newlines in a bare string as Word breaks.
+          append_run(para, Uniword::Builder::RunBuilder.new.text(text))
         end
 
         def add_formatted_run(para, element, format, style_id = nil)
@@ -93,7 +93,7 @@ module Metanorma
           when :strike then run.strike
           when :character_style then run.character_style(style_id) if style_id
           end
-          para << run
+          append_run(para, run)
         end
 
         def add_link_run(para, element)
@@ -102,7 +102,19 @@ module Metanorma
           run.text(text)
           link_style = resolver.lookup(:hyperlink)
           run.character_style(link_style) if link_style
-          para << run
+          append_run(para, run)
+        end
+
+        def append_run(para, run)
+          order = para.model.element_order
+          return para << run unless order&.last&.name == "bookmarkEnd"
+
+          # Uniword merges matching runs even across a bookmark. Record the
+          # first run after it separately so the bookmark stays in place.
+          return if run.model.text_string.empty?
+
+          para.model.runs << run.build
+          order << Lutaml::Xml::Element.new("Element", "r")
         end
 
         def extract_text(element)
