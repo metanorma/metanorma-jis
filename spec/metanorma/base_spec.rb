@@ -25,6 +25,42 @@ RSpec.describe Metanorma::Jis do
       .to be_equivalent_to "ja"
   end
 
+  describe "same-year revision identifiers" do
+    let(:header) do
+      <<~INPUT
+        = Document title
+        Author
+        :nodoc:
+        :novalid:
+        :no-isobib:
+        :docnumber: 0000
+        :docseries: X
+        :copyright-year: 2026
+      INPUT
+    end
+
+    {
+      "without the flag" => ["", "X 0000:2026"],
+      "with the flag" => [":revision-same-year:", "X 0000R:2026"],
+      "with an explicit true flag" =>
+        [":revision-same-year: true", "X 0000R:2026"],
+      "with a false flag" => [":revision-same-year: false", "X 0000:2026"],
+      "with a part number" =>
+        [":revision-same-year:\n:partnumber: 1", "X 0000-1R:2026"],
+      "with an explicit identifier" =>
+        [":revision-same-year:\n:docidentifier: JIS X 1234:2025",
+         "X 1234:2025"],
+    }.each do |description, (attributes, identifier)|
+      it description do
+        xml = Nokogiri::XML(Asciidoctor.convert("#{header}#{attributes}\n",
+                                                *OPTIONS))
+        xpath = "//xmlns:bibdata/xmlns:docidentifier" \
+                "[@primary='true'][@type='JIS']"
+        expect(xml.at(xpath)&.text).to eq(identifier)
+      end
+    end
+  end
+
   it "processes default metadata" do
     input = <<~INPUT
       = Document title
@@ -38,6 +74,7 @@ RSpec.describe Metanorma::Jis do
       :partnumber: 1
       :edition: 2
       :revdate: 2000-01-01
+      :published-date: 1999-03-20
       :draft: 0.3.4
       :announced-date: 2000-02-01
       :technical-committee: TC
@@ -108,6 +145,9 @@ RSpec.describe Metanorma::Jis do
            <title language="ja" type="title-part-prefix">第1部</title>
            <docidentifier primary="true" type="JIS">Z 1000-1:2000</docidentifier>
            <docnumber>1000</docnumber>
+           <date type="published">
+              <on>1999-03-20</on>
+           </date>
            <date type="announced">
               <on>2000-02-01</on>
            </date>
@@ -185,10 +225,10 @@ RSpec.describe Metanorma::Jis do
          </bibdata>
          <boilerplate>
            <copyright-statement>
-             <p id="_">主 務 大 臣:経済産業大臣 制定:昭和 26.10.31 改正:平成十二年1月1日</p>
+             <p id="_">主 務 大 臣:経済産業大臣 制定:平成十一年3月20日 改正:平成十二年1月1日</p>
              <p id="_">官 報 掲 載 日:平成十二年2月1日</p>
              <p id="_">原 案 作 成 者:一般財団法人日本規格協会</p>
-             <p id="_">(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル TEL 03-4231-8530)</p>
+             <p id="_">(〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL 050-1742-6017)</p>
              <p id="_">審 議 部 会:日本産業標準調査会日本産業標準調査会 標準第一部会</p>
            </copyright-statement>
            <feedback-statement>
@@ -224,6 +264,9 @@ RSpec.describe Metanorma::Jis do
            <title language="ja" type="title-part-prefix">第1部</title>
            <docidentifier primary="true" type="JIS">Z 1000-1:2000(E)</docidentifier>
            <docnumber>1000</docnumber>
+           <date type="published">
+              <on>1999-03-20</on>
+           </date>
            <date type="announced">
               <on>2000-02-01</on>
            </date>
@@ -385,10 +428,10 @@ RSpec.describe Metanorma::Jis do
          </bibdata>
          <boilerplate>
            <copyright-statement>
-             <p id="_">主 務 大 臣:経済産業大臣 制定:昭和 26.10.31 改正:平成十二年1月1日</p>
+             <p id="_">主 務 大 臣:経済産業大臣 制定: 改正:平成十二年1月1日</p>
              <p id="_">官 報 掲 載 日:</p>
              <p id="_">原 案 作 成 者:一般財団法人日本規格協会</p>
-             <p id="_">(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル TEL 03-4231-8530)</p>
+             <p id="_">(〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL 050-1742-6017)</p>
              <p id="_">審 議 部 会:JAPANESE NAME PUBLISHER</p>
            </copyright-statement>
            <feedback-statement>
@@ -505,10 +548,10 @@ RSpec.describe Metanorma::Jis do
          </bibdata>
          <boilerplate>
            <copyright-statement>
-             <p id="_">主 務 大 臣:経済産業大臣 制定:昭和 26.10.31 改正:</p>
+             <p id="_">主 務 大 臣:経済産業大臣 制定: 改正:</p>
              <p id="_">官 報 掲 載 日:</p>
              <p id="_">原 案 作 成 者:一般財団法人日本規格協会</p>
-             <p id="_">(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル TEL 03-4231-8530)</p>
+             <p id="_">(〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL 050-1742-6017)</p>
              <p id="_">審 議 部 会:日本工業規格Committee 123(委員会長 KUROSAWA Akira)</p>
            </copyright-statement>
            <feedback-statement>
