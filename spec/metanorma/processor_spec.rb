@@ -108,7 +108,7 @@ RSpec.describe Metanorma::Jis::Processor do
 
   it "registers output formats against metanorma" do
     output = <<~OUTPUT
-      [[:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
+      [[:doc, "docx"], [:docx, "docx"], [:html, "html"], [:pdf, "pdf"], [:presentation, "presentation.xml"], [:rxl, "rxl"], [:xml, "xml"]]
     OUTPUT
     expect(processor.output_formats.sort.to_s).to be_equivalent_to output.strip
   end
@@ -154,13 +154,40 @@ RSpec.describe Metanorma::Jis::Processor do
     OUTPUT
 
     FileUtils.rm_f "test.html"
-    FileUtils.rm_f "test.doc"
+    FileUtils.rm_f %w[test.doc test.docx]
     FileUtils.rm_f "test.pdf"
     expect(strip_guid(Asciidoctor.convert(input, *OPTIONS)))
       .to be_xml_equivalent_to output
     expect(File.exist?("test.html")).to be true
-    expect(File.exist?("test.doc")).to be true
+    # .docx once metanorma/metanorma-iso#2127 is released, .doc before
+    expect(Dir["test.{doc,docx}"]).not_to be_empty
     expect(File.exist?("test.pdf")).to be true
+  end
+
+  it "writes :doc as a DOCX package under a .docx name" do
+    FileUtils.rm_f "test.doc"
+    FileUtils.rm_f "test.docx"
+    processor.output(inputxml, "test.xml", "test.doc", :doc)
+    expect(File.binread("test.docx", 2)).to eq "PK"
+    expect(File.exist?("test.doc")).to be false
+  end
+
+  it "writes the shared :doc and :docx target one at a time" do
+    running = 0
+    peak = 0
+    adapter = instance_double(Metanorma::Jis::Docx::Adapter)
+    allow(adapter).to receive(:convert) do
+      peak = [peak, running += 1].max
+      sleep 0.2
+      running -= 1
+    end
+    allow(Metanorma::Jis::Docx::Adapter).to receive(:new).and_return(adapter)
+    %i[doc docx].map do |format|
+      Thread.new do
+        processor.output(inputxml, "test.xml", "test.docx", format)
+      end
+    end.each(&:join)
+    expect(peak).to eq 1
   end
 
   it "generates HTML from Metanorma XML" do
@@ -171,24 +198,41 @@ RSpec.describe Metanorma::Jis::Processor do
       .gsub(%r{^.*<main}m, "<main")
       .gsub(%r{</main>.*}m, "</main>")))
       .to be_xml_equivalent_to <<~OUTPUT
-        <main class="main-section">
-          <button onclick="topFunction()" id="myBtn" title="Go to top">Top</button>
-          <div class="authority">
-        </div>
-          <div id="H">
-            <h1 id="_">
-              <a class="anchor" href="#H"/>
-              <a class="header" href="#H">1  Terms, Definitions, Symbols and Abbreviated Terms</a>
-            </h1>
-            <div id="J">
-              <h2 class="TermNum" id="_">
-                <a class="anchor" href="#J"/>
-                <a class="header" href="#J">1.1</a>
-              </h2>
-            </div>
-            <p class="Terms" style="text-align:left;">Term2</p>
-          </div>
-        </main>
+        <main class="main-section"><section class="title-section" aria-label="Cover">
+          <p class="cover-publisher">日本産業規格</p>
+          <p class="cover-doc-id">Z 100</p>
+          <h1 class="cover-title">French</h1>
+          <div class="coverpage-stage-block"><p><span class="coverpage-maturity" id="60">60</span></p></div>
+  
+        </section>
+        <section class="theme-intro" aria-label="Publication notices">
+          <div class="prefatory-section"><div class="boilerplate-copyright"><h1>DOCUMENT PROTÉGÉ PAR COPYRIGHT</h1><p id="boilerplate-year">© ISO 2021</p>
+        <p id="boilerplate-message">
+        Droits de reproduction réservés. Sauf indication contraire, aucune partie de cette publication ne
+        peut être reproduite ni utilisée sous quelque forme que ce soit et par aucun procédé, électronique
+        ou mécanique, y compris la photocopie, l’affichage sur l’internet ou sur un Intranet, sans
+        autorisation écrite préalable. Les demandes d’autorisation peuvent être adressées à l’ISO à
+        l’adresse ci-après ou au comité membre de l’ISO dans le pays du demandeur.
+          </p>
+        <p id="boilerplate-address" style="text-align: left">
+            ISO copyright office<br />
+            Ch. de Blandonnet 8 • CP 401<br />
+            CH-1214 Vernier, Geneva, Switzerland<br />
+            Phone: +41 22 749 01 11<br />
+            Email: copyright@iso.org<br />
+            Website: www.iso.org
+          </p>
+        <p id="boilerplate-place">
+            Publié en Suisse
+          </p>
+        </div></div><hr class="cover-separator" />
+        </section>
+        <p class="doc-title">
+        <span class="title-text">French</span>
+        </p>
+        <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
+        <p>Term2</p>
+        </div></div></main>
       OUTPUT
   end
 end

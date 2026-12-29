@@ -136,8 +136,7 @@ module IsoDoc
             if c["commentary"] == "true" then commentary_names(c)
             else preface_names(c)
             end
-            x = Nokogiri::XML::NodeSet.new(c.document, [c])
-            sequential_asset_names(x, container: true)
+            sequential_asset_names(c, container: true)
             a[:multi] or break
           end
         end

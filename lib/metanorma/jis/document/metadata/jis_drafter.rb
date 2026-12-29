@@ -1,0 +1,21 @@
+# frozen_string_literal: true
+
+module Metanorma
+  module Jis::Document
+    module Metadata
+      # The drafter (原案作成者) of a JIS.
+      class JisDrafter < Lutaml::Model::Serializable
+        attribute :name, :string
+        attribute :address, :string
+        attribute :phone, :string
+
+        xml do
+          element "drafter"
+          map_element "name", to: :name
+          map_element "address", to: :address
+          map_element "phone", to: :phone
+        end
+      end
+    end
+  end
+end

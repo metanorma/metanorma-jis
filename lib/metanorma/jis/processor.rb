@@ -3,6 +3,8 @@ require "metanorma/processor"
 module Metanorma
   module Jis
     class Processor < Metanorma::Processor
+      # :doc and :docx share one target, and compile runs formats in parallel.
+      DOCX_LOCK = Mutex.new
 
       def initialize # rubocop:disable Lint/MissingSuper
         @short = :jis
@@ -14,6 +16,7 @@ module Metanorma
         super.merge(
           html: "html",
           pdf: "pdf",
+          doc: "docx",
           docx: "docx",
         )
       end
@@ -37,7 +40,7 @@ module Metanorma
       end
 
       def use_presentation_xml(ext)
-        return true if ext == :docx
+        return true if %i[doc docx].include?(ext)
 
         super
       end
@@ -46,14 +49,20 @@ module Metanorma
         options_preprocess(options)
         case format
         when :html
-          IsoDoc::Jis::HtmlConvert.new(options)
-            .convert(inname, xml, nil, outname)
-        when :docx
+          fonts = { body: options[:bodyfont], header: options[:headerfont],
+                    monospace: options[:monospacefont] }.compact
+          Metanorma::Core::Isodoc.create(
+            :jis, presxml: false, html_engine: :document,
+                  lang: options[:language] || "en",
+                  script: options[:script] || "Latn",
+                  fonts: fonts.empty? ? nil : fonts
+          ).convert(inname, xml, nil, outname)
+        when :doc, :docx
           # The compile's pooled path passes xml=nil with the presentation
           # XML path as inname (IsoDoc convention: read it yourself); the
           # Adapter takes content, so bridge the two here.
           content = xml || File.read(inname, encoding: "utf-8")
-          ::IsoDoc::Jis::Docx::Adapter.new.convert(content, outname)
+          output_docx(content, outname)
         when :pdf
           IsoDoc::Jis::PdfConvert.new(options)
             .convert(inname, xml, nil, outname)
@@ -62,6 +71,17 @@ module Metanorma
             .convert(inname, xml, nil, outname)
         else
           super
+        end
+      end
+
+      private
+
+      # :doc is another name for :docx. A .doc name would make Uniword write
+      # MHTML, so the DOCX package always gets a .docx name.
+      def output_docx(content, outname)
+        target = outname.sub(/\.(doc|mht|mhtml)\z/i, ".docx")
+        DOCX_LOCK.synchronize do
+          ::Metanorma::Jis::Docx::Adapter.new.convert(content, target)
         end
       end
     end
