@@ -75,6 +75,26 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     expect(bodies.first.first.runs.last.properties.bold.value).to be(true)
   end
 
+  context "with inline content and paragraphs in the same definition" do
+    let(:list) do
+      Metanorma::Document::Components::Lists::DefinitionList.from_xml(<<~XML)
+        <dl>
+          <dt>Length</dt>
+          <dd><em>Required</em><p>In metres</p><strong>Exact</strong><em>!</em></dd>
+        </dl>
+      XML
+    end
+
+    it "keeps inline groups and paragraphs in source order" do
+      expect(bodies.first.map(&:text))
+        .to eq(["Required", "In metres", "Exact!"])
+    end
+
+    it "preserves emphasis on direct inline content" do
+      expect(bodies.first.first.runs.first.properties.italic.value).to be(true)
+    end
+  end
+
   context "with inline content directly inside dd and no title" do
     let(:list) do
       Metanorma::Document::Components::Lists::DefinitionList.from_xml(

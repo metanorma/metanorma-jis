@@ -123,9 +123,19 @@ module Metanorma
           end
 
           def render_definition(cell, definition)
-            paragraphs = Array(definition&.p)
-            paragraphs = [definition] if paragraphs.empty?
-            paragraphs.each { |p| cell << paragraph(p, :definition_body) }
+            children = definition_children(definition)
+            return cell << paragraph(nil, :definition_body) if children.empty?
+
+            # Each p stands alone. Adjacent inline children share a paragraph.
+            type = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+            children.slice_when { |a, b| a.is_a?(type) || b.is_a?(type) }
+              .each { |group| cell << paragraph(group, :definition_body) }
+          end
+
+          def definition_children(definition)
+            return Array(definition&.p) unless definition&.element_order
+
+            definition.each_mixed_content.to_a
           end
 
           def paragraph(node, style)
