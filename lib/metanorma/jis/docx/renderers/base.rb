@@ -23,6 +23,8 @@ module Metanorma
 
           protected
 
+          def body_style_id = resolver.lookup(:body_text)
+
           def build_paragraph(text, style:)
             para = Uniword::Builder::ParagraphBuilder.new
             para.style = style

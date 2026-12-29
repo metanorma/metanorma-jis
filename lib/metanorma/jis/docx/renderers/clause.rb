@@ -16,39 +16,27 @@ module Metanorma
           def render_title(node)
             title_text = extract_title(node)
             return if title_text.nil? || title_text.empty?
-            style = heading_style_id(clause_level(node))
+            style = heading_style_id(clause_level)
             doc << build_paragraph(title_text, style: style)
           end
+          # Blocks and subclauses in document order, one level down.
           def render_children(node)
-            registry = Registry.new(doc: doc, resolver: resolver)
-            child_blocks(node).each { |block| registry.render(block) }
-            child_clauses(node).each { |clause| registry.render(clause) }
+            registry = Registry.new(doc: doc, resolver: resolver,
+                                    context: clause_level + 1)
+            node.each_mixed_content { |child| registry.render(child) }
           end
-          def child_blocks(node)
-            blocks = []
-            blocks.concat(Array(node.paragraphs))
-            blocks.concat(Array(node.unordered_lists))
-            blocks.concat(Array(node.ordered_lists))
-            blocks.concat(Array(node.tables))
-            blocks.concat(Array(node.figures))
-            blocks.concat(Array(node.formulas))
-            blocks.concat(Array(node.examples))
-            blocks.concat(Array(node.notes))
-            blocks.concat(Array(node.admonitions))
-            blocks.concat(Array(node.sourcecode_blocks))
-            blocks.concat(Array(node.quote_blocks))
-            blocks.concat(Array(node.definition_lists))
-            blocks
-          end
-          def child_clauses(node) = Array(node.clause)
           def extract_title(node)
             fmt_title = node.fmt_title
             return Array(fmt_title.text).join if fmt_title
             title = node.title
             title ? Array(title.text).join : nil
           end
-          def clause_level(_node) = 1
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
+          def clause_level = context || 1
+
+          # heading1 is 章; a clause at level n takes 箇条n, which is heading n+1.
+          def heading_style_id(level)
+            resolver.lookup(:"heading#{[level + 1, 9].min}")
+          end
         end
 
         # JisAnnexSection reuses ClauseRenderer logic but uses

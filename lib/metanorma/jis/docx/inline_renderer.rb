@@ -48,6 +48,10 @@ module Metanorma
               add_link_run(para, value)
             when Metanorma::Document::Components::Inline::TtElement
               add_formatted_run(para, value, :character_style, resolver.lookup(:inline_code))
+            when Metanorma::Document::Components::Inline::SemxElement,
+                 Metanorma::Document::Components::Inline::SpanElement
+              # presentation XML wrappers: the text is in their children
+              render_mixed(value, para)
             when nil then next
             else
               add_text_run(para, extract_text(value))

@@ -14,7 +14,7 @@ module Metanorma
             para = build_paragraph("注記　#{text_of(node)}", style: note_style_id)
             doc << para
           end
-          def note_style_id = resolver.lookup(:note) || "af"
+          def note_style_id = resolver.lookup(:note) || body_style_id
 
           # NoteBlock carries its paragraphs under +content+, unlike
           # Example/Admonition/Quote which use +paragraphs+.
@@ -29,7 +29,7 @@ module Metanorma
             para = build_paragraph("例　#{text_of(node)}", style: example_style_id)
             doc << para
           end
-          def example_style_id = resolver.lookup(:example) || "af"
+          def example_style_id = resolver.lookup(:example) || body_style_id
           def text_of(node)
             Array(node.paragraphs).map { |p| Array(p.text).join }.join
           end
@@ -39,11 +39,9 @@ module Metanorma
           include Base
           def render(node)
             label = node.type ? "#{node.type.upcase}　" : ""
-            para = build_paragraph("#{label}#{text_of(node)}",
-                                   style: admonition_style_id)
+            para = build_paragraph("#{label}#{text_of(node)}", style: body_style_id)
             doc << para
           end
-          def admonition_style_id = resolver.lookup(:admonition) || "af"
           def text_of(node)
             Array(node.paragraphs).map { |p| Array(p.text).join }.join
           end
@@ -58,10 +56,9 @@ module Metanorma
                                       style: figure_title_style_id)
               doc << title
             end
-            (node.image || []).each do |img|
-              doc << build_paragraph("[image: #{img.src}]",
-                                     style: resolver.lookup(:body_text) || "af")
-            end
+            return unless node.image
+
+            doc << build_paragraph("[image]", style: body_style_id)
           end
           def figure_title_style_id = resolver.lookup(:figure_title) || "af"
         end
@@ -69,17 +66,25 @@ module Metanorma
         class FormulaRenderer
           include Base
           def render(node)
-            doc << build_paragraph(Array(node.text).join,
-                                   style: resolver.lookup(:body_text) || "af")
+            doc << build_paragraph(formula_text(node.stem), style: body_style_id)
+          end
+
+          private
+
+          # The source notation if there is one, else the MathML characters.
+          def formula_text(stem)
+            return "" unless stem
+
+            stem.asciimath&.value || stem.latexmath&.value ||
+              stem.math&.to_xml.to_s.gsub(/<[^>]+>/, "").split.join
           end
         end
 
         class SourcecodeRenderer
           include Base
           def render(node)
-            Array(node.lines).each do |line|
-              doc << build_paragraph(line,
-                                     style: resolver.lookup(:sourcecode) || "af")
+            Array(node.body&.text).join.each_line(chomp: true) do |line|
+              doc << build_paragraph(line, style: body_style_id)
             end
           end
         end
@@ -89,23 +94,54 @@ module Metanorma
           def render(node)
             Array(node.paragraphs).each do |p|
               text = Array(p.text).join
-              para = build_paragraph(text, style: quote_style_id)
+              para = build_paragraph(text, style: body_style_id)
               doc << para
             end
           end
-          def quote_style_id = resolver.lookup(:quote) || "af"
         end
 
+        # One paragraph per definition: its terms, then its first paragraph.
+        # Anything else in the definition follows as blocks of its own.
         class DefinitionListRenderer
           include Base
           def render(node)
-            Array(node.dl).each do |entry|
-              dt = Array(entry.dt).join
-              dd = Array(entry.dd).join
-              doc << build_paragraph("#{dt}: #{dd}",
-                                     style: resolver.lookup(:definition) || "af")
+            terms = []
+            node.each_mixed_content do |child|
+              case child
+              when Metanorma::Document::Components::Lists::DtElement
+                terms << child
+              when Metanorma::Document::Components::Lists::DdElement
+                render_entry(terms, child)
+                terms = []
+              end
+            end
+            render_entry(terms, nil) unless terms.empty?
+          end
+
+          private
+
+          def render_entry(terms, definition)
+            para = Uniword::Builder::ParagraphBuilder.new
+            para.style = body_style_id
+            terms.each_with_index do |term, idx|
+              para << build_run(", ") unless idx.zero?
+              inline_renderer.render(term, para)
+            end
+            para << build_run(": ")
+            first = Array(definition&.p).first
+            inline_renderer.render(first, para) if first
+            doc << para
+            render_rest(definition, first) if definition
+          end
+
+          def render_rest(definition, first)
+            registry = Registry.new(doc: doc, resolver: resolver)
+            definition.each_mixed_content do |child|
+              registry.render(child) unless child.equal?(first)
             end
           end
+
+          def inline_renderer = InlineRenderer.new(resolver)
         end
 
         class PageBreakRenderer

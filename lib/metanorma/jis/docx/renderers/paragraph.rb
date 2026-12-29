@@ -10,25 +10,24 @@ module Metanorma
         class ParagraphRenderer
           include Base
 
+          # p@type values with a JDT style of their own.
+          TYPE_STYLE_KEYS = {
+            "noindent" => :body_text_noindent,
+            "floating-title" => :group_heading,
+          }.freeze
+
           def render(node)
             para = Uniword::Builder::ParagraphBuilder.new
             apply_style(para, node)
             render_inline(node, para)
-            para
+            doc << para
           end
 
           private
 
           def apply_style(para, node)
-            style = node.class_attr || lookup_style_hint(node)
-            para.style = style if style
-          end
-
-          def lookup_style_hint(node)
-            hint = node.class_attr.to_s.downcase.to_sym
-            resolver.lookup(hint)
-          rescue StandardError
-            nil
+            key = TYPE_STYLE_KEYS.fetch(node.type_attr, :body_text)
+            para.style = resolver.lookup(key)
           end
 
           def render_inline(node, para)
@@ -36,7 +35,7 @@ module Metanorma
           end
 
           def inline_renderer
-            @inline_renderer ||= InlineRenderer.new(doc: doc, resolver: resolver)
+            @inline_renderer ||= InlineRenderer.new(resolver)
           end
         end
       end
