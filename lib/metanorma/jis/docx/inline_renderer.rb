@@ -21,12 +21,13 @@ module Metanorma
           @resolver = resolver
         end
 
-        def render(paragraph_block, para)
-          return unless paragraph_block
-          if paragraph_block.mixed_content?
-            render_mixed(paragraph_block, para)
+        def render(node, para)
+          return unless node
+
+          if node.ordered? && node.element_order
+            render_mixed(node, para)
           else
-            render_plain(paragraph_block, para)
+            add_text_run(para, extract_text(node))
           end
         end
 
@@ -36,6 +37,10 @@ module Metanorma
           node.each_mixed_content do |value|
             case value
             when String then add_text_run(para, value)
+            when Metanorma::Document::Components::Inline::SpanElement,
+                 Metanorma::Document::Components::Inline::SemxElement,
+                 Metanorma::Document::Components::Paragraphs::ParagraphBlock
+              render(value, para)
             when Metanorma::Document::Components::Inline::EmRawElement
               add_formatted_run(para, value, :italic)
             when Metanorma::Document::Components::Inline::StrongRawElement
@@ -53,11 +58,6 @@ module Metanorma
               add_text_run(para, extract_text(value))
             end
           end
-        end
-
-        def render_plain(node, para)
-          text = node.text
-          add_text_run(para, text) if text && !text.empty?
         end
 
         def add_text_run(para, text)

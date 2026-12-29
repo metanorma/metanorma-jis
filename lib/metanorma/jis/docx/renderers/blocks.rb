@@ -98,13 +98,42 @@ module Metanorma
 
         class DefinitionListRenderer
           include Base
+
           def render(node)
-            Array(node.dl).each do |entry|
-              dt = Array(entry.dt).join
-              dd = Array(entry.dd).join
-              doc << build_paragraph("#{dt}: #{dd}",
-                                     style: resolver.lookup(:definition) || "af")
+            doc << paragraph(node.fmt_name, :definition) if node.fmt_name
+            table = Uniword::Builder::TableBuilder.new
+            table.model.properties.table_borders = borderless
+            Array(node.dt).zip(Array(node.dd)) do |term, definition|
+              table.row do |row|
+                row.cell { |cell| cell << paragraph(term, :definition_term) }
+                row.cell { |cell| render_definition(cell, definition) }
+              end
             end
+            doc << table
+          end
+
+          private
+
+          def borderless
+            none = Uniword::Wordprocessingml::Border.new(val: "nil")
+            Uniword::Wordprocessingml::TableBorders.new(
+              top: none, bottom: none, left: none, right: none,
+              inside_h: none, inside_v: none
+            )
+          end
+
+          def render_definition(cell, definition)
+            paragraphs = Array(definition&.p)
+            paragraphs = [definition] if paragraphs.empty?
+            paragraphs.each { |p| cell << paragraph(p, :definition_body) }
+          end
+
+          def paragraph(node, style)
+            para = Uniword::Builder::ParagraphBuilder.new
+            para.style = resolver.paragraph_style(style)
+            @inline_renderer ||= InlineRenderer.new(resolver)
+            @inline_renderer.render(node, para)
+            para
           end
         end
 
