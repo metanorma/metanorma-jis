@@ -14,6 +14,22 @@ module Metanorma
 
       def committee_contributors(node, xml, default, opt); end
 
+      def datetypes
+        super + %w[gazette publication continuation expiry]
+      end
+
+      COVER_FIELDS = %w[competent-minister drafter proposer classification
+                        investigative-organization-chair
+                        investigative-committee-chair].freeze
+
+      def metadata_ext(node, xml)
+        super
+        COVER_FIELDS.each do |field|
+          add_noko_elem(xml, field, node.attr(field))
+        end
+        add_noko_elem(xml, "same-year-revision", revision_same_year?(node).to_s)
+      end
+
       def metadata_publisher(node, xml)
         [{ source: ["publisher", "pub"], role: "publisher", default: pub_hash },
          { role: "authorizer",
@@ -181,8 +197,8 @@ module Metanorma
       end
 
       def revision_same_year?(node)
-        node.attr?("revision-same-year") &&
-          node.attr("revision-same-year") != "false"
+        flag = node.attr("same-year-revision") || node.attr("revision-same-year")
+        flag && flag != "false"
       end
 
       def iso_id_params_add(node)
