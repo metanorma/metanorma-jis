@@ -12,9 +12,9 @@ module Metanorma
             heading = "追補#{cover.amendment_number}の序文"
             statement = "#{cover.parent_docidentifier}を，次のように改正する。"
             paragraph(:amendment_preamble, heading)
-            paragraph(:body_text, statement)
+            paragraph(:amendment_text, statement)
             paragraph(:ruled_paragraph)
-            paragraph(:body_text, "（以下，改正内容）")
+            paragraph(:amendment_text, "（以下，改正内容）")
           end
 
           private
