@@ -43,17 +43,47 @@ module Metanorma
         def render_element(node, para, formats)
           format = FORMATS[node.class]
           formats = formats + [format] if format
-          if node.ordered? && node.element_order
-            node.each_mixed_content { |child| render(child, para, formats) }
-          else
-            render(plain_content(node), para, formats)
+          render(content(node), para, formats)
+        end
+
+        def content(node)
+          return stem_content(node) if stem?(node)
+          return plain_content(node) unless node.ordered? && node.element_order
+
+          children = node.each_mixed_content.to_a
+          children.reject.with_index do |child, index|
+            presentation_copy?(child, children[index + 1])
           end
+        end
+
+        # Presentation XML places a rendered sibling after its semantic
+        # source. Keep standalone elements and unrelated neighbours.
+        def presentation_copy?(node, sibling)
+          case node
+          when TextElements::StemElement, Inline::StemInlineElement
+            sibling.is_a?(Inline::FmtStemElement) &&
+              same_source?(node.id, sibling.semx.first&.source)
+          when Inline::LinkElement
+            presented_link?(sibling) && same_source?(node.id, sibling.source)
+          end
+        end
+
+        def presented_link?(node)
+          node.is_a?(Inline::SemxElement) && !Array(node.fmt_link).empty?
+        end
+
+        def same_source?(id, source)
+          !id || !source || id == source
+        end
+
+        def stem?(node)
+          node.is_a?(Inline::StemInlineElement) ||
+            node.is_a?(TextElements::StemElement) ||
+            (node.is_a?(Inline::SemxElement) && node.element_attr == "stem")
         end
 
         def plain_content(node)
           case node
-          when Inline::StemInlineElement
-            stem_content(node)
           when TextElements::Asciiml, TextElements::LatexmathElement
             node.value
           else
@@ -63,11 +93,16 @@ module Metanorma
           end
         end
 
-        # Inline stems are unordered. Prefer the displayed math over
-        # alternate source encodings of the same expression.
+        # A parsed stem can carry both MathML and the original source.
         def stem_content(node)
-          [node.math, node.asciimath, node.latexmath, node.text]
-            .find { |values| !Array(values).empty? }
+          encodings = [node.math, node.asciimath]
+          encodings << node.latexmath if node.respond_to?(:latexmath)
+          encoding = encodings.find { |value| !Array(value).empty? }
+          return encoding if encoding
+
+          return node.each_mixed_content.to_a if node.element_order
+
+          plain_content(node)
         end
 
         def add_text_run(para, text, formats)

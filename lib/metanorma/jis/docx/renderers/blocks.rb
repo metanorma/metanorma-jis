@@ -102,6 +102,9 @@ module Metanorma
           Lists = Metanorma::Document::Components::Lists
           Note = Metanorma::Document::Components::Blocks::NoteBlock
           Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+          Table = Metanorma::Document::Components::Tables::TableBlock
+          Sourcecode = Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock
+          BLOCKS = [Paragraph, Lists::List, Note, Table, Sourcecode].freeze
 
           def render(node)
             doc << paragraph(node.fmt_name, :definition) if node.fmt_name
@@ -144,14 +147,24 @@ module Metanorma
 
           def content_children(node)
             return [] unless node
-            return node.each_mixed_content.to_a if node.element_order
+            return content_in_order(node) if node.element_order
             return Array(node.paragraphs) if node.is_a?(Lists::ListItem)
 
             Array(node.p)
           end
 
+          def content_in_order(node)
+            children = node.each_mixed_content.to_a
+            return children unless node.is_a?(Lists::ListItem)
+
+            children.reject do |child|
+              child.equal?(node.fmt_name) ||
+                (child.is_a?(String) && child.strip.empty?)
+            end
+          end
+
           def block?(node)
-            node.is_a?(Paragraph) || node.is_a?(Lists::List) || node.is_a?(Note)
+            BLOCKS.any? { |type| node.is_a?(type) }
           end
 
           def render_group(cell, group, marker)
@@ -159,6 +172,8 @@ module Metanorma
             when Note then render_note(cell, node)
             when Lists::DefinitionList then render_nested_list(cell, node)
             when Lists::UnorderedList then render_items(cell, node)
+            when Table then render_table(cell, node)
+            when Sourcecode then render_sourcecode(cell, node)
             else cell << paragraph([marker, *group], :definition_body)
             end
           end
@@ -168,9 +183,25 @@ module Metanorma
             start = (list.start || 1).to_i if ordered
             list.listitem.each_with_index do |item, index|
               marker = ordered ? "#{start + index}. " : "・ "
+              marker = [item.fmt_name, " "] if item.fmt_name
               render_content(cell, item, marker)
             end
             render_notes(cell, list)
+          end
+
+          def render_table(cell, table)
+            [table.thead, table.tbody, table.tfoot].compact.each do |section|
+              section.tr.each do |row|
+                row.each_mixed_content do |entry|
+                  cell << paragraph(entry, :definition_body)
+                end
+              end
+            end
+          end
+
+          def render_sourcecode(cell, node)
+            text = node.body&.decoded_content || node.content
+            cell << paragraph(text, :definition_body)
           end
 
           def render_nested_list(cell, list)

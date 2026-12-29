@@ -145,6 +145,98 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     end
   end
 
+  context "with semantic sources and their presentation copies" do
+    def presented_stem(symbol)
+      math = "<math><mi>#{symbol}</mi></math><asciimath>#{symbol}</asciimath>"
+      <<~XML.delete("\n")
+        <stem id="#{symbol}">#{math}</stem>
+        <fmt-stem><semx element="stem" source="#{symbol}">#{math}</semx>
+        </fmt-stem>
+      XML
+    end
+
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt>#{presented_stem('r')}</dt>
+          <dd><p>radius #{presented_stem('x')} here</p></dd>
+          <dt><link id="a" target="https://example.com">Site</link><semx
+            element="link" source="a"><fmt-link
+            target="https://example.com">Site</fmt-link></semx></dt>
+          <dd><p>website</p></dd>
+          <dt><stem><math><mi>y</mi></math><asciimath>y</asciimath></stem></dt>
+          <dd><p>coordinate</p></dd>
+        </dl>
+      XML
+    end
+
+    it "renders a symbol term only once" do
+      expect(terms.first.text).to eq("r")
+    end
+
+    it "renders the displayed inline symbol once between words" do
+      expect(bodies.first.first.text).to eq("radius x here")
+    end
+
+    it "renders a link label only once" do
+      expect(terms[1].text).to eq("Site")
+    end
+
+    it "uses one encoding for an ordered stem without a presentation copy" do
+      expect(terms.last.text).to eq("y")
+    end
+  end
+
+  context "with formatted list labels and indentation whitespace" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl>
+          <dt>A</dt><dd><p>steps:</p><ol>
+            <li>
+              <fmt-name><semx element="autonum">a</semx>)</fmt-name>
+              <p>first</p>
+            </li>
+            <li><fmt-name>b)</fmt-name><p>second</p>
+            </li>
+          </ol></dd>
+          <dt>B</dt><dd><p>points:</p><ul>
+            <li><fmt-name>－</fmt-name><p>bullet</p>
+            </li>
+          </ul></dd>
+        </dl>
+      XML
+    end
+
+    it "places each supplied number on the first item paragraph once" do
+      expect(bodies.first.map(&:text))
+        .to eq(["steps:", "a) first", "b) second"])
+    end
+
+    it "uses the supplied bullet and ignores trailing whitespace" do
+      expect(bodies.last.map(&:text)).to eq(["points:", "－ bullet"])
+    end
+  end
+
+  context "with a table and source code in a definition" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl><dt>A</dt><dd>
+          <p>pre</p>
+          <table><tbody><tr><td>cellA</td><td>cellB</td></tr></tbody></table>
+          <sourcecode><body>x = 1</body></sourcecode>
+        </dd></dl>
+      XML
+    end
+
+    it "retains table cells in row order" do
+      expect(bodies.first.map(&:text)[0, 3]).to eq(%w[pre cellA cellB])
+    end
+
+    it "renders the source code body" do
+      expect(bodies.first.map(&:text)).to include("x = 1")
+    end
+  end
+
   context "with semantic and presentation maths" do
     let(:list) do
       parse_list(<<~XML)

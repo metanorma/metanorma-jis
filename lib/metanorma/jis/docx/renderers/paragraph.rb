@@ -36,7 +36,7 @@ module Metanorma
           end
 
           def inline_renderer
-            @inline_renderer ||= InlineRenderer.new(doc: doc, resolver: resolver)
+            @inline_renderer ||= InlineRenderer.new(resolver)
           end
         end
       end
