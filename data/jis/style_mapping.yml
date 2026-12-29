@@ -28,7 +28,7 @@ paragraph_styles:
   layout_spacer: affffffffffffffffffffffffffff1  # レイアウト調整用
   note: afffffffffffffffffffffffffffffff7  # 注記１
   admonition: afffffffffffffffffffffffffffffffb  # 注記１（番号付き）
-  example: afffffffffffffffffffffff3  # 例１
+  example: afffffffffff7  # 図表説明＿例１
   sourcecode: affffff4  # 固定幅フォント段落
   quote: affffffffffffffffffffffffffff5  # Quote
   definition: afffffffffffffff5  # 定義リスト

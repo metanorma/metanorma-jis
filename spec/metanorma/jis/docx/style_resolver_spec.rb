@@ -54,7 +54,7 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
   end
 
   {
-    example: "例１",
+    example: "図表説明＿例１",
     table_title: "表題（付表）",
     table_header: "表内＿段落（中央）",
     table_body: "表内＿段落",
