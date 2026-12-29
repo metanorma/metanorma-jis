@@ -2,21 +2,38 @@
 
 require "spec_helper"
 require "metanorma/jis"
+require "nokogiri"
 require "yaml"
+require "zip"
 
 # The spec path follows the library's metanorma/ directory.
 RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/SpecFilePathFormat
   subject(:resolver) { described_class.new }
 
+  let(:data_dir) { Metanorma::Jis::Docx::StyleMapping::DATA_DIR }
   let(:paragraph_style_names) do
-    inventory = YAML.safe_load_file(
-      File.join(Metanorma::Jis::Docx::StyleMapping::DATA_DIR, "style_inventory.yml"),
-    )
+    paragraph_styles(Metanorma::Jis::Docx::StyleMapping.template_path)
+  end
+  let(:commentary_styles) do
+    paragraph_styles(File.join(data_dir, "jdt2026/commentary.docx"))
+  end
+  let(:commentary_ids) do
+    inventory = YAML.safe_load_file(File.join(data_dir, "style_inventory.yml"))
     template = inventory.fetch("templates").find do |entry|
       entry.fetch("key") == "commentary"
     end
-    template.fetch("styles").select { |style| style.fetch("type") == "paragraph" }
-      .to_h { |style| style.values_at("id", "name") }
+    template.fetch("styles").filter_map do |style|
+      style.values_at("name", "id") if style.fetch("type") == "paragraph"
+    end.to_h
+  end
+
+  def paragraph_styles(path)
+    Zip::File.open(path) do |zip|
+      styles = Nokogiri::XML(zip.read("word/styles.xml"))
+      styles.xpath("//w:style[@w:type='paragraph']").to_h do |style|
+        [style["w:styleId"], style.at_xpath("w:name")["w:val"]]
+      end
+    end
   end
 
   {
@@ -27,8 +44,31 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
     body_text_noindent: "字下げなし段落",
     layout_spacer: "レイアウト調整用",
   }.each do |key, style_name|
-    it "resolves #{key} to #{style_name} in the JDT2026 commentary template" do
-      expect(paragraph_style_names[resolver.lookup(key)]).to eq(style_name)
+    it "resolves #{key} to #{style_name} shared with JDT2026 commentary",
+       :aggregate_failures do
+      name = paragraph_style_names.fetch(resolver.lookup(key))
+      expect(name).to eq(style_name)
+      id = commentary_ids.fetch(name)
+      expect(commentary_styles.fetch(id)).to eq(style_name)
+    end
+  end
+
+  {
+    example: "例１",
+    table_title: "表題（付表）",
+    table_header: "表内＿段落（中央）",
+    table_body: "表内＿段落",
+    figure_title: "図題",
+    terms: "用語項目",
+    term_num: "用語及び定義＿用語（番号）",
+    annex: "附属書見出し",
+    annex_clause1: "箇条１",
+    bibliography: "参考文献タイトル",
+    biblio_entry: "参考１",
+  }.each do |key, style_name|
+    it "resolves #{key} to #{style_name} in the JDT2019 body" do
+      expect(paragraph_style_names.fetch(resolver.paragraph_style(key)))
+        .to eq(style_name)
     end
   end
 

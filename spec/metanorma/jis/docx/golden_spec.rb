@@ -19,10 +19,14 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   end
 
   def render_fixture(name)
+    input = File.expand_path("../../../fixtures/#{name}.xml", __dir__)
+    render_xml(File.read(input))
+  end
+
+  def render_xml(xml)
     Dir.mktmpdir("jis-golden") do |directory|
-      output = File.join(directory, "#{name}.docx")
-      input = File.expand_path("../../../fixtures/#{name}.xml", __dir__)
-      described_class.new.convert(File.read(input), output)
+      output = File.join(directory, "rendered.docx")
+      described_class.new.convert(xml, output)
       DocxStructure.new(output)
     end
   end
@@ -40,6 +44,8 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
       expect(template.style_names).to include(a_kind_of(String))
     end
   end
+
+  let(:golden_styles) { sample.style_names | reference.style_names }
 
   it "matches cover styles" do
     expected = template_structure("JDT_表紙_JIS").style_names
@@ -87,8 +93,29 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expected = reference_styles(sample, /\A１適用範囲\z/, /\Aこの規格は，METANORMAで/)
     rendered = actual.paragraph_styles(/Scope\z/,
                                        /\AThis is a JIS sample document\.\z/)
-    pending "c5: implement body styles"
     expect(rendered.values).to eq(expected.values)
+  end
+
+  def nested_body
+    content = "<p>Body</p><note><p>Note</p></note>"
+    clauses = 5.downto(1).reduce(content) do |text, level|
+      "<clause><title>Level #{level}</title>#{text}</clause>"
+    end
+    render_xml(<<~XML)
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <sections>#{clauses}</sections>
+      </jis-standard>
+    XML
+  end
+
+  # Compare the names behind the local IDs. For example a7 is 段落 in
+  # jis_sample but 目次 in JDT_本文.
+  it "body styleIds are a subset of the golden styleIds", :aggregate_failures do
+    body = nested_body
+    headings = (1..5).map { |level| /\ALevel #{level}\z/ }
+    styles = body.paragraph_styles(*headings, /\ABody\z/, /Note\z/)
+    expect(styles.values).to eq(%w[序文 箇条２ 箇条３ 箇条４ 箇条５ 段落 注記１].zip)
+    expect(golden_styles).to include(*body.style_names)
   end
 
   # Extraction regressions must fail before the renderer comparison is pending.

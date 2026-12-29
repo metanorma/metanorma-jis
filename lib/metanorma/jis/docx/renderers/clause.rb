@@ -9,21 +9,25 @@ module Metanorma
         # via the Registry.
         class ClauseRenderer
           include Base
-          def render(node)
-            render_title(node)
-            render_children(node)
+
+          def render(node, level = 1)
+            render_title(node, level)
+            render_children(node, level)
           end
-          def render_title(node)
+
+          def render_title(node, level)
             title_text = extract_title(node)
             return if title_text.nil? || title_text.empty?
-            style = heading_style_id(clause_level(node))
-            doc << build_paragraph(title_text, style: style)
+
+            doc << build_paragraph(title_text, style: heading_style_id(level))
           end
-          def render_children(node)
+
+          def render_children(node, level)
             registry = Registry.new(doc: doc, resolver: resolver)
             child_blocks(node).each { |block| registry.render(block) }
-            child_clauses(node).each { |clause| registry.render(clause) }
+            child_clauses(node).each { |clause| render(clause, level + 1) }
           end
+
           def child_blocks(node)
             blocks = []
             blocks.concat(Array(node.paragraphs))
@@ -40,23 +44,30 @@ module Metanorma
             blocks.concat(Array(node.definition_lists))
             blocks
           end
+
           def child_clauses(node) = Array(node.clause)
+
           def extract_title(node)
             fmt_title = node.fmt_title
             return Array(fmt_title.text).join if fmt_title
+
             title = node.title
             title ? Array(title.text).join : nil
           end
-          def clause_level(_node) = 1
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
+
+          def heading_style_id(level)
+            resolver.paragraph_style("heading#{[level, 9].min}")
+          end
         end
 
         # JisAnnexSection reuses ClauseRenderer logic but uses
         # the annex heading style for top-level annexes.
         class AnnexRenderer < ClauseRenderer
           def heading_style_id(level)
-            return resolver.lookup(:annex) || "ae" if level == 1
-            super
+            return resolver.paragraph_style(:annex) if level == 1
+            return resolver.paragraph_style(:annex_clause1) if level == 2
+
+            super(level - 1)
           end
         end
       end
