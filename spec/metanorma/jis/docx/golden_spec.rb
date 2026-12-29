@@ -37,14 +37,14 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
       "../../../../reference-docs/JDT2019/ﾚｲｱｳﾄ", __dir__
     )
     DocxStructure.new(File.join(directory, "#{name}.dotx")).tap do |template|
-      expect(template.style_ids).to include(a_kind_of(String))
+      expect(template.style_names).to include(a_kind_of(String))
     end
   end
 
   it "matches cover styles" do
-    expected = template_structure("JDT_表紙_JIS").style_ids
+    expected = template_structure("JDT_表紙_JIS").style_names
     pending "c3: implement cover"
-    expect(actual.style_ids).to include(*expected)
+    expect(actual.style_names).to include(*expected)
   end
 
   # Ignore automatic numbering before titles. Check the template matches
@@ -76,11 +76,11 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   end
 
   it "matches preface styles" do
-    # The golden's まえがき見出し and まえがき段落 style IDs.
-    styles = %w[aff4 aff5]
-    matched = actual.style_ids & reference.style_ids
+    expected = reference_styles(reference, /\Aまえがき\z/,
+                                /\Aこの規格は，産業標準化法に基づき/)
+    rendered = actual.paragraph_styles(/\Aまえがき\z/, /\Aこの規格は，JIS X 0000/)
     pending "c4: implement preface"
-    expect(matched).to include(*styles)
+    expect(rendered.values).to eq(expected.values)
   end
 
   it "matches the scope heading and its body paragraph" do

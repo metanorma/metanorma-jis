@@ -14,13 +14,13 @@ class DocxStructure
   }.freeze
   MARGINS = %w[top right bottom left header footer gutter].freeze
 
-  attr_reader :style_ids, :sections
+  attr_reader :style_ids, :style_names, :sections
 
   def initialize(path)
     path = path.to_s
     document = Uniword.load(path)
     Zip::File.open(path) do |archive|
-      read_body(archive.read("word/document.xml"))
+      read_body(archive)
       @header_parts = read_parts(document.headers, archive)
       @footer_parts = read_parts(document.footers, archive)
     end
@@ -31,7 +31,7 @@ class DocxStructure
   def header_layouts = @header_parts.map(&:layout)
   def footer_layouts = @footer_parts.map(&:layout)
 
-  # Match the complete paragraph text across Word runs, including table cells.
+  # Match text across runs and return the style names used by those paragraphs.
   def paragraph_styles(*patterns)
     patterns.to_h do |pattern|
       matches = @paragraphs.select { |text, _| pattern.match?(text) }
@@ -41,15 +41,32 @@ class DocxStructure
 
   private
 
-  def read_body(xml)
-    body = REXML::Document.new(xml)
-    @paragraphs = nodes(body, "//w:p").map do |paragraph|
-      [paragraph_text(paragraph), paragraph_style(paragraph)]
-    end
-    @style_ids = @paragraphs.filter_map(&:last).uniq.sort
+  def read_body(archive)
+    body = REXML::Document.new(archive.read("word/document.xml"))
+    names = paragraph_style_names(archive.read("word/styles.xml"))
+    read_paragraphs(body, names)
     @sections = nodes(body, "//w:sectPr").map do |section|
       section_setup(section)
     end
+  end
+
+  # IDs are local to a single Word file. Keep them for inspection, but compare
+  # the names from that file's paragraph style definitions across documents.
+  def paragraph_style_names(xml)
+    styles = REXML::Document.new(xml)
+    nodes(styles, "/w:styles/w:style[@w:type='paragraph']").to_h do |style|
+      name = nodes(style, "w:name").first
+      [style.attributes["w:styleId"], name&.attributes&.[]("w:val")]
+    end.compact
+  end
+
+  def read_paragraphs(body, names)
+    paragraphs = nodes(body, "//w:p").map do |paragraph|
+      [paragraph_text(paragraph), paragraph_style(paragraph)]
+    end
+    @style_ids = paragraphs.filter_map(&:last).uniq.sort
+    @paragraphs = paragraphs.map { |text, id| [text, id && names.fetch(id)] }
+    @style_names = @paragraphs.filter_map(&:last).uniq.sort
   end
 
   def paragraph_text(paragraph)
