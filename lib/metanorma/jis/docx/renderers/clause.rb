@@ -19,28 +19,12 @@ module Metanorma
             style = heading_style_id(clause_level(node))
             doc << build_paragraph(title_text, style: style)
           end
+
           def render_children(node)
             registry = Registry.new(doc: doc, resolver: resolver)
-            child_blocks(node).each { |block| registry.render(block) }
-            child_clauses(node).each { |clause| registry.render(clause) }
+            node.blocks.each { |block| registry.render(block) }
           end
-          def child_blocks(node)
-            blocks = []
-            blocks.concat(Array(node.paragraphs))
-            blocks.concat(Array(node.unordered_lists))
-            blocks.concat(Array(node.ordered_lists))
-            blocks.concat(Array(node.tables))
-            blocks.concat(Array(node.figures))
-            blocks.concat(Array(node.formulas))
-            blocks.concat(Array(node.examples))
-            blocks.concat(Array(node.notes))
-            blocks.concat(Array(node.admonitions))
-            blocks.concat(Array(node.sourcecode_blocks))
-            blocks.concat(Array(node.quote_blocks))
-            blocks.concat(Array(node.definition_lists))
-            blocks
-          end
-          def child_clauses(node) = Array(node.clause)
+
           def extract_title(node)
             fmt_title = node.fmt_title
             return Array(fmt_title.text).join if fmt_title
