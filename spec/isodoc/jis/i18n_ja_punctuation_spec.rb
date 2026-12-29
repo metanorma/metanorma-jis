@@ -4,15 +4,15 @@ RSpec.describe IsoDoc::Jis::I18n do
   subject(:i18n) { described_class.new("ja", "Jpan") }
 
   it "declares the JIS reading comma for the comma and the enumeration" do
-    expect(i18n.punct).to include("comma" => "，", "enum-comma" => "，")
+    expect(i18n.punct).to include("comma" => "，", "enum-comma" => "・")
   end
 
   it "declares the JIS fullwidth range for the dashes" do
     expect(i18n.punct).to include("en-dash" => "～", "number-en-dash" => "～")
   end
 
-  it "declares the JIS corner quotes and their nesting" do
-    expect(i18n.punct).to include("open-quote" => "「", "close-quote" => "」",
+  it "declares the JIS curly quotes and their corner nesting" do
+    expect(i18n.punct).to include("open-quote" => "“", "close-quote" => "”",
                                   "open-nested-quote" => "『", "close-nested-quote" => "』")
   end
 

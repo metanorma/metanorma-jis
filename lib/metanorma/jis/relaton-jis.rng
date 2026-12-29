@@ -24,11 +24,34 @@
     </define>
   </include>
   <define name="BibDataExtensionType" combine="interleave">
-    <optional>
-      <ref name="stagename">
-        <a:documentation>Human-readable name of the stage of publication, corresponding to the numeric stage code given in `/bibdata/status/stage`</a:documentation>
-      </ref>
-    </optional>
+    <interleave>
+      <optional>
+        <ref name="stagename">
+          <a:documentation>Human-readable name of the stage of publication, corresponding to the numeric stage code given in `/bibdata/status/stage`</a:documentation>
+        </ref>
+      </optional>
+      <optional>
+        <element name="competent-minister"><text/></element>
+      </optional>
+      <optional>
+        <element name="drafter"><text/></element>
+      </optional>
+      <optional>
+        <element name="proposer"><text/></element>
+      </optional>
+      <optional>
+        <element name="classification"><text/></element>
+      </optional>
+      <optional>
+        <element name="investigative-organization-chair"><text/></element>
+      </optional>
+      <optional>
+        <element name="investigative-committee-chair"><text/></element>
+      </optional>
+      <optional>
+        <element name="same-year-revision"><data type="boolean"/></element>
+      </optional>
+    </interleave>
   </define>
   <define name="documentnumber">
     <element name="project-number">

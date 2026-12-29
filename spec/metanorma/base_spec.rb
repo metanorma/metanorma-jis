@@ -25,6 +25,42 @@ RSpec.describe Metanorma::Jis do
       .to be_equivalent_to "ja"
   end
 
+  describe "same-year revision identifiers" do
+    let(:header) do
+      <<~INPUT
+        = Document title
+        Author
+        :nodoc:
+        :novalid:
+        :no-isobib:
+        :docnumber: 0000
+        :docseries: X
+        :copyright-year: 2026
+      INPUT
+    end
+
+    {
+      "without the flag" => ["", "X 0000:2026"],
+      "with the flag" => [":revision-same-year:", "X 0000R:2026"],
+      "with an explicit true flag" =>
+        [":revision-same-year: true", "X 0000R:2026"],
+      "with a false flag" => [":revision-same-year: false", "X 0000:2026"],
+      "with a part number" =>
+        [":revision-same-year:\n:partnumber: 1", "X 0000-1R:2026"],
+      "with an explicit identifier" =>
+        [":revision-same-year:\n:docidentifier: JIS X 1234:2025",
+         "X 1234:2025"],
+    }.each do |description, (attributes, identifier)|
+      it description do
+        xml = Nokogiri::XML(Asciidoctor.convert("#{header}#{attributes}\n",
+                                                *OPTIONS))
+        xpath = "//xmlns:bibdata/xmlns:docidentifier" \
+                "[@primary='true'][@type='JIS']"
+        expect(xml.at(xpath)&.text).to eq(identifier)
+      end
+    end
+  end
+
   it "processes default metadata" do
     input = <<~INPUT
       = Document title
