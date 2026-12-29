@@ -49,28 +49,28 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   # Ignore automatic numbering before titles. Check the template matches
   # before marking the renderer pending so missing reference text fails.
-  def reference_styles(template, *patterns)
-    styles = template_structure(template).paragraph_styles(*patterns)
+  def reference_styles(source, *patterns)
+    styles = source.paragraph_styles(*patterns)
     expect(styles.values).to all(contain_exactly(a_kind_of(String)))
     styles
   end
 
   it "matches the commentary clause heading style" do
-    expected = reference_styles("JDT_解説", /制定の趣旨\z/)
+    expected = reference_styles(template_structure("JDT_解説"), /制定の趣旨\z/)
     pending "c7: implement commentary"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 
   it "matches both kana and Latin index heading styles" do
-    expected = reference_styles("JDT_索引", /用語索引（五十音順）\z/,
-                                /用語索引（アルファベット順）\z/)
+    expected = reference_styles(template_structure("JDT_索引"),
+                                /用語索引（五十音順）\z/, /用語索引（アルファベット順）\z/)
     pending "c8: implement index"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 
   it "matches the MOD body variant's comparison annex and table styles" do
-    expected = reference_styles("JDT_本文_MOD", /JISと対応国際規格との対比表\z/,
-                                /\AJIS番号\z/)
+    expected = reference_styles(template_structure("JDT_本文_MOD"),
+                                /JISと対応国際規格との対比表\z/, /\AJIS番号\z/)
     pending "c10: implement body variants"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
@@ -83,9 +83,12 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expect(matched).to include(*styles)
   end
 
-  it "matches body styles" do
+  it "matches the scope heading and its body paragraph" do
+    expected = reference_styles(sample, /\A１適用範囲\z/, /\Aこの規格は，METANORMAで/)
+    rendered = actual.paragraph_styles(/Scope\z/,
+                                       /\AThis is a JIS sample document\.\z/)
     pending "c5: implement body styles"
-    expect(actual.style_ids).to include(*sample.style_ids)
+    expect(rendered.values).to eq(expected.values)
   end
 
   # Extraction regressions must fail before the renderer comparison is pending.
@@ -101,11 +104,11 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     )
   end
 
-  it "matches the sample page setup and header and footer text" do
+  it "matches page setup, literal header and footer text and field types" do
     check_reference_sections
     pending "c6: implement sections"
     expect(actual).to have_attributes(sections: sample.sections,
-                                      headers: sample.headers,
-                                      footers: sample.footers)
+                                      header_layouts: sample.header_layouts,
+                                      footer_layouts: sample.footer_layouts)
   end
 end
