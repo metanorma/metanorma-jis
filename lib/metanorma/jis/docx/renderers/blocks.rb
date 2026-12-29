@@ -51,35 +51,42 @@ module Metanorma
 
         class FigureRenderer
           include Base
+
           def render(node)
-            name = node.fmt_name
-            if name
-              title = build_paragraph(Array(name.text).join,
-                                      style: figure_title_style_id)
-              doc << title
-            end
-            (node.image || []).each do |img|
-              doc << build_paragraph("[image: #{img.src}]",
-                                     style: resolver.lookup(:body_text) || "af")
-            end
+            render_title(node.fmt_name) if node.fmt_name
+            image = node.image
+            return unless image
+
+            doc << build_paragraph("[image: #{image.source}]",
+                                   style: resolver.lookup(:body_text) || "af")
           end
+
+          def render_title(name)
+            doc << build_paragraph(Metanorma::Document::PlainText.call(name),
+                                   style: figure_title_style_id)
+          end
+
           def figure_title_style_id = resolver.lookup(:figure_title) || "af"
         end
 
         class FormulaRenderer
           include Base
+
           def render(node)
-            doc << build_paragraph(Array(node.text).join,
+            stem = node.fmt_stem || node.stem
+            doc << build_paragraph(Metanorma::Document::PlainText.call(stem),
                                    style: resolver.lookup(:body_text) || "af")
           end
         end
 
         class SourcecodeRenderer
           include Base
+
           def render(node)
-            Array(node.lines).each do |line|
-              doc << build_paragraph(line,
-                                     style: resolver.lookup(:sourcecode) || "af")
+            source = node.body&.decoded_content || node.content
+            style = resolver.lookup(:sourcecode) || "af"
+            source.to_s.each_line(chomp: true) do |line|
+              doc << build_paragraph(line, style: style)
             end
           end
         end
@@ -98,12 +105,13 @@ module Metanorma
 
         class DefinitionListRenderer
           include Base
+
           def render(node)
-            Array(node.dl).each do |entry|
-              dt = Array(entry.dt).join
-              dd = Array(entry.dd).join
-              doc << build_paragraph("#{dt}: #{dd}",
-                                     style: resolver.lookup(:definition) || "af")
+            style = resolver.lookup(:definition) || "af"
+            Array(node.dt).zip(Array(node.dd)) do |term, description|
+              dt = Metanorma::Document::PlainText.call(term)
+              dd = Metanorma::Document::PlainText.call(description&.p)
+              doc << build_paragraph("#{dt}: #{dd}", style: style)
             end
           end
         end

@@ -2,7 +2,9 @@
 
 require "spec_helper"
 require "metanorma/jis"
+require "tmpdir"
 require "uniword"
+require "zip"
 
 RSpec.describe "JIS DOCX clause order", type: :feature do
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
@@ -35,8 +37,8 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
      ["tbl", "Table body"], ["p", :pagebreak], ["p", "After"]]
   end
 
-  def body_sequence
-    xml = Moxml.new.parse(doc.model.to_xml)
+  def body_sequence(document = doc.model.to_xml)
+    xml = Moxml.new.parse(document)
     xml.xpath("//*[local-name()='body']/*").map do |block|
       [block.name, block_content(block)]
     end
@@ -123,6 +125,86 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
     let(:sections) { "<annex><clause>#{content}</clause></annex>" }
 
     it_behaves_like "ordered clause content"
+  end
+
+  shared_examples "a clause block" do |fragment, *lines|
+    let(:sections) do
+      <<~XML
+        <sections><clause>
+          <p>Before</p>#{fragment}<p>After</p>
+        </clause></sections>
+      XML
+    end
+
+    it "renders #{fragment} in place" do
+      registry.render(model.sections)
+
+      expected = ["Before", *lines, "After"].map { |text| ["p", text] }
+      expect(body_sequence).to eq(expected)
+    end
+  end
+
+  it_behaves_like "a clause block",
+                  "<ul><li><p>One</p></li><li><p>Two</p></li></ul>",
+                  "・ One", "・ Two"
+  it_behaves_like "a clause block",
+                  "<ol><li><p>One</p></li><li><p>Two</p></li></ol>",
+                  "1. One", "2. Two"
+  it_behaves_like "a clause block",
+                  "<dl><dt>A</dt><dd><p>First</p></dd>" \
+                  "<dt>B</dt><dd><p>Second</p></dd></dl>",
+                  "A: First", "B: Second"
+  it_behaves_like "a clause block",
+                  '<figure><image src="chart.png"/></figure>',
+                  "[image: chart.png]"
+  it_behaves_like "a clause block",
+                  '<formula><stem type="AsciiMath">x + y</stem></formula>',
+                  "x + y"
+  it_behaves_like "a clause block",
+                  "<sourcecode><body>one\n  two</body></sourcecode>",
+                  "one", "  two"
+  it_behaves_like "a clause block", "<sourcecode>code</sourcecode>", "code"
+
+  def document_with_lists
+    <<~XML
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis">
+        <sections><clause>
+          <p>Before</p>
+          <ul>
+            <li><fmt-name><semx element="autonum">－</semx></fmt-name>
+              <p>One</p></li>
+            <li><fmt-name><semx element="autonum">－</semx></fmt-name>
+              <p>Two</p></li>
+          </ul>
+          <pagebreak orientation="landscape"/>
+          <table><tbody><tr><td>Table body</td></tr></tbody></table>
+          <pagebreak orientation="portrait"/>
+          <p>After</p>
+        </clause></sections>
+        <annex><clause><ol><li><p>Annex</p></li></ol></clause></annex>
+      </jis-standard>
+    XML
+  end
+
+  def saved_body(xml)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "lists.docx")
+      Metanorma::Jis::Processor.new.output(xml, "lists.xml", path, :docx)
+      document = Zip::File.open(path) { |zip| zip.read("word/document.xml") }
+      body_sequence(document)
+    end
+  end
+
+  def saved_sequence
+    [
+      ["p", "Before"], ["p", "－ One"], ["p", "－ Two"], ["p", :pagebreak],
+      ["tbl", "Table body"], ["p", :pagebreak], ["p", "After"],
+      ["p", "1. Annex"], ["sectPr", ""]
+    ]
+  end
+
+  it "writes body and annex lists in order with both table page breaks" do
+    expect(saved_body(document_with_lists)).to eq(saved_sequence)
   end
 
   context "with a programmatically built clause" do
