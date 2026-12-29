@@ -1,12 +1,12 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis"
 require "uniword"
 
-RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
+RSpec.describe "JIS DOCX clause order", type: :feature do
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
-  let(:resolver) { IsoDoc::Jis::Docx::StyleResolver.new }
+  let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
   let(:content) do
     <<~XML
       <title>Semantic title</title>
@@ -19,7 +19,7 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
     XML
   end
   let(:model) do
-    IsoDoc::Jis::Docx::Model::Root.from_xml(<<~XML)
+    Metanorma::Jis::Docx::Model::Root.from_xml(<<~XML)
       <jis-standard xmlns="https://www.metanorma.org/ns/jis">
         #{sections}
       </jis-standard>
@@ -27,24 +27,27 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
   end
 
   def registry
-    IsoDoc::Jis::Docx::Renderers::Registry.new(doc: doc, resolver: resolver)
+    Metanorma::Jis::Docx::Renderers::Registry.new(doc: doc, resolver: resolver)
   end
 
   def ordered_sequence
-    ["Rendered title", "Before", "pagebreak",
-     "Table body", "pagebreak", "After"]
+    [["p", "Rendered title"], ["p", "Before"], ["p", :pagebreak],
+     ["tbl", "Table body"], ["p", :pagebreak], ["p", "After"]]
   end
 
   def body_sequence
     xml = Moxml.new.parse(doc.model.to_xml)
     xml.xpath("//*[local-name()='body']/*").map do |block|
-      if block.xpath(".//*[local-name()='br' and " \
-                     "@*[local-name()='type']='page']").any?
-        "pagebreak"
-      else
-        block.xpath(".//*[local-name()='t']").map(&:text).join
-      end
+      [block.name, block_content(block)]
     end
+  end
+
+  def block_content(block)
+    breaks = block.xpath(".//*[local-name()='br' and " \
+                         "@*[local-name()='type']='page']")
+    return :pagebreak if breaks.any?
+
+    block.xpath(".//*[local-name()='t']").map(&:text).join
   end
 
   shared_examples "ordered clause content" do
@@ -93,7 +96,7 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
       registry.render(model.sections)
 
       expect(body_sequence)
-        .to eq(["Outer before", *ordered_sequence, "Outer after"])
+        .to eq([["p", "Outer before"], *ordered_sequence, ["p", "Outer after"]])
     end
   end
 
@@ -111,7 +114,8 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
     it "adds each block to the body exactly once" do
       registry.render(model.sections)
 
-      expect(body_sequence).to eq(["Before", "注記　Note text", "After"])
+      expect(body_sequence)
+        .to eq([["p", "Before"], ["p", "注記　Note text"], ["p", "After"]])
     end
   end
 
@@ -123,7 +127,8 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
 
   context "with a programmatically built clause" do
     let(:node) do
-      IsoDoc::Jis::Docx::Model::Sections::JisClauseSection.new.tap do |clause|
+      section = Metanorma::Jis::Docx::Model::Sections::JisClauseSection
+      section.new.tap do |clause|
         clause.paragraphs = [
           Metanorma::Document::Components::Paragraphs::ParagraphBlock
             .from_xml("<p>Constructed paragraph</p>"),
@@ -132,9 +137,9 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::ClauseRenderer do
     end
 
     it "renders without recorded element order" do
-      described_class.new(doc: doc, resolver: resolver).render(node)
+      registry.render(node)
 
-      expect(body_sequence).to eq(["Constructed paragraph"])
+      expect(body_sequence).to eq([["p", "Constructed paragraph"]])
     end
   end
 end
