@@ -63,7 +63,7 @@ module Metanorma
       end
 
       def docx_converter(_node)
-        ::IsoDoc::Jis::Docx::Adapter.new
+        ::Metanorma::Jis::Docx::Adapter.new
       end
 
       def pdf_converter(node)
