@@ -21,7 +21,9 @@ module Metanorma
           def render(node)
             key = style_key(node)
             doc.paragraph do |para|
-              para.style = resolver.paragraph_style(key)
+              para.style = resolver.paragraph_style(
+                key, styles: doc.model.styles_configuration
+              )
               inline_renderer.render(node, para)
               protect_spacer(para) if key == :layout_spacer
             end

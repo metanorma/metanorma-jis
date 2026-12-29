@@ -22,6 +22,11 @@
 
 excluded_styles_ref: TODO.roadmap/01-template-extraction.md
 
+# These IDs vary between JDT templates. Prefer the loaded template's
+# paragraph style by name, falling back to the ID below without a template.
+paragraph_style_names:
+  layout_spacer: レイアウト調整用
+
 paragraph_styles:
   # ── Document structure ──
   title: afffff4            # 章 — used for the main document title block

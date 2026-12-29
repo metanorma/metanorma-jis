@@ -5,6 +5,7 @@ require "metanorma/jis"
 require "uniword"
 require "metanorma/document"
 require "nokogiri"
+require "tmpdir"
 require "zip"
 
 # This DOCX renderer lives under Metanorma::Jis in the IsoDoc spec tree.
@@ -46,6 +47,40 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   it "uses レイアウト調整用 for a layout spacer" do
     expect(rendered_style('<p class="spacer"/>'))
       .to eq(resolver.paragraph_style(:layout_spacer))
+  end
+
+  context "with the adapter's JIS template" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <sections><clause><p>Before</p><p class="spacer"/><p>After</p></clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    def saved_parts
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "spacer.docx")
+        Metanorma::Jis::Docx::Adapter.new.convert(xml, path)
+        Zip::File.open(path) do |zip|
+          %w[document styles].map { |part| Nokogiri::XML(zip.read("word/#{part}.xml")) }
+        end
+      end
+    end
+
+    def paragraph_style_name(paragraph, styles)
+      id = paragraph.at_xpath("w:pPr/w:pStyle/@w:val").value
+      styles.at_xpath(
+        "//w:style[@w:type='paragraph'][@w:styleId='#{id}']/w:name/@w:val",
+      ).value
+    end
+
+    it "writes the protected line in レイアウト調整用", :aggregate_failures do
+      document, styles = saved_parts
+      paragraphs = document.xpath("//w:body/w:p")
+      expect(paragraphs.map(&:text)).to eq(["Before", "\u00A0", "After"])
+      expect(paragraph_style_name(paragraphs[1], styles)).to eq("レイアウト調整用")
+    end
   end
 
   it "keeps a protected layout spacer between body paragraphs" do
