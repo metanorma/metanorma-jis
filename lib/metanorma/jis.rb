@@ -8,6 +8,7 @@ module Metanorma
     autoload :Processor, "metanorma/jis/processor"
     autoload :Front, "metanorma/jis/front"
     autoload :Log, "metanorma/jis/log"
+    autoload :Rules, "metanorma/jis/rules"
     autoload :Document, "metanorma/jis/document"
     autoload :CitationStyle, "metanorma/jis/citation_style"
     autoload :JisElements, "metanorma/jis/jis_elements"
