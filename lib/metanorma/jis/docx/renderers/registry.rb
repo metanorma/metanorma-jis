@@ -35,7 +35,8 @@ module Metanorma
           }.freeze
 
           CLAUSE_RENDERERS = {
-            "Metanorma::IsoDocument::Sections::IsoClauseSection" => :ClauseRenderer,
+            Metanorma::IsoDocument::Sections::IsoClauseSection.name =>
+              :ClauseRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisClauseSection" => :ClauseRenderer,
             "Metanorma::IsoDocument::Sections::IsoAnnexSection" => :AnnexRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisAnnexSection" => :AnnexRenderer,

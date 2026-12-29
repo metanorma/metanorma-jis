@@ -23,6 +23,14 @@ module Metanorma
 
           protected
 
+          def paragraph(node, style)
+            para = Uniword::Builder::ParagraphBuilder.new
+            para.style = resolver.paragraph_style(style)
+            @inline_renderer ||= InlineRenderer.new(resolver)
+            @inline_renderer.render(node, para)
+            para
+          end
+
           def build_paragraph(text, style:)
             para = Uniword::Builder::ParagraphBuilder.new
             para.style = style

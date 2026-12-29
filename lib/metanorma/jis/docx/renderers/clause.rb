@@ -21,6 +21,11 @@ module Metanorma
           end
           def render_children(node)
             registry = Registry.new(doc: doc, resolver: resolver)
+            if node.element_order
+              node.each_mixed_content { |child| registry.render(child) }
+              return
+            end
+
             child_blocks(node).each { |block| registry.render(block) }
             child_clauses(node).each { |clause| registry.render(clause) }
           end

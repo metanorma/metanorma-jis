@@ -19,6 +19,14 @@ module Metanorma
           Inline::LinkElement => :hyperlink,
           Inline::TtElement => :inline_code,
         }.freeze
+        SEMX_SOURCES = {
+          Inline::XrefElement => "xref",
+          Inline::ErefElement => "eref",
+          Inline::LinkElement => "link",
+          Inline::ConceptElement => "concept",
+          Inline::StemInlineElement => "stem",
+          TextElements::StemElement => "stem",
+        }.freeze
 
         attr_reader :resolver
 
@@ -56,20 +64,25 @@ module Metanorma
           end
         end
 
-        # Presentation XML places a rendered sibling after its semantic
-        # source. Keep standalone elements and unrelated neighbours.
+        # Both xref and eref can render as fmt-xref. The outer semx
+        # identifies which semantic element the display replaces.
         def presentation_copy?(node, sibling)
-          case node
-          when TextElements::StemElement, Inline::StemInlineElement
-            sibling.is_a?(Inline::FmtStemElement) &&
-              same_source?(node.id, sibling.semx.first&.source)
-          when Inline::LinkElement
-            presented_link?(sibling) && same_source?(node.id, sibling.source)
-          end
+          name = SEMX_SOURCES[node.class]
+          return false unless name
+
+          element, source = presentation_source(sibling)
+          name == element && same_source?(node.id, source)
         end
 
-        def presented_link?(node)
-          node.is_a?(Inline::SemxElement) && !Array(node.fmt_link).empty?
+        def presentation_source(sibling)
+          case sibling
+          when Inline::SemxElement
+            [sibling.element_attr, sibling.source]
+          when Inline::FmtStemElement
+            ["stem", sibling.semx.first&.source]
+          when Inline::FmtConceptElement
+            ["concept", sibling.semx.first&.source]
+          end
         end
 
         def same_source?(id, source)
@@ -77,8 +90,7 @@ module Metanorma
         end
 
         def stem?(node)
-          node.is_a?(Inline::StemInlineElement) ||
-            node.is_a?(TextElements::StemElement) ||
+          SEMX_SOURCES[node.class] == "stem" ||
             (node.is_a?(Inline::SemxElement) && node.element_attr == "stem")
         end
 

@@ -217,6 +217,57 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     end
   end
 
+  context "with references in both columns" do
+    let(:list) do
+      parse_list(<<~XML.delete("\n"))
+        <dl><dt>A <xref id="x" target="c1">here</xref>
+        <semx element="xref" source="x"><fmt-xref target="c1">here</fmt-xref></semx></dt>
+        <dd><p>per <eref id="e" bibitemid="r1">that document</eref>
+        <semx element="eref" source="e"><fmt-xref target="r1">that document</fmt-xref></semx>
+        </p></dd></dl>
+      XML
+    end
+
+    it "prints each reference just once" do
+      expect([terms.first.text, bodies.first.first.text])
+        .to eq(["A here", "per that document"])
+    end
+  end
+
+  context "with consecutive presentation blocks in a definition" do
+    let(:list) do
+      parse_list(<<~XML)
+        <dl><dt>R</dt><dd>
+          <p>radius</p>
+          <formula id="f1">
+            <fmt-name><span>(1)</span></fmt-name>
+            <fmt-xref-label>Formula (1)</fmt-xref-label>
+            <fmt-xref-label container="c1">Clause 2, Formula (1)</fmt-xref-label>
+            <stem id="s">q</stem>
+            <fmt-stem><semx element="stem" source="s">q</semx></fmt-stem>
+          </formula>
+          <example>
+            <fmt-name><span>EXAMPLE</span></fmt-name>
+            <fmt-xref-label>Example</fmt-xref-label>
+            <p>an <em>example</em></p>
+            <p>continued</p>
+          </example>
+          <quote><p>a quote</p><p>another line</p></quote>
+        </dd></dl>
+      XML
+    end
+
+    it "separates blocks and uses only the displayed labels" do
+      expected = ["radius", "q (1)", "EXAMPLE an example", "continued",
+                  "a quote", "another line"]
+      expect(bodies.first.map(&:text)).to eq(expected)
+    end
+
+    it "keeps inline formatting in the example" do
+      expect(bodies.first[2].runs.last.properties.italic.value).to be(true)
+    end
+  end
+
   context "with a table and source code in a definition" do
     let(:list) do
       parse_list(<<~XML)

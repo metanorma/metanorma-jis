@@ -14,6 +14,7 @@ module Metanorma
             para = Uniword::Builder::ParagraphBuilder.new
             apply_style(para, node)
             render_inline(node, para)
+            doc << para
             para
           end
 

@@ -44,4 +44,36 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
   it "has footers from the template" do
     expect(@doc.footers.size).to be > 0
   end
+
+  context "with a definition list in a parsed clause" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis">
+          <sections><clause>
+            <p>See <xref target="c1" id="x">this clause</xref><semx
+              element="xref" source="x"><fmt-xref target="c1">this clause</fmt-xref></semx>.</p>
+            <ol><li><p>step</p></li></ol>
+            <ul><li><p>item</p></li></ul>
+            <formula><stem>q</stem></formula>
+            <figure><image src="diagram.png"/></figure>
+            <sourcecode><body>x = 1</body></sourcecode>
+            <dl><dt>R</dt><dd><p>radius</p></dd></dl>
+          </clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    let(:body) do
+      described_class.new.convert(xml, output_path)
+      Uniword::DocumentFactory.from_file(output_path).body
+    end
+
+    it "writes the table alongside other clause blocks", :aggregate_failures do
+      cells = body.tables.first.rows.first.cells
+      expect(cells.map { |c| c.paragraphs.first.text }).to eq(%w[R radius])
+      expect(body.paragraphs.map(&:text))
+        .to eq(["See this clause.", "1. step", "・ item", "q",
+                "[image: diagram.png]", "x = 1"])
+    end
+  end
 end
