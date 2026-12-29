@@ -15,6 +15,8 @@ module Metanorma
       # ParagraphBuilder. No state, no side effects beyond mutating the
       # passed paragraph builder.
       class InlineRenderer
+        Inline = Metanorma::Document::Components::Inline
+
         attr_reader :resolver
 
         def initialize(resolver)
@@ -23,35 +25,44 @@ module Metanorma
 
         def render(paragraph_block, para)
           return unless paragraph_block
+
           if paragraph_block.mixed_content?
-            render_mixed(paragraph_block, para)
+            render_mixed(paragraph_block.each_mixed_content, para)
           else
             render_plain(paragraph_block, para)
           end
         end
 
+        def render_mixed(runs, para)
+          runs.each do |value|
+            case value
+            when nil then next
+            when Inline::LinkElement then add_link_run(para, value)
+            when Inline::TtElement
+              add_formatted_run(para, value, :character_style,
+                                resolver.lookup(:inline_code))
+            else render_element(para, value)
+            end
+          end
+        end
+
         private
 
-        def render_mixed(node, para)
-          node.each_mixed_content do |value|
-            case value
-            when String then add_text_run(para, value)
-            when Metanorma::Document::Components::Inline::EmRawElement
-              add_formatted_run(para, value, :italic)
-            when Metanorma::Document::Components::Inline::StrongRawElement
-              add_formatted_run(para, value, :bold)
-            when Metanorma::Document::Components::Inline::SubElement
-              add_formatted_run(para, value, :subscript)
-            when Metanorma::Document::Components::Inline::SupElement
-              add_formatted_run(para, value, :superscript)
-            when Metanorma::Document::Components::Inline::LinkElement
-              add_link_run(para, value)
-            when Metanorma::Document::Components::Inline::TtElement
-              add_formatted_run(para, value, :character_style, resolver.lookup(:inline_code))
-            when nil then next
-            else
-              add_text_run(para, extract_text(value))
-            end
+        def render_element(para, value)
+          format = inline_format(value)
+          if format
+            add_formatted_run(para, value, format)
+          else
+            add_text_run(para, extract_text(value))
+          end
+        end
+
+        def inline_format(value)
+          case value
+          when Inline::EmRawElement then :italic
+          when Inline::StrongRawElement then :bold
+          when Inline::SubElement then :subscript
+          when Inline::SupElement then :superscript
           end
         end
 

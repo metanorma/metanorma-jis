@@ -10,24 +10,71 @@ module Metanorma
           include Base
 
           LEFT_INDENTS = [720, 1080, 1440, 1800].freeze # twips
+          Lists = Metanorma::Document::Components::Lists
+          Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+          FmtName = Metanorma::Document::Components::Inline::FmtNameElement
 
           def render(node, depth = 0)
             Array(node.listitem).each_with_index do |item, index|
               render_item(item, marker(index), depth)
-              render_nested_lists(item, depth + 1)
             end
           end
 
           private
 
           def render_item(item, label, depth)
-            paragraphs = Array(item.paragraphs)
-            paragraphs = [item] if paragraphs.empty?
-            paragraphs.each_with_index do |content, index|
-              para = list_paragraph(index.zero? ? label : nil, depth)
-              inline_renderer.render(content, para)
-              doc << para
+            parts = item_parts(item)
+            # Empty items and items starting with a sublist need a marker.
+            parts.unshift([]) if parts.empty? || parts.first.is_a?(Lists::List)
+            parts.each_with_index do |part, index|
+              render_part(part, index.zero? ? label : nil, depth)
             end
+          end
+
+          # Keep adjacent inline runs together but give each paragraph and
+          # nested list its own position in the sequence.
+          def item_parts(item)
+            chunks = item.each_mixed_content.chunk { |child| part_type(child) }
+            chunks.filter_map do |kind, runs|
+              next if runs.all?(/\A\s*\z/)
+
+              kind == :inline ? runs : runs.first
+            end
+          end
+
+          def part_type(child)
+            # The marker already supplies the formatted list label.
+            return if child.is_a?(FmtName)
+
+            case child
+            when Paragraph, Lists::OrderedList, Lists::UnorderedList
+              :_alone
+            else
+              :inline
+            end
+          end
+
+          def render_part(part, label, depth)
+            case part
+            when Lists::OrderedList
+              OrderedListRenderer.new(doc: doc, resolver: resolver)
+                .render(part, depth + 1)
+            when Lists::UnorderedList
+              UnorderedListRenderer.new(doc: doc, resolver: resolver)
+                .render(part, depth + 1)
+            else
+              render_paragraph(part, label, depth)
+            end
+          end
+
+          def render_paragraph(part, label, depth)
+            para = list_paragraph(label, depth)
+            if part.is_a?(Array)
+              inline_renderer.render_mixed(part, para)
+            else
+              inline_renderer.render(part, para)
+            end
+            doc << para
           end
 
           def list_paragraph(label, depth)
@@ -42,19 +89,6 @@ module Metanorma
 
           def inline_renderer
             @inline_renderer ||= InlineRenderer.new(resolver)
-          end
-
-          def render_nested_lists(item, depth)
-            item.each_mixed_content do |child|
-              case child
-              when Metanorma::Document::Components::Lists::OrderedList
-                OrderedListRenderer.new(doc: doc, resolver: resolver)
-                  .render(child, depth)
-              when Metanorma::Document::Components::Lists::UnorderedList
-                UnorderedListRenderer.new(doc: doc, resolver: resolver)
-                  .render(child, depth)
-              end
-            end
           end
         end
 

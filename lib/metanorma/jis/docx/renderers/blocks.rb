@@ -82,7 +82,7 @@ module Metanorma
           include Base
 
           def render(node)
-            listing = node.body&.decoded_content || node.content.to_s
+            listing = node.body&.decoded_content || Array(node.content).join
             style = resolver.paragraph_style(:sourcecode)
             listing.each_line(chomp: true) do |line|
               doc << build_paragraph(line, style: style)
