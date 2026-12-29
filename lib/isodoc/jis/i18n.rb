@@ -1,8 +1,9 @@
 require "japanese_calendar"
+require "metanorma/iso/i18n"
 
 module IsoDoc
   module Jis
-    class I18n < IsoDoc::Iso::I18n
+    class I18n < Metanorma::Iso::I18n
       def jis_load_file(fname)
         f = File.join(File.dirname(__FILE__), fname)
         File.exist?(f) ? YAML.load_file(f) : {}
