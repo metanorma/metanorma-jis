@@ -2,12 +2,13 @@
 
 require "spec_helper"
 require "metanorma/jis"
+require "nokogiri"
 
 RSpec.describe Metanorma::Jis::Docx::Walker do
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
   let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
 
-  def body_text(block)
+  def rendered_body(block)
     xml = <<~XML
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
         <sections><clause id="c"><p>Before</p>#{block}<p>After</p></clause></sections>
@@ -15,7 +16,27 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
     XML
     root = Metanorma::Jis::Docx::Model::Root.from_xml(xml)
     described_class.new(doc: doc, resolver: resolver).walk(root.sections)
-    doc.model.body.paragraphs.map(&:text)
+    Nokogiri::XML(doc.model.to_xml).at_xpath("//w:body")
+  end
+
+  # Paragraph texts in order, with a table as rows of cells of paragraphs.
+  def body_text(block)
+    rendered_body(block).xpath("w:p | w:tbl").map do |child|
+      child.name == "p" ? paragraph_text(child) : table_text(child)
+    end
+  end
+
+  def table_text(table)
+    table.xpath("w:tr").map do |row|
+      row.xpath("w:tc").map do |cell|
+        cell.xpath("w:p").map { |para| paragraph_text(para) }
+      end
+    end
+  end
+
+  # The model XML is indented, so read only the text of the runs.
+  def paragraph_text(paragraph)
+    paragraph.xpath(".//w:t").map(&:text).join
   end
 
   it "renders unordered list items in place" do
@@ -59,22 +80,43 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
 
   it "keeps a list inside a definition" do
     list = "<dl><dt>A</dt><dd><p>one</p><ul><li>two</li></ul></dd></dl>"
-    expect(body_text(list)).to eq(["Before", "A: one two", "After"])
+    expect(body_text(list))
+      .to eq(["Before", [[["A"], ["one", "・ two"]]], "After"])
   end
 
   it "separates the paragraphs of a definition" do
     list = "<dl><dt>A</dt><dd><p>one</p><p>two</p></dd></dl>"
-    expect(body_text(list)).to eq(["Before", "A: one two", "After"])
+    expect(body_text(list)).to eq(["Before", [[["A"], %w[one two]]], "After"])
   end
 
   it "keeps inline text written directly in a definition" do
     list = "<dl><dt>A</dt><dd>a <em>b</em>c</dd></dl>"
-    expect(body_text(list)).to eq(["Before", "A: a bc", "After"])
+    expect(body_text(list)).to eq(["Before", [[["A"], ["a bc"]]], "After"])
   end
 
   it "pairs each term with its definition" do
     list = "<dl><dt>A</dt><dd><p>one</p></dd><dt>B</dt><dd><p>two</p></dd></dl>"
-    expect(body_text(list)).to eq(["Before", "A: one", "B: two", "After"])
+    expect(body_text(list))
+      .to eq(["Before", [[["A"], ["one"]], [["B"], ["two"]]], "After"])
+  end
+
+  context "with bookmarks in a paragraph, a list, a definition and a figure" do
+    let(:blocks) do
+      <<~XML
+        <p><bookmark id="a"/>text</p>
+        <ul><li><p><bookmark id="b"/>item</p></li></ul>
+        <dl><dt>A</dt><dd><p><bookmark id="c"/>one</p>
+          <figure><image src="a.png"/>
+            <dl><dt>x</dt><dd><p><bookmark id="d"/>two</p></dd></dl>
+          </figure></dd></dl>
+      XML
+    end
+
+    it "keeps them all with unique ids", :aggregate_failures do
+      starts = rendered_body(blocks).xpath(".//w:bookmarkStart")
+      expect(starts.map { |mark| mark["w:name"] }).to eq(%w[a b c d])
+      expect(starts.map { |mark| mark["w:id"] }.uniq.size).to eq(4)
+    end
   end
 
   it "renders the figure caption and image reference" do
