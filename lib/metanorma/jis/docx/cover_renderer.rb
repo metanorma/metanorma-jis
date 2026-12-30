@@ -22,18 +22,18 @@ module Metanorma
           render_heading(doc, route.cover_title)
           layout = load_layout(route.cover_layout)
           fill_fields(layout, cover_fields(cover), doc.allocator)
-          render_layout(doc, layout.elements, boilerplate, cover.language)
+          render_layout(doc, layout.elements, boilerplate, cover)
         end
 
         private
 
-        def render_layout(doc, blocks, boilerplate, language)
+        def render_layout(doc, blocks, boilerplate, cover)
           return blocks.each { |block| doc << block } unless boilerplate
 
           registry = Renderers::Registry.new(doc: doc, resolver: resolver,
-                                             language: language)
+                                             language: cover.language)
           notices = Renderers::CoverNoticesRenderer.new(
-            doc: doc, resolver: resolver, registry: registry,
+            doc: doc, resolver: resolver, registry: registry, context: cover,
           )
           notices.render(boilerplate, blocks)
         end

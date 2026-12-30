@@ -15,6 +15,12 @@ module Metanorma
           JIS_REVIEW_NOTICE =
             "なお，日本産業規格は，産業標準化法の規定によって，少なくとも5年を経過する日までに" \
             "日本産業標準調査会の審議に付され，速やかに，確認，改正又は廃止されます。"
+          EN_REVIEW_NOTICE =
+            "In accordance with the provisions of the Industrial " \
+            "Standardization Law, Japanese Industrial Standards shall be " \
+            "reviewed by the Japan Industrial Standards Committee by the " \
+            "date when at least five years have passed. It will be put up " \
+            "for discussion and promptly confirmed, amended or repealed."
 
           def render(boilerplate, blocks)
             @style = resolver.paragraph_style_by_name("記事欄＿段落")
@@ -83,8 +89,28 @@ module Metanorma
             )
             para.style = @style
             @inline ||= InlineRenderer.new(resolver)
-            @inline.render(node, para)
+            @inline.render(notice_inlines(node), para)
             para
+          end
+
+          # In boilerplate-en.adoc the review notice shares a paragraph with
+          # the contact address. Keep the address and its inline formatting.
+          def notice_inlines(node)
+            return node unless node.is_a?(Paragraph) && technical_cover?
+
+            parts = node.each_mixed_content.to_a
+            return node unless parts.last.is_a?(String)
+
+            last = parts.last.rstrip
+            return node unless last.end_with?(EN_REVIEW_NOTICE)
+
+            parts[-1] = last.delete_suffix(EN_REVIEW_NOTICE).rstrip
+            parts
+          end
+
+          def technical_cover?
+            %w[technical-report technical-specification]
+              .include?(context.routing_doctype)
           end
         end
       end

@@ -160,6 +160,27 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
       expect(texts.grep(/なお，日本産業規格は/)).to be_empty
       expect(texts.grep(/意見又は質問/).size).to eq(1)
     end
+
+    it "keeps only the applicable notice on English #{doctype} covers",
+       :aggregate_failures do
+      lines = cover_from_asciidoc(":language: en\n:doctype: #{doctype}")
+      texts = lines.map(&:last)
+      expect(texts.grep(/有効期限が/)).to contain_exactly(include(validity))
+      check_english_contact(texts)
+      expect(texts.grep(/shall be reviewed|five years/)).to be_empty
+    end
+  end
+
+  def check_english_contact(texts)
+    expect(texts.grep(/Any comments or questions/)).to contain_exactly(
+      end_with("Please contact 1-3-1 Kasumigaseki, Chiyoda-ku, Tokyo."),
+    )
+  end
+
+  it "retains the English review notice for a Japanese Industrial Standard" do
+    attributes = ":language: en\n:doctype: japanese-industrial-standard"
+    lines = cover_from_asciidoc(attributes)
+    expect(lines.map(&:last).grep(/at least five years/).size).to eq(1)
   end
 
   def mixed_notices
