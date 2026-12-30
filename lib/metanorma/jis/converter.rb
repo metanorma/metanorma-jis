@@ -25,6 +25,25 @@ module Metanorma
         @default_doctype = "japanese-industrial-standard"
       end
 
+      def inline_quoted(node)
+        quoted = super
+        return quoted unless node.role == "deviation"
+
+        noko do |xml|
+          xml.underline(style: "dotted", type: "deviation") do |span|
+            span << quoted
+          end
+        end
+      end
+
+      def para_attrs(node)
+        super.merge(deviation: node.attributes["deviation"]).compact
+      end
+
+      def table_attrs(node)
+        super.merge(deviation: node.attributes["deviation"])
+      end
+
       def ol_attrs(node)
         ret = super
         ret.delete(:type)
@@ -63,7 +82,7 @@ module Metanorma
       end
 
       def docx_converter(_node)
-        ::IsoDoc::Jis::Docx::Adapter.new
+        ::Metanorma::Jis::Docx::Adapter.new
       end
 
       def pdf_converter(node)

@@ -12,11 +12,18 @@ module Metanorma
         attribute :proposer, :string, collection: true
         attribute :tr_ts_type, :string
         attribute :competent_minister, :string, collection: true
-        attribute :drafter, JisDrafter, collection: true
+        # Name, address and phone, or the plain text of the :drafter:
+        # document attribute.
+        attribute :drafter, [JisDrafter, :string], collection: true
         attribute :patent, JisPatent, collection: true
         attribute :parts, JisParts
+        attribute :classification, :string
+        attribute :investigative_organization_chair, :string
+        attribute :investigative_committee_chair, :string
+        attribute :same_year_revision, :boolean
 
         xml do
+          element "ext"
           ordered
           map_element "revision-type", to: :revision_type
           map_element "legal-route", to: :legal_route
@@ -28,6 +35,34 @@ module Metanorma
           map_element "drafter", to: :drafter
           map_element "patent", to: :patent
           map_element "parts", to: :parts
+          map_element "classification", to: :classification
+          map_element "investigative-organization-chair",
+                      to: :investigative_organization_chair
+          map_element "investigative-committee-chair",
+                      to: :investigative_committee_chair
+          map_element "same-year-revision", to: :same_year_revision
+        end
+
+        # These elements can repeat. A single plain-text value reads as a
+        # string, anything else as a list.
+        def proposer
+          text_or_list(@proposer)
+        end
+
+        def competent_minister
+          text_or_list(@competent_minister)
+        end
+
+        def drafter
+          text_or_list(@drafter)
+        end
+
+        private
+
+        def text_or_list(values)
+          return values unless values.is_a?(Array) && values.one?
+
+          values.first.is_a?(String) ? values.first : values
         end
       end
     end
