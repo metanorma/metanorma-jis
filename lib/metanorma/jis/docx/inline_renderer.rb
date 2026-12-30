@@ -2,6 +2,7 @@
 
 require "uniword"
 require "metanorma/document"
+require "moxml"
 
 module Metanorma
   module Jis
@@ -15,6 +16,8 @@ module Metanorma
       # ParagraphBuilder. No state, no side effects beyond mutating the
       # passed paragraph builder.
       class InlineRenderer
+        Inline = Metanorma::Document::Components::Inline
+
         attr_reader :resolver
 
         def initialize(resolver)
@@ -33,7 +36,7 @@ module Metanorma
         private
 
         def render_mixed(node, para)
-          node.each_mixed_content do |value|
+          display_children(node).each do |value|
             case value
             when String then add_text_run(para, value)
             when Metanorma::Document::Components::Inline::EmRawElement
@@ -48,11 +51,46 @@ module Metanorma
               add_link_run(para, value)
             when Metanorma::Document::Components::Inline::TtElement
               add_formatted_run(para, value, :character_style, resolver.lookup(:inline_code))
+            when Inline::SemxElement, Inline::SpanElement,
+                 Inline::FmtXrefElement, Inline::FmtErefElement,
+                 Inline::FmtStemElement
+              render_mixed(value, para)
             when nil then next
             else
               add_text_run(para, extract_text(value))
             end
           end
+        end
+
+        # Presentation XML keeps the source alongside its displayed copy.
+        # Match by id so unrelated links and references keep their labels.
+        def display_children(node)
+          children = node.each_mixed_content.to_a
+          sources = children.grep(Inline::SemxElement)
+          children.grep(Inline::FmtStemElement).each do |stem|
+            sources.concat(Array(stem.semx))
+          end
+          ids = sources.filter_map(&:source)
+          children.reject do |child|
+            mirrored?(child, ids) || alternate_math?(node, child)
+          end
+        end
+
+        def mirrored?(child, ids)
+          !ids.empty? && child.respond_to?(:id) && ids.include?(child.id)
+        end
+
+        # A rendered stem can include the source notation as well as
+        # localized text or MathML. Only the displayed form belongs in Word.
+        def alternate_math?(node, child)
+          child.is_a?(Inline::AsciimathElement) &&
+            node.is_a?(Inline::SemxElement) &&
+            (Array(node.math).any? || !Array(node.text).join.strip.empty?)
+        end
+
+        def math_text(math)
+          Moxml.parse(math.to_xml).xpath("//text()").map(&:text)
+            .reject { |text| text.strip.empty? }.join
         end
 
         def render_plain(node, para)
@@ -95,15 +133,18 @@ module Metanorma
         def extract_text(element)
           return element if element.is_a?(String)
           return "" if element.nil?
-          text = nil
-          if element.class.attributes.key?(:text)
-            text = element.text
-          elsif element.class.attributes.key?(:content)
-            text = element.content
-          end
-          return "" if text.nil?
-          return text if text.is_a?(String)
-          text.is_a?(Array) ? text.join("") : text.to_s
+          return math_text(element) if element.is_a?(Inline::MathElement)
+          return direct_text(element) unless element.mixed_content?
+
+          display_children(element).map { |child| extract_text(child) }.join
+        end
+
+        def direct_text(element)
+          attributes = element.class.attributes
+          return Array(element.text).join if attributes.key?(:text)
+          return Array(element.content).join if attributes.key?(:content)
+
+          ""
         end
       end
     end

@@ -18,7 +18,8 @@ module Metanorma
 
         def initialize(template: :jis, template_path: nil)
           @route_amendments = template_path.nil? && template == :jis
-          @default_template_path = template_path || StyleMapping.template_path(template)
+          @default_template_path = template_path ||
+            StyleMapping.template_path(template)
           @template_path = @default_template_path
           @resolver = StyleResolver.new
         end
@@ -35,9 +36,11 @@ module Metanorma
         private
 
         def template_for(cover)
-          return @default_template_path unless @route_amendments && cover&.amendment?
-
-          TemplateRouter.route(cover).body
+          if @route_amendments && cover&.amendment?
+            TemplateRouter.route(cover).body
+          else
+            @default_template_path
+          end
         end
 
         def parse_xml(source)
@@ -60,6 +63,7 @@ module Metanorma
                   "template not found at #{@template_path.inspect}"
           end
           root = Uniword.load(@template_path)
+          @resolver = resolver.for_template(root)
           if root.body
             root.body.paragraphs.clear
             root.body.tables.clear

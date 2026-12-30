@@ -10,10 +10,12 @@ module Metanorma
         class ParagraphRenderer
           include Base
 
+          # p@type and p@class values with a JDT style of their own.
           ROLE_STYLES = {
             "noindent" => :body_text_noindent,
             "no-indent" => :body_text_noindent,
             "group-heading" => :group_heading,
+            "floating-title" => :group_heading,
           }.freeze
 
           def render(node)
