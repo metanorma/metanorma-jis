@@ -125,6 +125,7 @@ RSpec.describe Metanorma::Jis::Processor do
     expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
     expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
     expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
+    expect(row.at_xpath("following-sibling::*[1]").text).to include("試験片")
   end
 
   it "labels both units in the XML sent to the PDF stylesheet",

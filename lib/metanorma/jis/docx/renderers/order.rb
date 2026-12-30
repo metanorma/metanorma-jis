@@ -10,7 +10,7 @@ module Metanorma
           include Base
 
           def render(node)
-            style = resolver.lookup(:body_text) || "af"
+            style = resolver.paragraph_style(:list_paragraph)
             Array(node.listitem).each_with_index do |item, index|
               text = "#{marker(item, index)} #{item_text(item)}"
               para = build_paragraph(text, style: style)

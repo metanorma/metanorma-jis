@@ -19,10 +19,14 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   end
 
   def render_fixture(name)
+    input = File.expand_path("../../../fixtures/#{name}.xml", __dir__)
+    render_xml(File.read(input))
+  end
+
+  def render_xml(xml)
     Dir.mktmpdir("jis-golden") do |directory|
-      output = File.join(directory, "#{name}.docx")
-      input = File.expand_path("../../../fixtures/#{name}.xml", __dir__)
-      described_class.new.convert(File.read(input), output)
+      output = File.join(directory, "rendered.docx")
+      described_class.new.convert(xml, output)
       DocxStructure.new(output)
     end
   end
@@ -40,6 +44,8 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
       expect(template.style_names).to include(a_kind_of(String))
     end
   end
+
+  let(:golden_styles) { sample.style_names | reference.style_names }
 
   it "matches cover styles" do
     expected = template_structure("JDT_表紙_JIS").style_names
@@ -87,8 +93,64 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expected = reference_styles(sample, /\A１適用範囲\z/, /\Aこの規格は，METANORMAで/)
     rendered = actual.paragraph_styles(/Scope\z/,
                                        /\AThis is a JIS sample document\.\z/)
-    pending "c5: implement body styles"
     expect(rendered.values).to eq(expected.values)
+  end
+
+  def body_blocks
+    <<~XML
+      <p>Body</p><note><p>Note</p></note>
+      <example><p>EXAMPLE</p></example>
+      <table>
+        <thead><tr><th>Head</th></tr></thead>
+        <tbody><tr><td>Cell</td></tr></tbody>
+      </table>
+      <figure><fmt-name>Figure title</fmt-name></figure>
+    XML
+  end
+
+  def nested_body
+    clauses = 5.downto(1).reduce(body_blocks) do |text, level|
+      "<clause><title>Level #{level}</title>#{text}</clause>"
+    end
+    render_xml(<<~XML)
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <sections>#{clauses}</sections>
+        <annex><title>Annex</title><clause><title>A.1</title></clause></annex>
+      </jis-standard>
+    XML
+  end
+
+  def check_headings_and_text(body)
+    headings = (1..5).map { |level| /\ALevel #{level}\z/ }
+    styles = body.paragraph_styles(*headings, /\ABody\z/, /Note\z/)
+    expect(styles.values).to eq(%w[序文 箇条２ 箇条３ 箇条４ 箇条５ 段落 注記１].zip)
+  end
+
+  def check_body_blocks(body)
+    blocks = body.paragraph_styles(/\AHead\z/, /\ACell\z/, /\AFigure title\z/,
+                                   /\AAnnex\z/, /\AA\.1\z/)
+    expect(blocks.values).to eq(%w[表内＿段落（中央） 表内＿段落 図題 附属書見出し 箇条１].zip)
+    example = reference_styles(reference, /\A例[[:space:]]+EXAMPLE\z/)
+    expect(body.paragraph_styles(*example.keys)).to eq(example)
+  end
+
+  # Check the mappings even for roles the adapter does not yet emit, such
+  # as terms and bibliography entries. IDs are local to each Word file.
+  def mapped_body_styles(body)
+    resolver = described_class.new.resolver
+    keys = %i[body_text heading1 heading2 heading3 heading4 heading5
+              note example table_title table_header table_body figure
+              figure_title terms term_num term_definition annex annex_clause1
+              bibliography biblio_entry]
+    keys.map { |key| body.paragraph_style_name(resolver.paragraph_style(key)) }
+  end
+
+  it "body styleIds are a subset of the golden styleIds", :aggregate_failures do
+    body = nested_body
+    check_headings_and_text(body)
+    check_body_blocks(body)
+    expect(golden_styles).to include(*body.style_names)
+    expect(golden_styles).to include(*mapped_body_styles(body))
   end
 
   # Extraction regressions must fail before the renderer comparison is pending.
