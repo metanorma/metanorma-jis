@@ -40,6 +40,9 @@ paragraph_style_names:
   heading7: 箇条６
   heading8: 箇条７
   heading9: 箇条８
+  amendment_preamble: 序文
+  amendment_text: 段落
+  ruled_paragraph: 罫線段落
 
 paragraph_styles:
   # ── Document structure ──
