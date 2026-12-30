@@ -8,6 +8,7 @@ paragraph_style_names:
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
+  layout_spacer: レイアウト調整用
   # jis_sample uses 序文 for the scope and other top-level headings.
   heading1: 序文
   heading2: 箇条２
