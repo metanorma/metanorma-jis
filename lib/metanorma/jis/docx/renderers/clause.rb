@@ -23,7 +23,6 @@ module Metanorma
           end
 
           def render_children(node, level)
-            registry = Registry.new(doc: doc, resolver: resolver)
             clauses = child_clauses(node)
             child_blocks(node).each do |block|
               # Recurse here for nested clauses: the registry has no depth.

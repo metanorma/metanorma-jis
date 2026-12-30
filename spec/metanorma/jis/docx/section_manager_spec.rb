@@ -2,6 +2,7 @@
 
 require "spec_helper"
 require "metanorma/jis/docx/section_manager"
+require "nokogiri"
 require "uniword"
 
 RSpec.describe Metanorma::Jis::Docx::SectionManager do
