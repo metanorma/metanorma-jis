@@ -106,38 +106,11 @@ module Metanorma
         class DefinitionListRenderer
           include Base
 
-          # Keep the plain-text extractor's inline handling, but separate
-          # blocks and their entries at every depth in the description.
-          class DescriptionText < Metanorma::Document::PlainText::Extractor
-            Components = Metanorma::Document::Components
-
-            def call(node)
-              text = extract_plain_text(node, strip: false)
-              Metanorma::Document::PlainText.squash(text)
-            end
-
-            private
-
-            def extract_plain_text(node, strip: true)
-              text = super
-              case node
-              when Components::Blocks::BasicBlock,
-                   Components::Blocks::BasicBlockNoNotes,
-                   Components::Lists::DtElement, Components::Lists::DdElement,
-                   Components::Lists::ListItem, Components::Tables::TableCell
-                " #{text} "
-              else
-                text
-              end
-            end
-          end
-
           def render(node)
             style = resolver.paragraph_style(:definition)
-            description_text = DescriptionText.new
             Array(node.dt).zip(Array(node.dd)) do |term, description|
               dt = Metanorma::Document::PlainText.call(term)
-              dd = description_text.call(description)
+              dd = Metanorma::Document::PlainText.call(description&.p)
               doc << build_paragraph("#{dt}: #{dd}", style: style)
             end
           end
