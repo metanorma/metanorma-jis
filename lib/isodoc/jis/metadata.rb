@@ -41,7 +41,8 @@ module IsoDoc
 
       def set_encoded(name, field)
         field or return
-        field = field.text if field.is_a?(Nokogiri::XML::Node)
+        # XML nodes need not be Nokogiri ones; anything but a String is a node
+        field = field.text unless field.is_a?(String)
         set(name, @c.encode(field, :hexadecimal))
       end
 

@@ -1,5 +1,6 @@
 require "isodoc"
 require "metanorma-iso"
+require "moxml"
 
 module IsoDoc
   module Jis
@@ -49,7 +50,7 @@ module IsoDoc
          ["./fmt-footnote-container/fmt-fn-body"]].each do |e|
           e.any? { |x| node.at(ns(x)) } or next
           ins = new_fullcolspan_row(out.parent, tfoot)
-          b = Nokogiri::XML::Builder.with(ins)
+          b = Moxml::Builder.with(ins)
           e.each do |k|
             node.xpath(ns(k)).each { |n| parse(n, b) }
           end
