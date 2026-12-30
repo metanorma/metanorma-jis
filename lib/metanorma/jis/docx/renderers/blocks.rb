@@ -53,18 +53,31 @@ module Metanorma
 
         class FigureRenderer
           include Base
-          def render(node)
-            name = node.fmt_name
-            if name
-              title = build_paragraph(Array(name.text).join,
-                                      style: figure_title_style_id)
-              doc << title
-            end
-            return unless node.image
 
-            doc << build_paragraph("[image]", style: body_style_id)
+          def render(node)
+            render_title(node.fmt_name) if node.fmt_name
+            render_image(node.image) if node.image
+            Array(node.figure).each { |subfigure| render(subfigure) }
           end
-          def figure_title_style_id = resolver.lookup(:figure_title) || "af"
+
+          private
+
+          def render_title(name)
+            style = resolver.lookup(:figure_title) || body_style_id
+            doc << build_paragraph(Array(name.text).join, style: style)
+          end
+
+          def render_image(image)
+            label = image_label(image)
+            text = label ? "[image: #{label}]" : "[image]"
+            doc << build_paragraph(text, style: body_style_id)
+          end
+
+          def image_label(image)
+            # Inline data URIs contain the image bytes, not a readable path.
+            source = image.source unless image.source.to_s.match?(/\Adata:/i)
+            [source, image.filename, image.alt].find { |s| !s.to_s.empty? }
+          end
         end
 
         class FormulaRenderer

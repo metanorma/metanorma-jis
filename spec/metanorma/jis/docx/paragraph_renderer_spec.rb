@@ -39,7 +39,25 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do # rubocop:d
   it "writes the other blocks of a clause instead of raising" do
     expect(paragraph_styles(other_blocks).map(&:first).drop(1)).to eq(
       ["1. one", "・ two", "注記　n", "code", "x", "y+1", "a, b: meaning",
-       "・ more", "[image]"],
+       "・ more", "[image: a.png]"],
+    )
+  end
+
+  def figures
+    <<~XML
+      <figure><fmt-name>Plan</fmt-name><image src="drawings/plan.png"/></figure>
+      <figure><fmt-name>Views</fmt-name>
+        <figure><image src="front.svg"/></figure>
+        <figure><image src="data:image/png;base64,AAAA" filename="side.png"/></figure>
+      </figure>
+    XML
+  end
+
+  it "identifies each figure and subfigure image under its caption" do
+    expect(paragraph_styles(figures).drop(1)).to eq(
+      [["Plan", "図題"], ["[image: drawings/plan.png]", "段落"],
+       ["Views", "図題"], ["[image: front.svg]", "段落"],
+       ["[image: side.png]", "段落"]],
     )
   end
 
