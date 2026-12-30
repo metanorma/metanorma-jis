@@ -44,13 +44,13 @@ module Metanorma
           attrs = element_attrs(id: note.id, class: "UnitStatement",
                                 style: "text-align: right")
           value = note.content.map { |p| render_mixed_inline(p) }.join
-          "<p#{attrs}>単位　#{value}</p>"
+          "<p#{attrs}>#{Metanorma::Jis.units_prefix(language)}#{value}</p>"
         end
 
         # The standard figure drop puts notes after the caption. Give it
         # the ordinary notes and put units before the image instead.
         def render_figure(figure, **)
-          units, notes = Array(figure.note).partition do |note|
+          units, notes = Array(safe_attr(figure, :note)).partition do |note|
             note.type_attr == "units"
           end
           return super if units.empty?

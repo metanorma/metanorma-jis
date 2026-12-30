@@ -133,6 +133,7 @@ module Metanorma
           attribute :docidentifier, :string
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
+          attribute :language, :string
           attribute :year, :string
           attribute :committee, :string
           attribute :title_ja, :string
@@ -197,6 +198,7 @@ module Metanorma
             map_element "relation", to: :relations
             map_element "docidentifier", to: :docidentifier
             map_element "docnumber", to: :docnumber
+            map_element "language", to: :language
           end
 
           private

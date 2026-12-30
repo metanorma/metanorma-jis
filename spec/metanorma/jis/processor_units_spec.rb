@@ -3,12 +3,30 @@ require "tmpdir"
 require "zip"
 
 RSpec.describe Metanorma::Jis::Processor do
-  let(:source) do
+  let(:language) { "ja" }
+  let(:xml) { Asciidoctor.convert(source, *OPTIONS) }
+  let(:presentation) do
+    IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+      .convert("test", xml, true)
+  end
+  let(:html) do
+    described_class.new.output(presentation, "test.presentation.xml",
+                               "test.html", :html, language: language)
+    Moxml.new.parse_html(File.read("test.html"))
+  end
+  let(:body) do
+    described_class.new.output(presentation, "test.presentation.xml",
+                               "test.docx", :docx, language: language)
+    xml = Zip::File.open("test.docx") { |zip| zip.read("word/document.xml") }
+    Moxml.new.parse(xml).remove_namespaces!.at_xpath("//body")
+  end
+
+  def source
     <<~ADOC
       = 寸法試験
       :title-main-ja: 寸法試験
       :title-main-en: Dimension test
-      :language: ja
+      :language: #{language}
       :docnumber: 1000
       :nodoc:
       :novalid:
@@ -30,27 +48,16 @@ RSpec.describe Metanorma::Jis::Processor do
       |25 |10
       |===
 
+      #{figure_source}
+    ADOC
+  end
+
+  def figure_source
+    <<~ADOC
       .試験片
       [units=mm]
       image::sample.svg[]
     ADOC
-  end
-
-  let(:xml) { Asciidoctor.convert(source, *OPTIONS) }
-  let(:presentation) do
-    IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
-      .convert("test", xml, true)
-  end
-  let(:html) do
-    described_class.new.output(presentation, "test.presentation.xml",
-                               "test.html", :html, language: "ja")
-    Moxml.new.parse_html(File.read("test.html"))
-  end
-  let(:body) do
-    described_class.new.output(presentation, "test.presentation.xml",
-                               "test.docx", :docx, language: "ja")
-    xml = Zip::File.open("test.docx") { |zip| zip.read("word/document.xml") }
-    Moxml.new.parse(xml).remove_namespaces!.at_xpath("//body")
   end
 
   around do |example|
@@ -66,6 +73,13 @@ RSpec.describe Metanorma::Jis::Processor do
 
   def units(document, path)
     document.xpath("#{path}/note[@type='units']/p").map(&:text)
+  end
+
+  def pdf_input
+    mock_pdf
+    described_class.new.output(presentation, "test.presentation.xml",
+                               "test.pdf", :pdf, language: language)
+    Moxml.new.parse(File.read("test.pdf")).remove_namespaces!
   end
 
   it "attaches units to both semantic blocks", :aggregate_failures do
@@ -111,5 +125,52 @@ RSpec.describe Metanorma::Jis::Processor do
     expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
     expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
     expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
+  end
+
+  it "labels both units in the XML sent to the PDF stylesheet",
+     :aggregate_failures do
+    document = pdf_input
+    row = "//table/thead/tr[1]/td[@colspan='2']"
+    expect(units(document, row)).to eq(["単位　mm"])
+    expect(units(document, "//figure")).to eq(["単位　mm"])
+  end
+
+  context "with English document metadata" do
+    let(:language) { "en" }
+
+    it "labels the HTML table and figure in English" do
+      units = html.xpath("//*[@class='UnitStatement']").map(&:text)
+      expect(units).to eq(["Units mm", "Units mm"])
+    end
+
+    it "labels the DOCX table and figure in English" do
+      rows = body.xpath("./p[pPr/pStyle[@val='afe']]")
+      expect(rows.map(&:text)).to eq(["Units mm", "Units mm"])
+    end
+
+    it "labels the PDF table and figure in English" do
+      rows = pdf_input.xpath("//note[@type='units']/p")
+      expect(rows.map(&:text)).to eq(["Units mm", "Units mm"])
+    end
+  end
+
+  context "with subfigures" do
+    def figure_source
+      <<~ADOC
+        .分図
+        ====
+        .分図a
+        image::sample.svg[]
+
+        .分図b
+        image::sample.svg[]
+        ====
+      ADOC
+    end
+
+    it "renders both HTML subfigures" do
+      captions = html.xpath("//figure/figure/figcaption").map(&:text)
+      expect(captions).to match([/分図a/, /分図b/])
+    end
   end
 end

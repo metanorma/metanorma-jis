@@ -34,7 +34,8 @@ module Metanorma
 
           def render_unit(note)
             value = Metanorma::Document::PlainText.call(note.content)
-            para = build_paragraph("単位　#{value}",
+            prefix = Metanorma::Jis.units_prefix(registry.language)
+            para = build_paragraph("#{prefix}#{value}",
                                    style: resolver.paragraph_style(:units))
             para.align = :right
             doc << para
