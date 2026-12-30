@@ -2,6 +2,7 @@
 
 require "uniword"
 require "metanorma/document"
+require "moxml"
 
 module Metanorma
   module Jis
@@ -21,93 +22,111 @@ module Metanorma
           @resolver = resolver
         end
 
-        def render(paragraph_block, para)
-          return unless paragraph_block
-          if paragraph_block.mixed_content?
-            render_mixed(paragraph_block, para)
+        Inline = Metanorma::Document::Components::Inline
+        TextElements = Metanorma::Document::Components::TextElements
+        FORMATS = {
+          Inline::EmRawElement => :italic,
+          Inline::StrongRawElement => :bold,
+          Inline::SubElement => :subscript,
+          Inline::SupElement => :superscript,
+          Inline::LinkElement => :hyperlink,
+          Inline::TtElement => :inline_code,
+        }.freeze
+
+        def render(node, para, formats = [])
+          return unless node
+
+          if node.is_a?(String)
+            add_text_run(para, node, formats)
+          elsif node.mixed_content?
+            format = FORMATS[node.class]
+            formats += [format] if format
+            display_children(node).each { |child| render(child, para, formats) }
           else
-            render_plain(paragraph_block, para)
+            add_text_run(para, plain_text(node), formats)
           end
         end
 
         private
 
-        def render_mixed(node, para)
-          node.each_mixed_content do |value|
-            case value
-            when String then add_text_run(para, value)
-            when Metanorma::Document::Components::Inline::EmRawElement
-              add_formatted_run(para, value, :italic)
-            when Metanorma::Document::Components::Inline::StrongRawElement
-              add_formatted_run(para, value, :bold)
-            when Metanorma::Document::Components::Inline::SubElement
-              add_formatted_run(para, value, :subscript)
-            when Metanorma::Document::Components::Inline::SupElement
-              add_formatted_run(para, value, :superscript)
-            when Metanorma::Document::Components::Inline::LinkElement
-              add_link_run(para, value)
-            when Metanorma::Document::Components::Inline::TtElement
-              add_formatted_run(para, value, :character_style, resolver.lookup(:inline_code))
-            when Metanorma::Document::Components::Inline::SemxElement,
-                 Metanorma::Document::Components::Inline::SpanElement
-              # presentation XML wrappers: the text is in their children
-              render_mixed(value, para)
-            when nil then next
-            else
-              add_text_run(para, extract_text(value))
-            end
+        # Presentation XML keeps the source alongside its displayed copy.
+        # Match by id so unrelated links and references keep their labels.
+        def display_children(node)
+          children = node.each_mixed_content.to_a
+          sources = children.grep(Inline::SemxElement)
+          children.grep(Inline::FmtStemElement).each do |stem|
+            sources.concat(Array(stem.semx))
+          end
+          ids = sources.filter_map(&:source)
+          children.reject do |child|
+            mirrored?(child, ids) || alternate_math?(node, child)
           end
         end
 
-        def render_plain(node, para)
-          text = node.text
-          add_text_run(para, text) if text && !text.empty?
+        def mirrored?(child, ids)
+          !ids.empty? && child.respond_to?(:id) && ids.include?(child.id)
         end
 
-        def add_text_run(para, text)
-          return if text.nil? || text.to_s.empty?
+        # A rendered stem can include the source notation as well as
+        # localized text or MathML. Only the displayed form belongs in Word.
+        def alternate_math?(node, child)
+          child.is_a?(Inline::AsciimathElement) &&
+            node.is_a?(Inline::SemxElement) &&
+            (Array(node.math).any? || !Array(node.text).join.strip.empty?)
+        end
+
+        def plain_text(node)
+          case node
+          when Inline::StemInlineElement
+            inline_stem(node) || Array(node.text).join
+          when TextElements::StemElement then block_stem(node)
+          when Inline::MathElement then math_text(node)
+          else direct_text(node)
+          end
+        end
+
+        def direct_text(node)
+          attributes = node.class.attributes
+          return Array(node.text).join if attributes.key?(:text)
+
+          Array(node.content).grep(String).join if attributes.key?(:content)
+        end
+
+        def inline_stem(node)
+          Array(node.asciimath).first&.text ||
+            Array(node.latexmath).first&.value ||
+            math_text(Array(node.math).first)
+        end
+
+        def block_stem(node)
+          node.asciimath&.value || node.latexmath&.value ||
+            math_text(node.math)
+        end
+
+        def math_text(math)
+          return unless math
+
+          Moxml.parse(math.to_xml).xpath("//text()").map(&:text)
+            .reject { |text| text.strip.empty? }.join
+        end
+
+        def add_text_run(para, text, formats)
+          return if text.nil? || text.empty?
+
           run = Uniword::Builder::RunBuilder.new
           run.text(text)
+          formats.each { |format| apply_format(run, format) }
           para << run
         end
 
-        def add_formatted_run(para, element, format, style_id = nil)
-          run = Uniword::Builder::RunBuilder.new
-          text = extract_text(element)
-          run.text(text)
+        def apply_format(run, format)
           case format
-          when :bold then run.bold
-          when :italic then run.italic
-          when :subscript then run.subscript
-          when :superscript then run.superscript
-          when :underline then run.underline
-          when :strike then run.strike
-          when :character_style then run.character_style(style_id) if style_id
+          when :hyperlink, :inline_code
+            style = resolver.lookup(format)
+            run.character_style(style) if style
+          else
+            run.public_send(format)
           end
-          para << run
-        end
-
-        def add_link_run(para, element)
-          run = Uniword::Builder::RunBuilder.new
-          text = extract_text(element)
-          run.text(text)
-          link_style = resolver.lookup(:hyperlink)
-          run.character_style(link_style) if link_style
-          para << run
-        end
-
-        def extract_text(element)
-          return element if element.is_a?(String)
-          return "" if element.nil?
-          text = nil
-          if element.class.attributes.key?(:text)
-            text = element.text
-          elsif element.class.attributes.key?(:content)
-            text = element.content
-          end
-          return "" if text.nil?
-          return text if text.is_a?(String)
-          text.is_a?(Array) ? text.join("") : text.to_s
         end
       end
     end

@@ -42,8 +42,8 @@ module Metanorma
           include Base
           def render(node)
             label = node.type ? "#{node.type.upcase}　" : ""
-            para = build_paragraph("#{label}#{text_of(node)}",
-                                   style: body_style_id)
+            style = resolver.lookup(:admonition) || body_style_id
+            para = build_paragraph("#{label}#{text_of(node)}", style: style)
             doc << para
           end
           def text_of(node)
@@ -70,31 +70,20 @@ module Metanorma
         class FormulaRenderer
           include Base
           def render(node)
-            doc << build_paragraph(formula_text(node.stem),
-                                   style: body_style_id)
-          end
-
-          private
-
-          # The source notation if there is one, else the MathML characters.
-          def formula_text(stem)
-            return "" unless stem
-
-            source = [stem.asciimath, stem.latexmath]
-              .filter_map { |notation| notation&.value }.first
-            source || mathml_text(stem.math)
-          end
-
-          def mathml_text(math)
-            math&.to_xml.to_s.gsub(/<[^>]+>/, "").split.join
+            para = Uniword::Builder::ParagraphBuilder.new
+            para.style = body_style_id
+            stem = node.fmt_stem || node.stem
+            InlineRenderer.new(resolver).render(stem, para)
+            doc << para
           end
         end
 
         class SourcecodeRenderer
           include Base
           def render(node)
+            style = resolver.lookup(:sourcecode) || body_style_id
             node.body&.decoded_content.to_s.each_line(chomp: true) do |line|
-              doc << build_paragraph(line, style: body_style_id)
+              doc << build_paragraph(line, style: style)
             end
           end
         end
@@ -102,9 +91,10 @@ module Metanorma
         class QuoteRenderer
           include Base
           def render(node)
+            style = resolver.lookup(:quote) || body_style_id
             Array(node.paragraphs).each do |p|
               text = Array(p.text).join
-              para = build_paragraph(text, style: body_style_id)
+              para = build_paragraph(text, style: style)
               doc << para
             end
           end
@@ -131,27 +121,19 @@ module Metanorma
           private
 
           def render_entry(terms, definition)
-            first = Array(definition&.p).first
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = body_style_id
-            render_terms(terms, para)
-            para << build_run(": ")
-            inline_renderer.render(first, para)
-            doc << para
-            render_rest(definition, first) if definition
+            children = definition&.each_mixed_content.to_a
+            first = children.shift if paragraph?(children.first)
+            paragraph_renderer.render(first) do |para|
+              render_terms(terms, para)
+              para << build_run(": ") if first
+            end
+            children.each { |child| child_registry.render(child) }
           end
 
           def render_terms(terms, para)
             terms.each_with_index do |term, idx|
               para << build_run(", ") unless idx.zero?
               inline_renderer.render(term, para)
-            end
-          end
-
-          def render_rest(definition, first)
-            registry = Registry.new(doc: doc, resolver: resolver)
-            definition.each_mixed_content do |child|
-              registry.render(child) unless child.equal?(first)
             end
           end
 

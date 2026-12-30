@@ -25,20 +25,23 @@ module Metanorma
           # paragraph, or on the item's own text when it has none.
           def render_item(item, marker, depth)
             prefix = "#{marker} "
-            if Array(item.paragraphs).empty?
-              doc << build_list_item(item, prefix, depth)
-              prefix = nil
-            end
+            render_label(item, prefix, depth) if Array(item.paragraphs).empty?
             item.each_mixed_content do |child|
               next render_block(child, depth) unless paragraph?(child)
 
-              doc << build_list_item(child, prefix, depth)
+              paragraph_renderer.render(child) do |para|
+                apply_indent(para, depth)
+                para << build_run(prefix) if prefix
+              end
               prefix = nil
             end
           end
 
-          def paragraph?(node)
-            node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
+          def render_label(item, prefix, depth)
+            para = build_paragraph(prefix, style: body_style_id)
+            apply_indent(para, depth)
+            InlineRenderer.new(resolver).render(item, para)
+            doc << para
           end
 
           def render_block(block, depth)
@@ -49,22 +52,13 @@ module Metanorma
             when Metanorma::Document::Components::Lists::UnorderedList
               render_nested(block, depth + 1)
             else
-              Registry.new(doc: doc, resolver: resolver).render(block)
+              child_registry.render(block)
             end
           end
 
           def render_nested(list, depth)
             UnorderedListRenderer.new(doc: doc, resolver: resolver)
               .render(list, depth)
-          end
-
-          def build_list_item(content, marker, depth)
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = body_style_id
-            apply_indent(para, depth)
-            para << build_run(marker) if marker
-            InlineRenderer.new(resolver).render(content, para)
-            para
           end
 
           def apply_indent(para, depth)

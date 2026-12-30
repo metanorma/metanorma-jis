@@ -25,6 +25,19 @@ module Metanorma
 
           def body_style_id = resolver.lookup(:body_text)
 
+          def paragraph?(node)
+            node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
+          end
+
+          def paragraph_renderer
+            @paragraph_renderer ||=
+              ParagraphRenderer.new(doc: doc, resolver: resolver)
+          end
+
+          def child_registry
+            @child_registry ||= Registry.new(doc: doc, resolver: resolver)
+          end
+
           def build_paragraph(text, style:)
             para = Uniword::Builder::ParagraphBuilder.new
             para.style = style

@@ -22,6 +22,7 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do # rubocop:d
       <ol><li><p>one</p><ul><li><p>two</p></li></ul><note><p>n</p></note></li></ol>
       <sourcecode><body>code</body></sourcecode>
       <formula><stem type="MathML"><math xmlns="http://www.w3.org/1998/Math/MathML"><mi>x</mi></math></stem></formula>
+      <formula><stem type="LaTeX"><latexmath>y+1</latexmath></stem></formula>
       <dl><dt>a</dt><dt><em>b</em></dt><dd><p>meaning</p><ul><li><p>more</p></li></ul></dd></dl>
       <figure><image src="a.png"/></figure>
     XML
@@ -37,15 +38,52 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do # rubocop:d
 
   it "writes the other blocks of a clause instead of raising" do
     expect(paragraph_styles(other_blocks).map(&:first).drop(1)).to eq(
-      ["1. one", "・ two", "注記　n", "code", "x", "a, b: meaning",
+      ["1. one", "・ two", "注記　n", "code", "x", "y+1", "a, b: meaning",
        "・ more", "[image]"],
     )
   end
 
-  def paragraph_styles(content)
+  def definitions
+    <<~XML
+      <dl><dt><stem><asciimath>x</asciimath></stem></dt>
+        <dd><p type="noindent">variable</p></dd>
+        <dt>terms</dt>
+        <dd><ul><li><p>first</p></li></ul><p>last</p></dd>
+      </dl>
+    XML
+  end
+
+  it "preserves styles and block order in consecutive definitions" do
+    expect(paragraph_styles(definitions).drop(1)).to eq(
+      [["x: variable", "字下げなし段落"], ["terms", "段落"],
+       ["・ first", "段落"], ["last", "段落"]],
+    )
+  end
+
+  def nested_annex
+    <<~XML
+      <annex id="a"><fmt-title>Annex A</fmt-title>
+        <clause id="a1"><fmt-title>A.1 Sub</fmt-title>
+          <clause id="a11"><fmt-title>A.1.1 Details</fmt-title>
+            <p type="noindent">Flush</p>
+          </clause>
+        </clause>
+      </annex>
+    XML
+  end
+
+  it "increments heading levels for subclauses in annexes" do
+    expect(paragraph_styles("", annex: nested_annex).drop(1)).to eq(
+      [["Annex A", "くくり見出し"], ["A.1 Sub", "箇条２"],
+       ["A.1.1 Details", "箇条３"], ["Flush", "字下げなし段落"]],
+    )
+  end
+
+  def paragraph_styles(content, annex: "")
     xml = <<~XML
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
         <sections><clause id="s"><fmt-title>1 Scope</fmt-title>#{content}</clause></sections>
+        #{annex}
       </jis-standard>
     XML
     Dir.mktmpdir do |dir|

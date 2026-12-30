@@ -22,18 +22,39 @@
 
 excluded_styles_ref: TODO.roadmap/01-template-extraction.md
 
+# These paragraph IDs vary between JDT templates. The adapter resolves
+# the names in the selected document's paragraph styles. The IDs below
+# in paragraph_styles use JDT2026 commentary as the reference for these keys.
+paragraph_style_names:
+  body_text: 段落
+  body_text_noindent: 字下げなし段落
+  group_heading: くくり見出し
+  annex: くくり見出し
+  heading1: 章
+  heading2: 箇条１
+  heading3: 箇条２
+  heading4: 箇条３
+  heading5: 箇条４
+  heading6: 箇条５
+  heading7: 箇条６
+  heading8: 箇条７
+  heading9: 箇条８
+  note: 注記１＿段落
+  example: 例１＿段落
+  figure_title: 図題
+
 paragraph_styles:
   # ── Document structure ──
   title: afffff4            # 章 — used for the main document title block
-  heading1: affffffffb      # 章 (Chapter)
-  heading2: affff3          # 箇条１ (Clause level 1)
-  heading3: affff4          # 箇条２
-  heading4: affff5          # 箇条３
-  heading5: affff6          # 箇条４
-  heading6: affff7          # 箇条５
-  heading7: affff8          # 箇条６
-  heading8: af2             # 箇条７
-  heading9: affff9          # 箇条８
+  heading1: affff4          # 章 (Chapter)
+  heading2: aff4            # 箇条１ (Clause level 1)
+  heading3: aff5            # 箇条２
+  heading4: aff6            # 箇条３
+  heading5: aff7            # 箇条４
+  heading6: aff8            # 箇条５
+  heading7: aff9            # 箇条６
+  heading8: affa            # 箇条７
+  heading9: affb            # 箇条８
 
   # ── Annex ──
   annex: ae                 # くくり見出し (Annex heading)
@@ -51,23 +72,22 @@ paragraph_styles:
   ruled_paragraph: af6      # 罫線段落
 
   # ── Box wrapping (notes / examples / admonitions) ──
-  note: afffffffffffffffffffffffffffffff8  # 注記１＿段落
-  example: afffffffffffffffffffffff4  # 例１＿段落
+  note: affffffffffffffffffffffff8 # 注記１＿段落
+  example: affffffffffc     # 例１＿段落
 
   # ── Body text ──
-  body_text: af5            # 段落
-  # Body, heading, note and figure IDs are those of template.docx, which the
-  # Adapter loads; the rest below are from JDT2026 commentary (JDT_解説.dotx).
+  body_text: af             # 段落
+  # JDT2026 commentary (JDT_解説.dotx) IDs align with the annex and clause keys above.
   # JSA marks 定義リスト unusable; these keys identify the named style.
   definition: affffffff     # 定義リスト
   definition_term: affffffff  # 定義リスト (same style for term and body)
   definition_body: affffffff  # 定義リスト
-  group_heading: aff5       # くくり見出し
-  body_text_noindent: affffffff8 # 字下げなし段落
+  group_heading: ae         # くくり見出し (shared with annex headings)
+  body_text_noindent: affffffffffffffffe  # 字下げなし段落
   layout_spacer: afffffffffffffffffffff7  # レイアウト調整用
 
   # ── Figures ──
-  figure_title: afffffffff0 # 図題
+  figure_title: affff5      # 図題
   figure_title_commentary: afffff6  # 図題（解説図）
   figure_title_annex: afffffb      # 図題（附属書ｎ図ｎ）
 
