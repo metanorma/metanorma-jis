@@ -18,15 +18,13 @@ module Metanorma
 
         def initialize(template: :jis, template_path: nil)
           @route_amendments = template_path.nil? && template == :jis
-          @default_template_path = template_path ||
-            StyleMapping.template_path(template)
-          @template_path = @default_template_path
+          @template_path = template_path || StyleMapping.template_path(template)
           @resolver = StyleResolver.new
         end
 
         def convert(xml_input, output_path)
           model = parse_xml(xml_input)
-          @template_path = template_for(model.cover)
+          select_template(model.cover) if @route_amendments
           doc = create_document
           reset_state
           visit_root(model, doc)
@@ -35,12 +33,14 @@ module Metanorma
 
         private
 
-        def template_for(cover)
-          if @route_amendments && cover&.amendment?
-            TemplateRouter.route(cover).body
-          else
-            @default_template_path
-          end
+        def select_template(cover)
+          path = if cover&.amendment?
+                   TemplateRouter.route(cover).body
+                 else
+                   StyleMapping.template_path(:jis)
+                 end
+          @template_root = nil if @template_path != path
+          @template_path = path
         end
 
         def parse_xml(source)
@@ -62,8 +62,10 @@ module Metanorma
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          root = Uniword.load(@template_path)
-          @resolver = resolver.for_template(root)
+          @template_root ||= Uniword.load(@template_path).tap do |template|
+            @resolver = resolver.for_template(template)
+          end
+          root = @template_root
           if root.body
             root.body.paragraphs.clear
             root.body.tables.clear
