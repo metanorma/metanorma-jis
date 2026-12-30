@@ -31,6 +31,7 @@ module Metanorma
             title = node.title
             title ? Array(title.text).join : nil
           end
+
           def clause_level = context || 1
 
           # heading1 is 章; a clause at level n takes 箇条n, which is heading n+1.

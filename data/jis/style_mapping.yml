@@ -47,6 +47,7 @@ paragraph_styles:
 
   # ── Amendment opening (amendment body template) ──
   amendment_preamble: affffffffa # 序文
+  amendment_text: af5       # 段落
   ruled_paragraph: af6      # 罫線段落
 
   # ── Box wrapping (notes / examples / admonitions) ──

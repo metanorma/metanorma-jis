@@ -165,6 +165,29 @@ RSpec.describe Metanorma::Jis::Docx::Model do
     end
   end
 
+  describe "modified adoption golden fixture" do
+    let(:root) do
+      path = File.expand_path("../../../fixtures/jis_modified.xml", __dir__)
+      described_class::Root.from_xml(File.read(path))
+    end
+
+    it "places the purpose clause inside the commentary" do
+      clause = root.commentary.first.clause.first
+      expect(clause.title.text).to eq(["制定の趣旨"])
+    end
+
+    it "supplies both kana and Latin index entries" do
+      expect(root.index).to have_attributes(kana_index: ["あつりょく"],
+                                            latin_index: ["Atmosphere"])
+    end
+
+    it "selects MOD adoption with a comparison annex", :aggregate_failures do
+      expect(root.cover).to be_modified_adoption
+      expect(root.annex.first.title.text).to eq(["JISと対応国際規格との対比表"])
+      expect(root.annex.first.tables).not_to be_empty
+    end
+  end
+
   describe "sample fixture" do
     let(:cover) do
       xml = File.read(File.expand_path("../../../fixtures/jis_sample.xml",

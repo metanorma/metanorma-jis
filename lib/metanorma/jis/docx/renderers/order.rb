@@ -30,13 +30,15 @@ module Metanorma
               prefix = nil
             end
             item.each_mixed_content do |child|
-              case child
-              when Metanorma::Document::Components::Paragraphs::ParagraphBlock
-                doc << build_list_item(child, prefix, depth)
-                prefix = nil
-              else render_block(child, depth)
-              end
+              next render_block(child, depth) unless paragraph?(child)
+
+              doc << build_list_item(child, prefix, depth)
+              prefix = nil
             end
+          end
+
+          def paragraph?(node)
+            node.is_a?(Metanorma::Document::Components::Paragraphs::ParagraphBlock)
           end
 
           def render_block(block, depth)

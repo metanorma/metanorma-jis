@@ -14,6 +14,7 @@ module Metanorma
             para = build_paragraph("注記　#{text_of(node)}", style: note_style_id)
             doc << para
           end
+
           def note_style_id = resolver.lookup(:note) || body_style_id
 
           # NoteBlock carries its paragraphs under +content+, unlike
@@ -29,7 +30,9 @@ module Metanorma
             para = build_paragraph("例　#{text_of(node)}", style: example_style_id)
             doc << para
           end
+
           def example_style_id = resolver.lookup(:example) || body_style_id
+
           def text_of(node)
             Array(node.paragraphs).map { |p| Array(p.text).join }.join
           end
@@ -39,7 +42,8 @@ module Metanorma
           include Base
           def render(node)
             label = node.type ? "#{node.type.upcase}　" : ""
-            para = build_paragraph("#{label}#{text_of(node)}", style: body_style_id)
+            para = build_paragraph("#{label}#{text_of(node)}",
+                                   style: body_style_id)
             doc << para
           end
           def text_of(node)
@@ -66,7 +70,8 @@ module Metanorma
         class FormulaRenderer
           include Base
           def render(node)
-            doc << build_paragraph(formula_text(node.stem), style: body_style_id)
+            doc << build_paragraph(formula_text(node.stem),
+                                   style: body_style_id)
           end
 
           private
@@ -75,15 +80,20 @@ module Metanorma
           def formula_text(stem)
             return "" unless stem
 
-            stem.asciimath&.value || stem.latexmath&.value ||
-              stem.math&.to_xml.to_s.gsub(/<[^>]+>/, "").split.join
+            source = [stem.asciimath, stem.latexmath]
+              .filter_map { |notation| notation&.value }.first
+            source || mathml_text(stem.math)
+          end
+
+          def mathml_text(math)
+            math&.to_xml.to_s.gsub(/<[^>]+>/, "").split.join
           end
         end
 
         class SourcecodeRenderer
           include Base
           def render(node)
-            Array(node.body&.text).join.each_line(chomp: true) do |line|
+            node.body&.decoded_content.to_s.each_line(chomp: true) do |line|
               doc << build_paragraph(line, style: body_style_id)
             end
           end
@@ -121,17 +131,21 @@ module Metanorma
           private
 
           def render_entry(terms, definition)
+            first = Array(definition&.p).first
             para = Uniword::Builder::ParagraphBuilder.new
             para.style = body_style_id
+            render_terms(terms, para)
+            para << build_run(": ")
+            inline_renderer.render(first, para)
+            doc << para
+            render_rest(definition, first) if definition
+          end
+
+          def render_terms(terms, para)
             terms.each_with_index do |term, idx|
               para << build_run(", ") unless idx.zero?
               inline_renderer.render(term, para)
             end
-            para << build_run(": ")
-            first = Array(definition&.p).first
-            inline_renderer.render(first, para) if first
-            doc << para
-            render_rest(definition, first) if definition
           end
 
           def render_rest(definition, first)
