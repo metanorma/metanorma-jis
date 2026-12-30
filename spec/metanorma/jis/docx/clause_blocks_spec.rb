@@ -78,6 +78,34 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
       .to eq([["key: H2O water ice", resolver.paragraph_style(:definition)]])
   end
 
+  it "separates terms and descriptions in a nested definition list" do
+    dd = "<p>one</p><dl><dt>alpha</dt><dd><p>first</p></dd>" \
+         "<dt>beta</dt><dd><p>second</p></dd></dl>"
+    expect(render("<dl><dt>key</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key: one alpha first beta second",
+               resolver.paragraph_style(:definition)]])
+  end
+
+  it "separates table cells across rows in a definition" do
+    dd = "<p>two</p><table><tbody><tr><td>c1</td><td>c2</td></tr>" \
+         "<tr><td>c3</td></tr></tbody></table>"
+    expect(render("<dl><dt>key2</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key2: two c1 c2 c3", resolver.paragraph_style(:definition)]])
+  end
+
+  it "separates paragraphs and nested lists within a definition list item" do
+    dd = "<ul><li><p>p1</p><p>p2</p><ul><li><p>q1</p></li></ul></li></ul>"
+    expect(render("<dl><dt>key3</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key3: p1 p2 q1", resolver.paragraph_style(:definition)]])
+  end
+
+  it "separates paragraphs inside notes and examples in a definition" do
+    dd = "<note><p>n1</p><p>n2</p></note>" \
+         "<example><p>e1</p><p>e2</p></example>"
+    expect(render("<dl><dt>key4</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key4: n1 n2 e1 e2", resolver.paragraph_style(:definition)]])
+  end
+
   {
     "name" => "<name>Listing</name>a\nb",
     "fmt-name" => "<fmt-name>T</fmt-name>a\nb",

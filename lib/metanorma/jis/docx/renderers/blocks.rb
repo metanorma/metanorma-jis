@@ -106,33 +106,40 @@ module Metanorma
         class DefinitionListRenderer
           include Base
 
-          Lists = Metanorma::Document::Components::Lists
+          # Keep the plain-text extractor's inline handling, but separate
+          # blocks and their entries at every depth in the description.
+          class DescriptionText < Metanorma::Document::PlainText::Extractor
+            Components = Metanorma::Document::Components
 
-          def render(node)
-            style = resolver.paragraph_style(:definition)
-            Array(node.dt).zip(Array(node.dd)) do |term, description|
-              dt = Metanorma::Document::PlainText.call(term)
-              dd = description_text(description)
-              doc << build_paragraph("#{dt}: #{dd}", style: style)
+            def call(node)
+              text = extract_plain_text(node, strip: false)
+              Metanorma::Document::PlainText.squash(text)
+            end
+
+            private
+
+            def extract_plain_text(node, strip: true)
+              text = super
+              case node
+              when Components::Blocks::BasicBlock,
+                   Components::Blocks::BasicBlockNoNotes,
+                   Components::Lists::DtElement, Components::Lists::DdElement,
+                   Components::Lists::ListItem, Components::Tables::TableCell
+                " #{text} "
+              else
+                text
+              end
             end
           end
 
-          private
-
-          def description_text(node)
-            return "" unless node
-
-            parts = node.each_mixed_content.map { |part| part_text(part) }
-            Metanorma::Document::PlainText.squash(parts.join)
-          end
-
-          def part_text(part)
-            return part if part.is_a?(String)
-
-            # OrderedList inherits UnorderedList. PlainText spaces array items.
-            content = part.is_a?(Lists::UnorderedList) ? part.listitem : part
-            text = Metanorma::Document::PlainText.call(content)
-            Registry::BLOCK_RENDERERS.key?(part.class.name) ? " #{text} " : text
+          def render(node)
+            style = resolver.paragraph_style(:definition)
+            description_text = DescriptionText.new
+            Array(node.dt).zip(Array(node.dd)) do |term, description|
+              dt = Metanorma::Document::PlainText.call(term)
+              dd = description_text.call(description)
+              doc << build_paragraph("#{dt}: #{dd}", style: style)
+            end
           end
         end
 
