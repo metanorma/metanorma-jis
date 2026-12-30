@@ -112,21 +112,6 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(last_section.page_numbering).to be_nil
   end
 
-  it "keeps the cover free of running heads and page numbering",
-     :aggregate_failures do
-    manager.insert_section_break(:cover)
-    expect(last_section.header_references).to be_empty
-    expect(last_section.footer_references).to be_empty
-    expect(last_section.page_numbering).to be_nil
-  end
-
-  it "leaves the template's running heads intact after a cover break",
-     :aggregate_failures do
-    manager.insert_section_break(:cover)
-    expect(root.body.section_properties.header_references.size).to eq(3)
-    expect(root.body.section_properties.footer_references.size).to eq(3)
-  end
-
   def preface_template
     paragraph = root.body.paragraphs.find do |p|
       p.properties&.section_properties
@@ -140,10 +125,12 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
   end
 
   def rotate_body
-    manager.start(:cover)
-    manager.start(:body)
-    manager.page_break("landscape")
-    manager.finish
+    cover = Metanorma::Jis::Docx::Model::Cover.new
+    sections = described_class.new(doc, cover: cover)
+    Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
+    sections.start(:body)
+    sections.page_break("landscape")
+    sections.finish
     root.body.section_properties
   end
 
@@ -190,19 +177,16 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     end
   end
 
-  def expected_margins(layout)
-    offsets = layout == :cover ? [0, 0] : [907, 1134]
-    [1644, 1588, 1247, 1247, *offsets, 0]
-  end
-
-  { cover: [11_907, 16_840], front_matter: [11_907, 16_840],
-    body: [11_907, 16_840], commentary: [11_906, 16_838],
-    index: [11_906, 16_838] }.each do |layout, dimensions|
+  {
+    front_matter: [11_907, 16_840], body: [11_907, 16_840],
+    commentary: [11_906, 16_838], index: [11_906, 16_838]
+  }.each do |layout, dimensions|
     it "preserves the JDT2019 #{layout} page setup", :aggregate_failures do
       manager.insert_section_break(layout)
       size = last_section.page_size
       expect([size.width, size.height]).to eq(dimensions)
-      expect(margins_of(last_section)).to eq(expected_margins(layout))
+      expect(margins_of(last_section))
+        .to eq([1644, 1588, 1247, 1247, 907, 1134, 0])
     end
   end
 end

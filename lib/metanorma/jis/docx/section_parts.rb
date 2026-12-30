@@ -20,7 +20,6 @@ module Metanorma
         end
 
         def load(layout)
-          layout = cover_key if layout == :cover
           Zip::File.open(ARCHIVE) do |archive|
             xml = archive.read("#{layout}/section.xml")
             section = Wml::SectionProperties.from_xml(xml)
@@ -48,10 +47,6 @@ module Metanorma
         end
 
         private
-
-        def cover_key
-          TemplateRouter::ROUTES.dig(@cover&.doctype, "cover") || "cover-jis"
-        end
 
         def attach(archive, layout, references, kind)
           klass = kind == :header ? Wml::Header : Wml::Footer

@@ -4,16 +4,12 @@ require "rexml/document"
 require "rexml/xpath"
 require "zip"
 
-# The body template already includes the preface. Ship just the opening
-# section and its related parts from the other layouts, without sample text.
+# Ship the opening sections and related parts of the commentary and index
+# templates without their sample text.
 module Jdt2019Sections
   SOURCE = File.expand_path("../reference-docs/JDT2019/ﾚｲｱｳﾄ", __dir__)
   OUTPUT = File.expand_path("../data/jis/sections.zip", __dir__)
-  LAYOUTS = {
-    "cover-jis" => "表紙_JIS", "cover-tr" => "表紙_TR",
-    "cover-ts" => "表紙_TS", "cover-amd" => "表紙_追補",
-    "commentary" => "解説", "index" => "索引"
-  }.freeze
+  LAYOUTS = { "commentary" => "解説", "index" => "索引" }.freeze
 
   def self.write
     Zip::OutputStream.open(OUTPUT) do |output|

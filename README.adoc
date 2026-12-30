@@ -121,7 +121,7 @@ lib/metanorma/jis/docx/                        # DOCX Adapter (Layer 3)
 
 data/jis/                                      # runtime assets
   template.docx                                # JDT2019 preface and body
-  sections.zip                                 # JDT2019 cover, commentary and index
+  sections.zip                                 # JDT2019 commentary and index
   style_mapping.yml                            # semantic key → styleId
   doctype_overrides.yml                        # doctype → section routing
   document_properties.yml                      # docProps metadata
@@ -174,7 +174,7 @@ retains both section layouts when it clears the sample body.
 
 To rebuild `data/jis/sections.zip`, run the section importer. It extracts
 the opening section and its referenced headers and footers from the
-JDT2019 cover, commentary and index templates.
+JDT2019 commentary and index templates.
 
 [source,console]
 ----

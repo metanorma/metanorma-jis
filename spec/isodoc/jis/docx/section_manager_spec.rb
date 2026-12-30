@@ -119,12 +119,12 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
     expect(body.xpath(".//w:br")).to be_empty
   end
 
-  it "preserves the two A4 sizes used by the layouts" do
-    sizes = sections.map do |section|
+  it "preserves the two A4 sizes used after the cover" do
+    sizes = content_sections.map do |section|
       size = section.at_xpath("w:pgSz")
       [size["w:w"], size["w:h"]]
     end
-    expect(sizes).to eq(([%w[11907 16840]] * 6) + ([%w[11906 16838]] * 2))
+    expect(sizes).to eq(([%w[11907 16840]] * 2) + ([%w[11906 16838]] * 2))
   end
 
   it "keeps the cover unnumbered and starts the body on an odd page",
@@ -204,7 +204,7 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
 
     it "renders all indexsect content in the JDT index layout",
        :aggregate_failures do
-      expect(section_order.last(7)).to eq(%w[Scope | 用語索引 圧力 Index Pressure |])
+      expect(content_order.last(7)).to eq(%w[Scope | 用語索引 圧力 Index Pressure |])
       expect(content_sections.size).to eq(3)
       expect(sections.last.at_xpath("w:docGrid")["w:linePitch"]).to eq("261")
       expect(text(part(sections.last, :header))).to end_with("索引")

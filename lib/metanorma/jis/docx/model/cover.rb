@@ -77,9 +77,9 @@ module Metanorma
 
             def self.preferred(entries)
               ids = Array(entries)
-              jis = ids.select { |id| id.type == "JIS" }
-              candidates = jis.empty? ? ids : jis
-              (candidates.find(&:primary) || candidates.first)&.value
+              entry = ids.find { |id| id.type == "JIS" } ||
+                ids.find(&:primary) || ids.first
+              entry&.value
             end
           end
 
@@ -181,8 +181,6 @@ module Metanorma
             super || ext&.doctype
           end
 
-          # The cover and running heads share one standard number, even when
-          # bibdata also carries publication identifiers such as an ISBN.
           def docidentifier
             @docidentifier ||
               DocidentifierEntry.preferred(docidentifier_entries)

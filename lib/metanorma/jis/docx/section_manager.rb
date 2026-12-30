@@ -25,6 +25,7 @@ module Metanorma
 
         def initialize(doc, cover: nil)
           @doc = doc
+          @cover = cover
           body = doc.model.body
           @template = body.section_properties
           @preface = body.paragraphs.lazy.filter_map do |paragraph|
@@ -35,7 +36,7 @@ module Metanorma
 
         def start(layout)
           append_break(@current) if @current
-          @standalone_body = layout == :body && !follows_section?
+          @standalone_body = layout == :body && !@current && !@cover
           @current = properties(layout)
           @orientation = nil
         end
@@ -62,13 +63,6 @@ module Metanorma
 
         private
 
-        # CoverRenderer writes the cover's section breaks into the document.
-        def follows_section?
-          @doc.model.body.paragraphs.any? do |paragraph|
-            paragraph.properties&.section_properties
-          end
-        end
-
         # A standalone landscape document uses the continuous JDT A4 blank.
         # After front matter, retain the body's odd-page start and restart.
         def close_before_rotation
@@ -90,7 +84,6 @@ module Metanorma
         def properties(layout)
           case layout
           when *ORIENTATIONS then oriented_properties(layout)
-          when :cover then @parts.load(layout)
           when :preface, :front_matter then numbered(copy(@preface))
           when :body then numbered(copy(@template))
           when :commentary, :index then numbered(@parts.load(layout))
