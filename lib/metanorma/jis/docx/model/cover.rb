@@ -50,12 +50,14 @@ module Metanorma
 
           class DocidentifierEntry < Lutaml::Model::Serializable
             attribute :type, :string
+            attribute :primary, :boolean
             attribute :value, :string
 
             xml do
               element "docidentifier"
               namespace Namespace
               map_attribute "type", to: :type
+              map_attribute "primary", to: :primary
               map_content to: :value
             end
           end
@@ -131,6 +133,7 @@ module Metanorma
           attribute :doctype, :string
           attribute :ext, Ext
           attribute :docidentifier, :string
+          attribute :docidentifier_entries, DocidentifierEntry, collection: true
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
           attribute :year, :string
@@ -145,6 +148,12 @@ module Metanorma
           # An explicit `doctype:` wins; otherwise it is read from `<ext>`.
           def doctype
             super || ext&.doctype
+          end
+
+          # The cover and running heads share one standard number, even when
+          # bibdata also carries publication identifiers such as an ISBN.
+          def docidentifier
+            @docidentifier || preferred_docidentifier&.value
           end
 
           # An explicit `intl_alignment:` wins; otherwise it is read from the
@@ -195,11 +204,18 @@ module Metanorma
             element "bibdata"
             map_element "ext", to: :ext
             map_element "relation", to: :relations
-            map_element "docidentifier", to: :docidentifier
+            map_element "docidentifier", to: :docidentifier_entries
             map_element "docnumber", to: :docnumber
           end
 
           private
+
+          def preferred_docidentifier
+            entries = Array(docidentifier_entries)
+            jis = entries.select { |id| id.type == "JIS" }
+            candidates = jis.empty? ? entries : jis
+            candidates.find(&:primary) || candidates.first
+          end
 
           def updated_docidentifier
             update = relations.find { |relation| relation.type == "updates" }

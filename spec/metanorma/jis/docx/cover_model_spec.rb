@@ -23,6 +23,27 @@ RSpec.describe Metanorma::Jis::Docx::Model::Cover do # rubocop:disable RSpec/Spe
     XML
   end
 
+  it "selects the primary JIS identifier among repeated identifiers" do
+    cover = bibdata("japanese-industrial-standard", <<~XML)
+      <docidentifier type="JIS">Z 1234</docidentifier>
+      <docidentifier type="JIS" primary="true">Z 1234:2026</docidentifier>
+    XML
+    expect(cover.docidentifier).to eq("Z 1234:2026")
+  end
+
+  it "keeps an explicitly supplied document identifier" do
+    cover = described_class.new(docidentifier: "Z 1234:2026")
+    expect(cover.docidentifier).to eq("Z 1234:2026")
+  end
+
+  it "prefers a JIS identifier even without a primary flag" do
+    cover = bibdata("japanese-industrial-standard", <<~XML)
+      <docidentifier type="ISBN">978-4-542-00000-0</docidentifier>
+      <docidentifier type="JIS">Z 1234:2026</docidentifier>
+    XML
+    expect(cover.docidentifier).to eq("Z 1234:2026")
+  end
+
   it "reads identical adoption" do
     cover = bibdata("japanese-industrial-standard",
                     adopted_from("ISO 1234", "identical adopted from"))

@@ -20,10 +20,10 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
     end
   end
 
-  def source
+  def source(ids = '<docidentifier type="JIS">Z 1234:2026</docidentifier>')
     <<~XML
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
-        <bibdata><docidentifier type="JIS">Z 1234:2026</docidentifier></bibdata>
+        <bibdata>#{ids}</bibdata>
         <preface><foreword><title>まえがき</title></foreword></preface>
         <sections><clause><title>Scope</title></clause></sections>
         <annex><title>Annex</title></annex>
@@ -31,6 +31,23 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
         <index><kana-index>あ</kana-index></index>
       </jis-standard>
     XML
+  end
+
+  def source_with_isbn
+    source(<<~XML)
+      <docidentifier type="JIS" primary="true">Z 1234:2026</docidentifier>
+      <docidentifier type="ISBN">978-4-542-00000-0</docidentifier>
+    XML
+  end
+
+  def running_headers(type)
+    sections.drop(1).map do |section|
+      text(part(section, :header, type)).sub(/\A\d+/, "").strip
+    end
+  end
+
+  def expected_headers
+    ["Z 1234:2026", "Z 1234:2026", "Z 1234:2026  解説", "Z 1234:2026  索引"]
   end
 
   attr_reader :sections, :body, :parts, :properties
@@ -105,12 +122,18 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
   %w[default even].each do |type|
     it "binds the document identifier and section labels on #{type} pages",
        :aggregate_failures do
-      heads = sections.drop(1).map { |s| text(part(s, :header, type)) }
-      expect(heads.map { |head| head.sub(/\A\d+/, "").strip })
-        .to eq(["Z 1234:2026", "Z 1234:2026", "Z 1234:2026  解説",
-                "Z 1234:2026  索引"])
+      expect(running_headers(type)).to eq(expected_headers)
       expect(properties.fetch("規格番号")).to eq("Z 1234:2026")
     end
+  end
+
+  it "keeps the ISBN out of the running headers and the Word field property",
+     :aggregate_failures do
+    render(source_with_isbn)
+    expect(running_headers("default")).to eq(expected_headers)
+    expect(running_headers("even")).to eq(expected_headers)
+    expect(properties.fetch("規格番号")).to eq("Z 1234:2026")
+    expect(section_order.first(3)).to eq(["日本工業規格", "Z 1234:2026", "|"])
   end
 
   it "keeps the preface PAGE field and the back matter page formulas",
