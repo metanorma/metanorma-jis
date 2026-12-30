@@ -103,9 +103,11 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
     expect(statement.text).to eq("Z 1000-1:1980を，次のように改正する。")
   end
 
-  it "omits the 序文 paragraph for an ordinary standard" do
-    sample = document_for(fixture("jis_sample.xml"))
-    styles = sample.body.paragraphs.map(&:style)
-    expect(styles).not_to include("affffffffa")
+  # The JDT2019 sample also uses 序文 for its scope heading.
+  it "opens an ordinary standard with Scope and no amendment preamble" do
+    sample = body_opening(document_for(fixture("jis_sample.xml")))
+    expected = [["Scope", "affffffffa"],
+                ["This is a JIS sample document.", "af5"]]
+    expect(sample.map { |p| [p.text, p.style.value] }).to eq(expected)
   end
 end

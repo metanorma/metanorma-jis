@@ -54,28 +54,28 @@ module Metanorma
 
           def render(node)
             render_title(node.fmt_name) if node.fmt_name
-            image = node.image
-            return unless image
+            return unless node.image
 
-            doc << build_paragraph("[image: #{image.source}]",
-                                   style: resolver.lookup(:body_text) || "af")
+            doc << build_paragraph("[image: #{node.image.source}]",
+                                   style: resolver.paragraph_style(:figure))
           end
+
+          private
 
           def render_title(name)
+            style = resolver.paragraph_style(:figure_title)
             doc << build_paragraph(Metanorma::Document::PlainText.call(name),
-                                   style: figure_title_style_id)
+                                   style: style)
           end
-
-          def figure_title_style_id = resolver.lookup(:figure_title) || "af"
         end
 
         class FormulaRenderer
           include Base
 
           def render(node)
-            stem = node.fmt_stem || node.stem
+            stem = node.fmt_stem || node.stem || node
             doc << build_paragraph(Metanorma::Document::PlainText.call(stem),
-                                   style: resolver.lookup(:body_text) || "af")
+                                   style: resolver.paragraph_style(:formula))
           end
         end
 
@@ -83,9 +83,9 @@ module Metanorma
           include Base
 
           def render(node)
-            source = node.body&.decoded_content || node.content
-            style = resolver.lookup(:sourcecode) || "af"
-            source.to_s.each_line(chomp: true) do |line|
+            source = node.body&.decoded_content || Array(node.content).join
+            style = resolver.paragraph_style(:sourcecode)
+            source.each_line(chomp: true) do |line|
               doc << build_paragraph(line, style: style)
             end
           end
@@ -107,7 +107,7 @@ module Metanorma
           include Base
 
           def render(node)
-            style = resolver.lookup(:definition) || "af"
+            style = resolver.paragraph_style(:definition)
             Array(node.dt).zip(Array(node.dd)) do |term, description|
               dt = Metanorma::Document::PlainText.call(term)
               dd = Metanorma::Document::PlainText.call(description&.p)
