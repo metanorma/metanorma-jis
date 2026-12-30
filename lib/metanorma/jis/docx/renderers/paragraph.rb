@@ -10,10 +10,12 @@ module Metanorma
         class ParagraphRenderer
           include Base
 
+          # p@type and p@class values with a JDT style of their own.
           ROLE_STYLES = {
             "noindent" => :body_text_noindent,
             "no-indent" => :body_text_noindent,
             "group-heading" => :group_heading,
+            "floating-title" => :group_heading,
             "spacer" => :layout_spacer,
             "layout-spacer" => :layout_spacer,
           }.freeze
@@ -21,9 +23,7 @@ module Metanorma
           def render(node)
             key = style_key(node)
             doc.paragraph do |para|
-              para.style = resolver.paragraph_style(
-                key, styles: doc.model.styles_configuration
-              )
+              para.style = resolver.paragraph_style(key)
               inline_renderer.render(node, para)
               protect_spacer(para) if key == :layout_spacer
             end

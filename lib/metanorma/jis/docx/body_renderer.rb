@@ -67,10 +67,8 @@ module Metanorma
         end
 
         def render_paragraph(para_block, doc)
-          doc.paragraph do |para|
-            para.style = body_style
-            inline_renderer.render(para_block, para)
-          end
+          Renderers::ParagraphRenderer.new(doc: doc, resolver: resolver)
+            .render(para_block)
         end
 
         def render_list(list, doc)
@@ -136,10 +134,6 @@ module Metanorma
 
         def body_style
           resolver.lookup(:body_text) || "a"
-        end
-
-        def inline_renderer
-          @inline_renderer ||= InlineRenderer.new(resolver)
         end
       end
     end

@@ -12,9 +12,18 @@ module Metanorma
           @mapping = mapping_data
         end
 
-        def paragraph_style(key, styles: nil)
-          style = template_paragraph_style(key, styles) ||
-            @mapping["paragraph_styles"][key.to_s]
+        # A styleId is local to its template. For instance, ae is a group
+        # heading in JDT2026 commentary and a caption in the bundled DOCX.
+        def for_template(template)
+          ids = paragraph_ids(template)
+          names = mapping.fetch("paragraph_style_names", {})
+          overrides = names.transform_values { |name| ids[name] }
+          paragraphs = mapping.fetch("paragraph_styles").merge(overrides)
+          self.class.new(mapping.merge("paragraph_styles" => paragraphs))
+        end
+
+        def paragraph_style(key)
+          style = @mapping["paragraph_styles"][key.to_s]
           if style.nil? || style == "TODO"
             raise Errors::UnknownStyleError,
                   "no paragraph_style mapping for #{key.inspect}"
@@ -30,12 +39,9 @@ module Metanorma
 
         private
 
-        def template_paragraph_style(key, styles)
-          name = @mapping.dig("paragraph_style_names", key.to_s)
-          return unless styles && name
-
-          style = styles.style_by_name(name)
-          style.id if style&.paragraph_style?
+        def paragraph_ids(template)
+          template.styles_configuration.styles.select(&:paragraph_style?)
+            .to_h { |style| [style.name&.val, style.styleId] }
         end
       end
     end
