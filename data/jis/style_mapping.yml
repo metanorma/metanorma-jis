@@ -1,152 +1,110 @@
-# JIS DOCX style mapping — JDT2023 distribution
-#
-# Single source of truth for semantic-key → DOCX styleId mapping.
-# All values are verified against styles.yml by scripts/validate_style_mapping.rb
-# (run by spec/data/jis/style_mapping_spec.rb).
-#
-# Template source:    reference-docs/JDT2023/ (JSA JDT2023 v1.2)
-# Style library:      data/jis/styles.yml (925 unique styles across 11 sources)
-# Numbering:          data/jis/numbering.yml
-# Style rule files:   data/jis/style_check/{forbidden_styles,mandatory_styles,next_style}.yml
-#
-# Conventions:
-#   - styleId values come straight from the extracted DOTX/DOTM. They are
-#     stable for a given JDT version; re-run scripts/extract_jis_templates.rb
-#     when JSA ships a new version.
-#   - The semantic_key is what the Adapter's StyleResolver looks up. Adding
-#     a new semantic key = one line here, no Ruby change (OCP).
-#   - When a JIS styleId is ambiguous (e.g., "本文" used for both body and
-#     title), pick the most-specific match and add a comment.
-#   - doctestyle IDs prefixed with `_` indicate uncertain mappings that
-#     need visual verification against a real JIS document.
-
-excluded_styles_ref: TODO.roadmap/01-template-extraction.md
+# JDT2019 JDT_本文.dotx (scripts/import_jdt2019_template.rb).
+# Word assigns IDs locally. Compare the names in each document's styles.xml.
 
 # These paragraph IDs vary between JDT templates. The adapter resolves
 # the names in the selected document's paragraph styles. The IDs below
-# in paragraph_styles use JDT2026 commentary as the reference for these keys,
+# in paragraph_styles use the JDT2019 body template as the reference,
 # and apply when no template is bound.
 paragraph_style_names:
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
   layout_spacer: レイアウト調整用
-  heading1: 章
-  heading2: 箇条１
-  heading3: 箇条２
-  heading4: 箇条３
-  heading5: 箇条４
-  heading6: 箇条５
-  heading7: 箇条６
-  heading8: 箇条７
+  # jis_sample uses 序文 for the scope and other top-level headings.
+  heading1: 序文
+  heading2: 箇条２
+  heading3: 箇条３
+  heading4: 箇条４
+  heading5: 箇条５
+  heading6: 箇条６
+  heading7: 箇条７
+  heading8: 箇条８
+  # JDT defines eight clause levels.
   heading9: 箇条８
   amendment_preamble: 序文
   amendment_text: 段落
   ruled_paragraph: 罫線段落
 
 paragraph_styles:
-  # ── Document structure ──
-  title: afffff4            # 章 — used for the main document title block
-  heading1: affff4          # 章 (Chapter)
-  heading2: aff4            # 箇条１ (Clause level 1)
-  heading3: aff5            # 箇条２
-  heading4: aff6            # 箇条３
-  heading5: aff7            # 箇条４
-  heading6: aff8            # 箇条５
-  heading7: aff9            # 箇条６
-  heading8: affa            # 箇条７
-  heading9: affb            # 箇条８
+  title: af3  # 規格名称
+  # jis_sample uses 序文 for the scope and other top-level headings.
+  heading1: affffffffa  # 序文
+  heading2: affff4  # 箇条２
+  heading3: affff5  # 箇条３
+  heading4: affff6  # 箇条４
+  heading5: affff7  # 箇条５
+  heading6: affff8  # 箇条６
+  heading7: af2  # 箇条７
+  heading8: affff9  # 箇条８
+  # JDT defines eight clause levels.
+  heading9: affff9  # 箇条８
+  annex: affffffffffffffffffffff4  # 附属書見出し
+  annex_clause1: affff3  # 箇条１
 
-  # ── Annex ──
-  annex: ae                 # くくり見出し (Annex heading)
-  annex_clause1: aff4       # 箇条１ used inside annexes
+  foreword: afff6  # まえがき見出し
+  foreword_text: afff7  # まえがき段落
+  introduction: affffffffa  # 序文
+  amendment_preamble: affffffffa  # 序文
+  amendment_text: af5  # 段落
+  ruled_paragraph: af6  # 罫線段落
 
-  # ── Preface sections ──
-  foreword: ae              # くくり見出し (Foreword title)
-  foreword_text: af         # 段落 (body paragraph)
-  introduction: ae          # くくり見出し (Introduction title)
-  bibliography: aff1        # 引用規格 (Normative references title)
+  body_text: af5  # 段落
+  body_text_noindent: affffffff8  # 字下げなし段落
+  group_heading: aff5  # くくり見出し
+  layout_spacer: affffffffffffffffffffffffffff1  # レイアウト調整用
+  note: afffffffffffffffffffffffffffffff7  # 注記１
+  admonition: afffffffffffffffffffffffffffffffb  # 注記１（番号付き）
+  example: afffffffffff7  # 図表説明＿例１
+  sourcecode: affffff4  # 固定幅フォント段落
+  formula: afffff3  # 数式
+  quote: affffffffffffffffffffffffffff5  # Quote
+  definition: afffffffffffffff5  # 定義リスト
+  definition_term: afffffffffffffff5  # 定義リスト
+  definition_body: afffffffffffffff5  # 定義リスト
+  list_paragraph: affffffb  # 細別符号１
+  list_continue1: affffffc  # 細別符号１＿段落
 
-  # ── Amendment opening (amendment body template) ──
-  amendment_preamble: affffffffa # 序文
-  amendment_text: af5       # 段落
-  ruled_paragraph: af6      # 罫線段落
+  figure: affffffffffffe  # 図本体
+  figure_title: afffffffff0  # 図題
+  figure_title_commentary: afffffffff1  # 図題（解説図）
+  figure_title_annex: afffffffff6  # 図題（附属書ｎ図ｎ）
+  table_title: affffffffffffffffffe  # 表題（付表）
+  table_header: affffffffffffffffffff6  # 表内＿段落（中央）
+  table_body: affffffffffffffffffff5  # 表内＿段落
+  footnote_text: affffffffffffffffffffffffffffe  # footnote text
 
-  # ── Box wrapping (notes / examples / admonitions) ──
-  note: af0                 # 図表説明＿段落 — TODO: verify, may need a true 注記 style
-  example: af0              # TODO: differentiate from note
+  # The JIS contents use a single paragraph style at every level.
+  toc1: a7  # 目次
+  toc2: a7  # 目次
+  toc3: a7  # 目次
+  toc_heading: ab  # 目次見出し
+  term_num: afffffffffffffffffffffffffffffffff4  # 用語及び定義＿用語（番号）
+  terms: afffffffffffffffffffffff  # 用語項目
+  alt_terms: afffffffffffffffffffffff1  # 用語対応英語
+  term_definition: afffffffffffffffffffffffffffffffff3  # 用語及び定義＿□説明
+  bibliography: afffffffffffffffffffffffffffff6  # 参考文献タイトル
+  biblio_entry: aff3  # 参考１
+  biblio_text: afffffffffffffffffffffffffffff7  # 参考文献段落
+  normative_reference: affff0  # 引用規格
 
-  # ── Body text ──
-  body_text: af             # 段落
-  # JDT2026 commentary (JDT_解説.dotx) IDs align with the annex and clause keys above.
-  # JSA marks 定義リスト unusable; these keys identify the named style.
-  definition: affffffff     # 定義リスト
-  definition_term: affffffff  # 定義リスト (same style for term and body)
-  definition_body: affffffff  # 定義リスト
-  group_heading: ae         # くくり見出し (shared with annex headings)
-  body_text_noindent: affffffffffffffffe  # 字下げなし段落
-  layout_spacer: afffffffffffffffffffff7  # レイアウト調整用
-
-  # ── Figures ──
-  figure_title: afffff5     # 図題
-  figure_title_commentary: afffff6  # 図題（解説図）
-  figure_title_annex: afffffb      # 図題（附属書ｎ図ｎ）
-
-  # ── Tables ──
-  table_title: TODO          # 表題 — see styles.yml; ambiguous
-  table_header: TODO
-  table_body: TODO
-
-  # ── Footnotes ──
-  footnote_text: TODO        # 脚注文字列
-
-  # ── TOC ──
-  toc1: TODO                 # 目次 1
-  toc2: TODO                 # 目次 2
-  toc3: TODO
-  toc_heading: TODO          # 目次の見出し
-
-  # ── Terms ──
-  term_num: TODO             # 用語番号
-  terms: TODO                # 用語項目
-  alt_terms: TODO            # 用語対応英語
-
-  # ── Commentary (解説) ──
-  commentary_title: aa       # 解説＿規格名称
-  commentary_number: a7      # 解説＿規格番号
-  commentary_idt: IDT        # 解説＿IDT番号
-
-  # ── Index (索引) ──
-  index_heading: TODO        # 索引見出し
-  index_subheading: a8       # 索引小見出し
-  index_kana_term: ab        # 索引用語（日本語）
-  index_latin_term: TODO     # 索引用語（英語）
-
-  # ── Bibliography entries ──
-  biblio_entry: aff1         # 引用規格
-  biblio_text: affc          # 関連規格段落１
-
-  # ── Lists ──
-  list_paragraph: af         # 段落
-  list_continue1: af4        # ダーシ２＿段落
-
-  # ── Cover page ──
-  cover_docnumber: afff      # 規格番号
-  cover_docname: ad          # 規格名称
-  cover_docname_en: TODO     # 規格名称（英語）
+  commentary_title: affffb  # 解説＿規格名称
+  commentary_number: affffa  # 解説＿規格番号
+  commentary_idt: IDT0  # 解説＿IDT番号
+  index_heading: afffffffffffffffffffffff0  # 用語索引見出し
+  index_subheading: afffffff2  # 索引小見出し
+  index_kana_term: afffffff4  # 索引用語（日本語）
+  index_latin_term: afffffff3  # 索引用語（英語）
+  cover_docnumber: affffffffffffffffc  # 表紙１＿規格番号
+  cover_docname: affffffffffffffffd  # 表紙１＿規格名称
+  cover_docname_en: affffffffffffffffff  # 表紙４＿規格名称（英語）
 
 character_styles:
-  hyperlink: afffffffffffffffffffffffffffb
-  footnote_reference: afffffff7
+  hyperlink: afffffffffffffffffffffffffffa  # Hyperlink
+  footnote_reference: affffffffffffffffffffffffffffd  # footnote reference
+  inline_code: afffffffffffffffffffffffffffffd  # 書式なし (文字)
 
-# Paragraph styles whose <w:pPr><w:numPr> in styles.xml produces the
-# section/term number automatically. When rendering headings that use
-# one of these styles, the Adapter MUST strip <semx element="autonum">
-# carriers from the title text — otherwise the number appears twice.
-#
-# Populated by scripts/validate_style_mapping.rb from styles.yml.
+# Paragraph styles with an active numId in word/styles.xml.
 auto_numbered_styles:
-  - a
   - "1"
   - "21"
   - "31"
@@ -156,27 +114,44 @@ auto_numbered_styles:
   - "7"
   - "8"
   - "9"
-  - list1
-  - list2
-  - list3
-  - list4
-  - list5
-  - list6
-  - list7
-  - list8
-  - list9
-  - lista
+  - "a0"
+  - "20"
+  - "30"
+  - "40"
+  - "50"
+  - "list1"
+  - "list2"
+  - "list3"
+  - "list4"
+  - "list5"
+  - "list6"
+  - "list7"
+  - "list8"
+  - "list9"
+  - "lista"
+  - "lists1"
+  - "lists2"
+  - "lists3"
+  - "lists4"
+  - "lists5"
+  - "lists6"
+  - "lists7"
+  - "lists8"
+  - "lists9"
+  - "listrba"
+  - "listrbs1"
+  - "listta"
+  - "listtrba"
+  - "a"
+  - "2"
+  - "3"
+  - "4"
+  - "5"
 
-# Numbering instances from data/jis/numbering.yml. The Adapter looks up
-# abstract_num_id by semantic key when emitting list items.
+# JDT list1 uses numId 1. Clause and annex numbers come from presentation XML.
 numbering:
-  decimal_ordered_list: 1   # TODO: verify which numId is decimal-ordered
-  body_clause: 2            # TODO
-  annex_clause: 3           # TODO
+  decimal_ordered_list: 1
 
-# Styles excluded from output — pollution from Word built-ins, locale
-# variants, and collaboration tools. The StyleMappingValidator flags any
-# mapped styleId that matches.
 excluded_styles:
   globs:
     - "Table*Default*"

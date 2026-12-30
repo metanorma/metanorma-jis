@@ -31,6 +31,10 @@ class DocxStructure
   def header_layouts = @header_parts.map(&:layout)
   def footer_layouts = @footer_parts.map(&:layout)
 
+  def paragraph_style_name(id)
+    @paragraph_style_names.fetch(id)
+  end
+
   # Match text across runs and return the style names used by those paragraphs.
   def paragraph_styles(*patterns)
     patterns.to_h do |pattern|
@@ -43,8 +47,8 @@ class DocxStructure
 
   def read_body(archive)
     body = REXML::Document.new(archive.read("word/document.xml"))
-    names = paragraph_style_names(archive.read("word/styles.xml"))
-    read_paragraphs(body, names)
+    @paragraph_style_names = read_style_names(archive.read("word/styles.xml"))
+    read_paragraphs(body)
     @sections = nodes(body, "//w:sectPr").map do |section|
       section_setup(section)
     end
@@ -52,7 +56,7 @@ class DocxStructure
 
   # IDs are local to a single Word file. Keep them for inspection, but compare
   # the names from that file's paragraph style definitions across documents.
-  def paragraph_style_names(xml)
+  def read_style_names(xml)
     styles = REXML::Document.new(xml)
     nodes(styles, "/w:styles/w:style[@w:type='paragraph']").to_h do |style|
       name = nodes(style, "w:name").first
@@ -60,12 +64,14 @@ class DocxStructure
     end.compact
   end
 
-  def read_paragraphs(body, names)
+  def read_paragraphs(body)
     paragraphs = nodes(body, "//w:p").map do |paragraph|
       [paragraph_text(paragraph), paragraph_style(paragraph)]
     end
     @style_ids = paragraphs.filter_map(&:last).uniq.sort
-    @paragraphs = paragraphs.map { |text, id| [text, id && names.fetch(id)] }
+    @paragraphs = paragraphs.map do |text, id|
+      [text, id && paragraph_style_name(id)]
+    end
     @style_names = @paragraphs.filter_map(&:last).uniq.sort
   end
 

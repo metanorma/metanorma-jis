@@ -46,7 +46,7 @@ module Metanorma
             return if !marker && text.empty?
 
             text = "#{marker} #{text}" if marker
-            style = resolver.lookup(:body_text) || "af"
+            style = resolver.paragraph_style(:list_paragraph)
             para = build_paragraph(text, style: style)
             left = 360 * (1 + [depth, 4].min)
             para.indent(left: left, hanging: marker ? 364 : 0)
