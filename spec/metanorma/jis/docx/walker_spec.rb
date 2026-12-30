@@ -33,6 +33,20 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
     expect(body_text(list)).to eq(["Before", "1. step", "・ detail", "After"])
   end
 
+  it "resumes an ordered step after its nested list without renumbering" do
+    list = "<ol><li><p>Open</p><ul><li><p>Check</p></li></ul>" \
+           "<p>Close</p></li><li><p>Finish</p></li></ol>"
+    expect(body_text(list))
+      .to eq(["Before", "1. Open", "・ Check", "Close", "2. Finish", "After"])
+  end
+
+  it "keeps inline instructions between successive nested lists" do
+    list = "<ul><li><fmt-name>－</fmt-name>Start<ol><li>A</li></ol>" \
+           "Next<ol><li>B</li></ol>End</li></ul>"
+    expect(body_text(list))
+      .to eq(["Before", "－ Start", "1. A", "Next", "1. B", "End", "After"])
+  end
+
   it "keeps a nested list out of a direct inline label" do
     list = "<ul><li>parent<ol><li>child</li></ol></li></ul>"
     expect(body_text(list)).to eq(["Before", "・ parent", "1. child", "After"])
