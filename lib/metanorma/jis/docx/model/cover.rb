@@ -8,24 +8,23 @@ module Metanorma
       module Model
         # Cover metadata from presentation XML bibdata.
         class Cover < Lutaml::Model::Serializable
-          class Title < Lutaml::Model::Serializable
+          class Title < Metanorma::Document::Components::Inline::TitleWithAnnotationElement
             attribute :language, :string
             attribute :type, :string
-            attribute :value, :string
 
             xml do
               element "title"
               namespace Namespace
+              mixed_content
               map_attribute "language", to: :language
               map_attribute "type", to: :type
-              map_content to: :value
             end
 
             def self.for_language(titles, language)
               localized = Array(titles).select { |t| t.language == language }
               by_type = localized.group_by(&:type)
               candidates = by_type.values_at("main", nil, "title-main")
-              candidates.compact.first&.first&.value
+              candidates.compact.first&.first
             end
           end
 
@@ -65,13 +64,22 @@ module Metanorma
 
           class DocidentifierEntry < Lutaml::Model::Serializable
             attribute :type, :string
+            attribute :primary, :boolean
             attribute :value, :string
 
             xml do
               element "docidentifier"
               namespace Namespace
               map_attribute "type", to: :type
+              map_attribute "primary", to: :primary
               map_content to: :value
+            end
+
+            def self.preferred(entries)
+              ids = Array(entries)
+              entry = ids.find { |id| id.type == "JIS" } ||
+                ids.find(&:primary) || ids.first
+              entry&.value
             end
           end
 
@@ -81,9 +89,7 @@ module Metanorma
             attribute :titles, Title, collection: true
 
             def docidentifier
-              entry = docidentifier_entries.find { |id| id.type == "JIS" } ||
-                docidentifier_entries.first
-              entry&.value
+              DocidentifierEntry.preferred(docidentifier_entries)
             end
 
             xml do
@@ -156,6 +162,7 @@ module Metanorma
           attribute :doctype, :string
           attribute :ext, Ext
           attribute :docidentifier, :string
+          attribute :docidentifier_entries, DocidentifierEntry, collection: true
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
           attribute :year, :string
@@ -173,12 +180,17 @@ module Metanorma
             super || ext&.doctype
           end
 
-          def title_ja
-            @title_ja || title_for("ja")
+          def docidentifier
+            @docidentifier ||
+              DocidentifierEntry.preferred(docidentifier_entries)
           end
 
-          def title_en
-            @title_en || title_for("en")
+          def title_ja(formatted: false)
+            @title_ja || title_for("ja", formatted)
+          end
+
+          def title_en(formatted: false)
+            @title_en || title_for("en", formatted)
           end
 
           # An explicit `intl_alignment:` wins; otherwise it is read from the
@@ -238,17 +250,20 @@ module Metanorma
             map_element "ext", to: :ext
             map_element "title", to: :titles
             map_element "relation", to: :relations
-            map_element "docidentifier", to: :docidentifier
+            map_element "docidentifier", to: :docidentifier_entries
             map_element "docnumber", to: :docnumber
           end
 
           private
 
-          def title_for(language)
+          def title_for(language, formatted)
             title = Title.for_language(titles, language)
-            return title if title || !amendment?
+            if !title && amendment?
+              title = Title.for_language(updated_standard&.titles, language)
+            end
+            return title if formatted || !title
 
-            Title.for_language(updated_standard&.titles, language)
+            Metanorma::Document::PlainText.call(title)
           end
 
           def updated_standard

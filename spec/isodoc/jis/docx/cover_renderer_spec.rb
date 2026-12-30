@@ -113,4 +113,41 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     lines = styled_text(*render(xml))
     expect(lines).to include(["TRロゴ", "TR"], ["表紙１＿IDT番号", ""])
   end
+
+  def cover_from_asciidoc(attributes)
+    semantic = Asciidoctor.convert(<<~ADOC, *OPTIONS)
+      = Document title
+      Author
+      :docfile: test.adoc
+      :nodoc:
+      :novalid:
+      :no-isobib:
+      :docnumber: 1234
+      :copyright-year: 2026
+      #{attributes}
+    ADOC
+    presentation = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+      .convert("test", semantic, true)
+    styled_text(*render(presentation))
+  end
+
+  it "keeps subscript text in both cover titles" do
+    lines = cover_from_asciidoc(":title-main-ja: H~2~Oの試験\n" \
+                                ":title-main-en: Test of H~2~O")
+    expect(lines).to include(["表紙１＿規格名称", "H2Oの試験"],
+                             ["表紙４＿規格名称（英語）", "Test of H2O"])
+  end
+
+  it "keeps italic text at the start of the Japanese title" do
+    lines = cover_from_asciidoc(":title-main-ja: _E. coli_ の試験")
+    expect(lines).to include(["表紙１＿規格名称", "E. coli の試験"])
+  end
+
+  it "uses only the JIS identifier on all faces with ISBNs and a DOI" do
+    lines = cover_from_asciidoc(":isbn: 978-1\n:isbn10: 1\n" \
+                                ":docidentifier-additional: DOI:10.1/x")
+    numbers = lines.select { |name, _| name.end_with?("＿規格番号") }
+    expected = %w[表紙１ 表紙３ 表紙４].map { |face| ["#{face}＿規格番号", "1234:2026"] }
+    expect(numbers).to eq(expected)
+  end
 end

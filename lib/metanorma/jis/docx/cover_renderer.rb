@@ -12,6 +12,7 @@ module Metanorma
 
         def initialize(resolver)
           @resolver = resolver
+          @inline = InlineRenderer.new(resolver)
         end
 
         def render(cover, doc, route = nil)
@@ -55,16 +56,25 @@ module Metanorma
           builder = Uniword::Builder::ParagraphBuilder.new(paragraph,
                                                            allocator: allocator)
           builder.style = resolver.paragraph_style_by_name(name)
-          builder << fields[name] if fields[name]
+          fill_value(builder, fields[name])
+        end
+
+        def fill_value(builder, value)
+          if value.is_a?(Model::Cover::Title)
+            @inline.render(value, builder)
+          elsif value
+            builder << value
+          end
         end
 
         def cover_fields(cover)
+          japanese = cover.title_ja(formatted: true)
           identifiers(cover).merge(
-            "表紙１＿規格名称" => cover.title_ja,
+            "表紙１＿規格名称" => japanese,
             "表紙１＿追補番号" => "追補#{cover.amendment_number}",
             "原案作成用段落１" => cover.ext&.drafter || cover.ext&.proposer,
-            "表紙３＿規格名称" => cover.title_ja,
-            "表紙４＿規格名称（英語）" => cover.title_en,
+            "表紙３＿規格名称" => japanese,
+            "表紙４＿規格名称（英語）" => cover.title_en(formatted: true),
             "表紙４＿追補番号" => "AMENDMENT #{cover.amendment_number}".strip,
           )
         end
