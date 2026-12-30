@@ -22,7 +22,38 @@ module Metanorma
 
           def render_children(node)
             registry = Registry.new(doc: doc, resolver: resolver)
-            node.blocks.each { |block| registry.render(block) }
+            # Each block renderer appends its own output to the document.
+            child_blocks(node).each { |block| registry.render(block) }
+          end
+
+          def child_blocks(node)
+            mapping = node.class.mappings_for(:xml, node.lutaml_register)
+              .elements.to_h { |rule| [rule.name, rule.to] }
+            order = Array(node.element_order)
+            # Programmatically built clauses have no source order to follow.
+            return unordered_blocks(node, mapping) if order.empty?
+
+            ordered_blocks(node, order, mapping)
+          end
+
+          def unordered_blocks(node, mapping)
+            mapping.values.uniq.flat_map do |attr|
+              Array(node.public_send(attr))
+            end
+          end
+
+          def ordered_blocks(node, order, mapping)
+            indices = Hash.new(0)
+            order.filter_map do |element|
+              next unless element.element?
+
+              attr = mapping[element.name]
+              next unless attr
+
+              index = indices[attr]
+              indices[attr] += 1
+              Array(node.public_send(attr))[index]
+            end
           end
 
           def extract_title(node)

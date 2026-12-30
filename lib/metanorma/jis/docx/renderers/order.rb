@@ -4,28 +4,34 @@ module Metanorma
   module Jis
     module Docx
       module Renderers
-        # JIS lists use hanging indents and manual markers.
+        # JIS uses hanging paragraphs with explicit markers. Presentation
+        # XML supplies a marker in fmt-name, semantic lists need a default.
         class UnorderedListRenderer
           include Base
 
           def render(node, depth: 1)
             Array(node.listitem).each_with_index do |item, index|
-              lists, label = item.each_mixed_content.partition do |child|
+              lists, content = item.each_mixed_content.partition do |child|
                 nested_renderer(child)
               end
-              # The manual marker replaces the presentation XML label.
-              label.delete(item.fmt_name)
-              render_item(label, marker(index), depth)
+              # The marker is emitted separately from the item content.
+              content.delete(item.fmt_name)
+              render_item(content, marker(item, index), depth)
               lists.each { |list| render_nested_list(list, depth + 1) }
             end
           end
 
           private
 
-          def marker(_index) = "・"
+          def marker(item, index)
+            label = Metanorma::Document::PlainText.call(item.fmt_name)
+            label.empty? ? default_marker(index) : label
+          end
 
-          def render_item(label, marker, depth)
-            text = Metanorma::Document::PlainText.call(label)
+          def default_marker(_index) = "・"
+
+          def render_item(content, marker, depth)
+            text = Metanorma::Document::PlainText.call(content)
             style = resolver.lookup(:body_text) || "af"
             para = build_paragraph("#{marker} #{text}", style: style)
             para.indent(left: 360 * (1 + [depth, 4].min), hanging: 364)
@@ -47,11 +53,10 @@ module Metanorma
           end
         end
 
-        # Numbered items use the same layout as bulleted items.
         class OrderedListRenderer < UnorderedListRenderer
           private
 
-          def marker(index) = "#{index + 1}."
+          def default_marker(index) = "#{index + 1}."
         end
       end
     end

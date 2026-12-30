@@ -40,7 +40,22 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
 
   it "does not repeat the presentation marker in the item text" do
     list = "<ul><li><fmt-name><semx>－</semx></fmt-name><p>item</p></li></ul>"
-    expect(body_text(list)).to eq(["Before", "・ item", "After"])
+    expect(body_text(list)).to eq(["Before", "－ item", "After"])
+  end
+
+  it "keeps a list inside a definition" do
+    list = "<dl><dt>A</dt><dd><p>one</p><ul><li>two</li></ul></dd></dl>"
+    expect(body_text(list)).to eq(["Before", "A: one two", "After"])
+  end
+
+  it "separates the paragraphs of a definition" do
+    list = "<dl><dt>A</dt><dd><p>one</p><p>two</p></dd></dl>"
+    expect(body_text(list)).to eq(["Before", "A: one two", "After"])
+  end
+
+  it "keeps inline text written directly in a definition" do
+    list = "<dl><dt>A</dt><dd>a <em>b</em>c</dd></dl>"
+    expect(body_text(list)).to eq(["Before", "A: a bc", "After"])
   end
 
   it "pairs each term with its definition" do

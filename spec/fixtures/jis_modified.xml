@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+  <bibdata type="standard">
+    <title language="ja">試験規格</title>
+    <docidentifier primary="true" type="JIS">X 0002:2026</docidentifier>
+    <docnumber>X 0002</docnumber>
+    <language>ja</language>
+    <script>Jpan</script>
+    <relation type="adoptedFrom">
+      <description>modified adopted from</description>
+      <bibitem><docidentifier type="ISO">ISO 1234:2020</docidentifier></bibitem>
+    </relation>
+    <ext><doctype>japanese-industrial-standard</doctype></ext>
+  </bibdata>
+  <sections>
+    <clause id="_scope">
+      <title>適用範囲</title>
+      <p>この規格は，試験方法について規定する。</p>
+    </clause>
+  </sections>
+  <annex id="_comparison" obligation="informative">
+    <title>JISと対応国際規格との対比表</title>
+    <table id="_comparison_table">
+      <tbody><tr><td><p>JIS番号</p></td><td><p>X 0002:2026</p></td></tr></tbody>
+    </table>
+  </annex>
+  <commentary id="_commentary">
+    <title>解説</title>
+    <clause id="_purpose">
+      <title>制定の趣旨</title>
+      <p>試験方法を統一するために制定した。</p>
+    </clause>
+  </commentary>
+  <index>
+    <kana-index>あつりょく</kana-index>
+    <latin-index>Atmosphere</latin-index>
+  </index>
+</jis-standard>
