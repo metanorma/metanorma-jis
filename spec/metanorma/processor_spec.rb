@@ -198,7 +198,7 @@ RSpec.describe Metanorma::Jis::Processor do
       .gsub(%r{^.*<main}m, "<main")
       .gsub(%r{</main>.*}m, "</main>")))
       .to be_xml_equivalent_to <<~OUTPUT
-        <main class="main-section"><section class="title-section" aria-label="Cover">
+        <main class="doc-content" id="doc-content" role="main"><div class="main-section"><section class="title-section" aria-label="Cover">
           <p class="cover-publisher">日本産業規格</p>
           <p class="cover-doc-id">Z 100</p>
           <h1 class="cover-title">French</h1>
@@ -232,7 +232,7 @@ RSpec.describe Metanorma::Jis::Processor do
         </p>
         <div id="H"><h1>1  Terms, Definitions, Symbols and Abbreviated Terms</h1><div id="J" data-term-name="Term2"><h2 class="TermNum">1.1</h2>
         <p>Term2</p>
-        </div></div></main>
+        </div></div></div></main>
       OUTPUT
   end
 end

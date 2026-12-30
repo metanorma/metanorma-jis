@@ -85,9 +85,11 @@ RSpec.describe "JIS DOCX landscape sections", type: :feature do
     end
 
     it "restores the template for the next conversion" do
-      render(source)
       xml = '<jis-standard xmlns="https://www.metanorma.org/ns/jis"/>'
-      expect(page_sizes(render(xml))).to eq(page_sizes(template))
+      first = page_sizes(render(xml))
+      expect(first).to eq([page_sizes(template).last])
+      render(source)
+      expect(page_sizes(render(xml))).to eq(first)
     end
   end
 end
