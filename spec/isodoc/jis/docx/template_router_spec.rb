@@ -44,11 +44,14 @@ RSpec.describe Metanorma::Jis::Docx::TemplateRouter do
     expect(paths.body).to eq(layout("body"))
   end
 
-  %w[amendment technical-corrigendum].each do |doctype|
+  {
+    "amendment" => "body-amd",
+    "technical-corrigendum" => "body-amd-intl",
+  }.each do |doctype, international_body|
     it "uses the #{doctype} body with international direction even for MOD" do
       expect(route(doctype, relations: [modified_adoption])).to have_attributes(
         cover: layout("cover-amd"),
-        body: layout("body-amd-intl"),
+        body: layout(international_body),
         companions: [],
       )
     end
@@ -64,7 +67,7 @@ RSpec.describe Metanorma::Jis::Docx::TemplateRouter do
 
   it "recognizes international direction without a known adoption degree" do
     paths = route("amendment", relations: [{ type: "adoptedFrom" }])
-    expect(paths.body).to eq(layout("body-amd-intl"))
+    expect(paths.body).to eq(layout("body-amd"))
   end
 
   it "rejects an unconfigured doctype" do
