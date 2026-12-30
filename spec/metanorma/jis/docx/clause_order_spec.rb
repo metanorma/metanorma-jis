@@ -33,8 +33,8 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
   end
 
   def ordered_sequence
-    [["p", "Rendered title"], ["p", "Before"], ["p", :pagebreak],
-     ["tbl", "Table body"], ["p", :pagebreak], ["p", "After"]]
+    [["p", "Rendered title"], ["p", "Before"], ["p", :section_break],
+     ["tbl", "Table body"], ["p", :section_break], ["p", "After"]]
   end
 
   def body_sequence(document = doc.model.to_xml)
@@ -48,6 +48,9 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
     breaks = block.xpath(".//*[local-name()='br' and " \
                          "@*[local-name()='type']='page']")
     return :pagebreak if breaks.any?
+
+    section = "./*[local-name()='pPr']/*[local-name()='sectPr']"
+    return :section_break if block.at_xpath(section)
 
     block.xpath(".//*[local-name()='t']").map(&:text).join
   end
@@ -197,8 +200,8 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
 
   def saved_sequence
     [
-      ["p", "Before"], ["p", "－ One"], ["p", "－ Two"], ["p", :pagebreak],
-      ["tbl", "Table body"], ["p", :pagebreak], ["p", "After"],
+      ["p", "Before"], ["p", "－ One"], ["p", "－ Two"], ["p", :section_break],
+      ["tbl", "Table body"], ["p", :section_break], ["p", "After"],
       ["p", "1. Annex"], ["sectPr", ""]
     ]
   end

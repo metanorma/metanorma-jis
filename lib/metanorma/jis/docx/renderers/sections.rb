@@ -5,17 +5,13 @@ module Metanorma
     module Docx
       module Renderers
         # Section renderers. Each handles one section model type and
-        # dispatches its child blocks via Registry.for_class.
+        # dispatches its child blocks through the document's registry.
 
         class SectionsContainerRenderer
           include Base
+
           def render(node)
-            children = Array(node.clause)
-            children.each { |clause| render_child(clause) }
-          end
-          def render_child(clause)
-            registry = Registry.new(doc: doc, resolver: resolver)
-            registry.render(clause)
+            Array(node.clause).each { |clause| registry.render(clause) }
           end
         end
 

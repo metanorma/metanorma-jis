@@ -9,12 +9,13 @@ module Metanorma
       class Walker
         attr_reader :registry
 
-        def initialize(doc:, resolver:)
-          @registry = Renderers::Registry.new(doc: doc, resolver: resolver)
+        def initialize(**)
+          @registry = Renderers::Registry.new(**)
         end
 
         def walk(node)
           return unless node
+
           if section?(node)
             walk_section(node)
           elsif block?(node)

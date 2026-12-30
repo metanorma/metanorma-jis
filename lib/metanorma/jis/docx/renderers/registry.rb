@@ -47,9 +47,13 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          def initialize(doc:, resolver:)
+          attr_reader :section_manager
+
+          def initialize(doc:, resolver:,
+                         section_manager: SectionManager.new(doc))
             @doc = doc
             @resolver = resolver
+            @section_manager = section_manager
             @instances = {}
           end
 
@@ -72,7 +76,7 @@ module Metanorma
 
           def build_renderer(renderer_symbol)
             klass = Renderers.const_get(renderer_symbol)
-            klass.new(doc: @doc, resolver: @resolver)
+            klass.new(doc: @doc, resolver: @resolver, registry: self)
           end
         end
       end

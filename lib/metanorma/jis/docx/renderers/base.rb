@@ -12,10 +12,11 @@ module Metanorma
         module Base
           attr_reader :doc, :resolver, :context
 
-          def initialize(doc:, resolver:, context: nil)
+          def initialize(doc:, resolver:, context: nil, registry: nil)
             @doc = doc
             @resolver = resolver
             @context = context
+            @registry = registry
           end
 
           # Render a model node into the doc. Subclasses override this.
@@ -29,6 +30,10 @@ module Metanorma
             @inline_renderer ||= InlineRenderer.new(resolver)
             @inline_renderer.render(node, para)
             para
+          end
+
+          def registry
+            @registry ||= Registry.new(doc: doc, resolver: resolver)
           end
 
           def build_paragraph(text, style:)
