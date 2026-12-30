@@ -14,18 +14,22 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do
     Nokogiri::XML(read_part(template, "word/styles.xml"))
   end
 
-  let(:source) do
-    File.expand_path(
-      "../../../../reference-docs/JDT2019/ﾚｲｱｳﾄ/JDT_本文.dotx", __dir__
-    )
-  end
+  let(:source_path) { "reference-docs/JDT2019/ﾚｲｱｳﾄ/JDT_本文.dotx" }
+  let(:source) { File.expand_path("../../../../#{source_path}", __dir__) }
 
   def read_part(path, part)
     Zip::File.open(path) { |archive| archive.read(part) }
   end
 
-  # styles.xml includes w:docDefaults.
-  %w[word/styles.xml word/numbering.xml].each do |part|
+  it "documents the body template source and rebuild command" do
+    readme = File.read(File.expand_path("../../../../README.adoc", __dir__))
+    instructions = readme[/^=== Template source$.*?(?=^== )/m]
+    command = "bundle exec ruby scripts/import_jdt2019_template.rb"
+    expect(instructions).to include(source_path, command)
+  end
+
+  # styles.xml includes w:docDefaults. The adapter clears the sample body.
+  %w[word/styles.xml word/numbering.xml word/document.xml].each do |part|
     it "preserves #{part} from the JDT2019 body template" do
       expect(read_part(template, part)).to eq(read_part(source, part))
     end

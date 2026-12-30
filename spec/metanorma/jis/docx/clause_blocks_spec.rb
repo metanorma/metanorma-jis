@@ -54,6 +54,30 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
     end
   end
 
+  it "separates adjacent paragraphs in a definition" do
+    dd = "<p>First sentence.</p><p>Second sentence.</p>"
+    expect(render("<dl><dt>key</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key: First sentence. Second sentence.",
+               resolver.paragraph_style(:definition)]])
+  end
+
+  it "separates list items from the surrounding definition paragraphs" do
+    dd = "<p>one</p><ul><li><p>x</p></li><li><p>y</p></li></ul><p>end</p>"
+    expect(render("<dl><dt>key</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key: one x y end", resolver.paragraph_style(:definition)]])
+  end
+
+  it "keeps inline text together in a definition without paragraphs" do
+    expect(render("<dl><dt>key</dt><dd>H<sub>2</sub>O</dd></dl>"))
+      .to eq([["key: H2O", resolver.paragraph_style(:definition)]])
+  end
+
+  it "adds spaces only at block boundaries in a mixed definition" do
+    dd = "H<sub>2</sub>O<ol><li><p>water</p></li><li><p>ice</p></li></ol>"
+    expect(render("<dl><dt>key</dt><dd>#{dd}</dd></dl>"))
+      .to eq([["key: H2O water ice", resolver.paragraph_style(:definition)]])
+  end
+
   {
     "name" => "<name>Listing</name>a\nb",
     "fmt-name" => "<fmt-name>T</fmt-name>a\nb",

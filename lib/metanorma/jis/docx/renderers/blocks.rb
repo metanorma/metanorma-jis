@@ -106,13 +106,33 @@ module Metanorma
         class DefinitionListRenderer
           include Base
 
+          Lists = Metanorma::Document::Components::Lists
+
           def render(node)
             style = resolver.paragraph_style(:definition)
             Array(node.dt).zip(Array(node.dd)) do |term, description|
               dt = Metanorma::Document::PlainText.call(term)
-              dd = Metanorma::Document::PlainText.call(description)
+              dd = description_text(description)
               doc << build_paragraph("#{dt}: #{dd}", style: style)
             end
+          end
+
+          private
+
+          def description_text(node)
+            return "" unless node
+
+            parts = node.each_mixed_content.map { |part| part_text(part) }
+            Metanorma::Document::PlainText.squash(parts.join)
+          end
+
+          def part_text(part)
+            return part if part.is_a?(String)
+
+            # OrderedList inherits UnorderedList. PlainText spaces array items.
+            content = part.is_a?(Lists::UnorderedList) ? part.listitem : part
+            text = Metanorma::Document::PlainText.call(content)
+            Registry::BLOCK_RENDERERS.key?(part.class.name) ? " #{text} " : text
           end
         end
 
