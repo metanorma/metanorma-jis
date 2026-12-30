@@ -2,6 +2,7 @@
 
 require "uniword"
 require "metanorma/document"
+require "moxml"
 
 module Metanorma
   module Jis
@@ -58,6 +59,10 @@ module Metanorma
         def render_element(node, para, formats)
           format = FORMATS[node.class]
           formats = formats + [format] if format
+          if node.is_a?(Inline::MathElement)
+            return add_text_run(para, math_text(node), formats)
+          end
+
           render(content(node), para, formats)
         end
 
@@ -65,7 +70,38 @@ module Metanorma
           return stem_content(node) if stem?(node)
           return plain_content(node) unless node.ordered? && node.element_order
 
-          node.each_mixed_content.to_a
+          display_children(node)
+        end
+
+        # Presentation XML keeps the source alongside its displayed copy.
+        # Match by id so unrelated links and references keep their labels.
+        def display_children(node)
+          children = node.each_mixed_content.to_a
+          sources = children.grep(Inline::SemxElement)
+          children.grep(Inline::FmtStemElement).each do |stem|
+            sources.concat(Array(stem.semx))
+          end
+          ids = sources.filter_map(&:source)
+          children.reject do |child|
+            mirrored?(child, ids) || alternate_math?(node, child)
+          end
+        end
+
+        def mirrored?(child, ids)
+          !ids.empty? && child.respond_to?(:id) && ids.include?(child.id)
+        end
+
+        # A rendered stem can include the source notation as well as
+        # localized text or MathML. Only the displayed form belongs in Word.
+        def alternate_math?(node, child)
+          child.is_a?(Inline::AsciimathElement) &&
+            node.is_a?(Inline::SemxElement) &&
+            (Array(node.math).any? || !Array(node.text).join.strip.empty?)
+        end
+
+        def math_text(math)
+          Moxml.parse(math.to_xml).xpath("//text()").map(&:text)
+            .reject { |text| text.strip.empty? }.join
         end
 
         # Both xref and eref can render as fmt-xref. The outer semx
@@ -116,7 +152,7 @@ module Metanorma
           encoding = encodings.find { |value| !Array(value).empty? }
           return encoding if encoding
 
-          return node.each_mixed_content.to_a if node.element_order
+          return display_children(node) if node.element_order
 
           plain_content(node)
         end

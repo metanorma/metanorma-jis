@@ -50,7 +50,9 @@ module Metanorma
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          @template_root ||= Uniword.load(@template_path)
+          @template_root ||= Uniword.load(@template_path).tap do |template|
+            @resolver = resolver.for_template(template)
+          end
           root = @template_root
           if root.body
             root.body.paragraphs.clear
