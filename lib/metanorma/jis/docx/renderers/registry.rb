@@ -48,12 +48,13 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          attr_reader :section_manager
+          attr_reader :section_manager, :language
 
-          def initialize(doc:, resolver:,
+          def initialize(doc:, resolver:, language: "ja",
                          section_manager: SectionManager.new(doc))
             @doc = doc
             @resolver = resolver
+            @language = language
             @section_manager = section_manager
             @instances = {}
           end

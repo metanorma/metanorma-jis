@@ -95,6 +95,7 @@ module Metanorma
         def render_body(model, doc)
           sections = SectionManager.new(doc)
           walker = Walker.new(doc: doc, resolver: @resolver,
+                              language: model.cover&.language,
                               section_manager: sections)
           walk_sections(model, walker)
           sections.finish
