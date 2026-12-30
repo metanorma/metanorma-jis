@@ -6,14 +6,28 @@ module Metanorma
   module Jis
     module Docx
       module Model
-        # Cover metadata for JIS documents. Single class with doctype-driven
-        # field presence — behavior is identical, only data varies. The cover
-        # layout is selected by `doctype` in the Adapter's CoverRenderer.
-        #
-        # Fields are populated from `<bibdata>` in the presentation XML. The
-        # Liquid templates in lib/metanorma/jis/boilerplate/ consume these
-        # fields when rendering the cover page.
+        # Cover metadata from presentation XML bibdata.
         class Cover < Lutaml::Model::Serializable
+          class Title < Metanorma::Document::Components::Inline::TitleWithAnnotationElement
+            attribute :language, :string
+            attribute :type, :string
+
+            xml do
+              element "title"
+              namespace Namespace
+              mixed_content
+              map_attribute "language", to: :language
+              map_attribute "type", to: :type
+            end
+
+            def self.for_language(titles, language)
+              localized = Array(titles).select { |t| t.language == language }
+              by_type = localized.group_by(&:type)
+              candidates = by_type.values_at("main", nil, "title-main")
+              candidates.compact.first&.first
+            end
+          end
+
           # `<doctype>` entry inside `<bibdata>/<ext>`. The presentation step
           # adds a localized label (`language="ja"`) next to the doctype code.
           class DoctypeEntry < Lutaml::Model::Serializable
@@ -50,29 +64,39 @@ module Metanorma
 
           class DocidentifierEntry < Lutaml::Model::Serializable
             attribute :type, :string
+            attribute :primary, :boolean
             attribute :value, :string
 
             xml do
               element "docidentifier"
               namespace Namespace
               map_attribute "type", to: :type
+              map_attribute "primary", to: :primary
               map_content to: :value
+            end
+
+            def self.preferred(entries)
+              ids = Array(entries)
+              entry = ids.find { |id| id.type == "JIS" } ||
+                ids.find(&:primary) || ids.first
+              entry&.value
             end
           end
 
           class Bibitem < Lutaml::Model::Serializable
-            attribute :docidentifier_entries, DocidentifierEntry, collection: true
+            attribute :docidentifier_entries, DocidentifierEntry,
+                      collection: true
+            attribute :titles, Title, collection: true
 
             def docidentifier
-              entry = docidentifier_entries.find { |id| id.type == "JIS" } ||
-                docidentifier_entries.first
-              entry&.value
+              DocidentifierEntry.preferred(docidentifier_entries)
             end
 
             xml do
               element "bibitem"
               namespace Namespace
               map_element "docidentifier", to: :docidentifier_entries
+              map_element "title", to: :titles
             end
           end
 
@@ -91,8 +115,9 @@ module Metanorma
 
             def adoption_degree
               case description
-              when /\Aidentical/ then :idt
-              when /\Amodified/ then :mod
+              when /\A(identical|IDT)\b/i then :idt
+              when /\A(modified|MOD)\b/i then :mod
+              when /\A(non-equivalent|not equivalent|NEQ)\b/i then :neq
               end
             end
           end
@@ -100,6 +125,9 @@ module Metanorma
           # `<bibdata>/<ext>`: doctype and structured identifier metadata.
           class Ext < Lutaml::Model::Serializable
             attribute :doctype_entries, DoctypeEntry, collection: true
+            attribute :subdoctype, :string
+            attribute :drafter, :string
+            attribute :proposer, :string
             attribute :structuredidentifier, StructuredIdentifier
 
             # The unlocalized entry is the doctype code; fall back to the
@@ -114,6 +142,9 @@ module Metanorma
               element "ext"
               namespace Namespace
               map_element "doctype", to: :doctype_entries
+              map_element "subdoctype", to: :subdoctype
+              map_element "drafter", to: :drafter
+              map_element "proposer", to: :proposer
               map_element "structuredidentifier", to: :structuredidentifier
             end
           end
@@ -131,10 +162,12 @@ module Metanorma
           attribute :doctype, :string
           attribute :ext, Ext
           attribute :docidentifier, :string
+          attribute :docidentifier_entries, DocidentifierEntry, collection: true
           attribute :docidentifier_undated, :string
           attribute :docnumber, :string
           attribute :year, :string
           attribute :committee, :string
+          attribute :titles, Title, collection: true
           attribute :title_ja, :string
           attribute :title_en, :string
           attribute :intl_alignment, :symbol
@@ -145,6 +178,19 @@ module Metanorma
           # An explicit `doctype:` wins; otherwise it is read from `<ext>`.
           def doctype
             super || ext&.doctype
+          end
+
+          def docidentifier
+            @docidentifier ||
+              DocidentifierEntry.preferred(docidentifier_entries)
+          end
+
+          def title_ja(formatted: false)
+            @title_ja || title_for("ja", formatted)
+          end
+
+          def title_en(formatted: false)
+            @title_en || title_for("en", formatted)
           end
 
           # An explicit `intl_alignment:` wins; otherwise it is read from the
@@ -159,12 +205,14 @@ module Metanorma
           def parent_docidentifier
             return @parent_docidentifier if @parent_docidentifier
 
-            parent = updated_docidentifier || amendment_base_identifier
+            parent = updated_standard&.docidentifier ||
+              amendment_base_identifier
             parent&.sub(/\AJIS\s+/, "")
           end
 
           def amendment_number
-            @amendment_number || ext&.structuredidentifier&.project_number&.amendment
+            identifier = ext&.structuredidentifier
+            @amendment_number || identifier&.project_number&.amendment
           end
 
           def valid_doctype?
@@ -180,7 +228,13 @@ module Metanorma
           end
 
           def amendment?
-            ["amendment", "technical-corrigendum"].include?(doctype)
+            ["amendment", "technical-corrigendum"].include?(routing_doctype)
+          end
+
+          def routing_doctype
+            return ext.subdoctype if JIS_DOCTYPES.include?(ext&.subdoctype)
+
+            doctype || "japanese-industrial-standard"
           end
 
           def modified_adoption?
@@ -194,16 +248,26 @@ module Metanorma
           xml do
             element "bibdata"
             map_element "ext", to: :ext
+            map_element "title", to: :titles
             map_element "relation", to: :relations
-            map_element "docidentifier", to: :docidentifier
+            map_element "docidentifier", to: :docidentifier_entries
             map_element "docnumber", to: :docnumber
           end
 
           private
 
-          def updated_docidentifier
-            update = relations.find { |relation| relation.type == "updates" }
-            update&.bibitem&.docidentifier
+          def title_for(language, formatted)
+            title = Title.for_language(titles, language)
+            if !title && amendment?
+              title = Title.for_language(updated_standard&.titles, language)
+            end
+            return title if formatted || !title
+
+            Metanorma::Document::PlainText.call(title)
+          end
+
+          def updated_standard
+            relations.find { |relation| relation.type == "updates" }&.bibitem
           end
 
           # AsciiDoc :updates: can supply the base only in the amendment ID.

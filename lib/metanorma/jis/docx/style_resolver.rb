@@ -8,8 +8,9 @@ module Metanorma
       class StyleResolver
         attr_reader :mapping
 
-        def initialize(mapping_data = StyleMapping.load_mapping)
+        def initialize(mapping_data = StyleMapping.load_mapping, ids: {})
           @mapping = mapping_data
+          @ids = ids
         end
 
         # A styleId is local to its template. For instance, ae is a group
@@ -19,7 +20,15 @@ module Metanorma
           names = mapping.fetch("paragraph_style_names", {})
           overrides = names.transform_values { |name| ids[name] }
           paragraphs = mapping.fetch("paragraph_styles").merge(overrides)
-          self.class.new(mapping.merge("paragraph_styles" => paragraphs))
+          self.class.new(mapping.merge("paragraph_styles" => paragraphs),
+                         ids: ids)
+        end
+
+        def paragraph_style_by_name(name)
+          @ids.fetch(name) do
+            raise Errors::UnknownStyleError,
+                  "no paragraph style named #{name.inspect}"
+          end
         end
 
         def paragraph_style(key)

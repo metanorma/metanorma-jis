@@ -24,10 +24,10 @@ module Metanorma
 
         def convert(xml_input, output_path)
           model = parse_xml(xml_input)
-          select_template(model.cover) if @route_amendments
+          route = select_template(model.cover)
           doc = create_document
           template_section = doc.model.body.section_properties
-          visit_root(model, doc)
+          visit_root(model, doc, route)
           save_document(doc.model, output_path)
         ensure
           # The cached template is reused on the next conversion.
@@ -37,13 +37,18 @@ module Metanorma
         private
 
         def select_template(cover)
-          path = if cover&.amendment?
-                   TemplateRouter.route(cover).body
-                 else
-                   StyleMapping.template_path(:jis)
-                 end
+          # Inherited ISO doctypes without a JIS variant use the standard cover.
+          if cover
+            route = TemplateRouter.route(
+              cover, fallback: "japanese-industrial-standard"
+            )
+          end
+          return route unless @route_amendments
+
+          path = cover&.amendment? ? route.body : StyleMapping.template_path
           @template_root = nil if @template_path != path
           @template_path = path
+          route
         end
 
         def parse_xml(source)
@@ -61,46 +66,33 @@ module Metanorma
         end
 
         def create_document
+          root = @template_root ||= load_template
+          Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
+          Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
+        end
+
+        def load_template
           unless @template_path && File.exist?(@template_path)
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          @template_root ||= Uniword.load(@template_path).tap do |template|
+          Uniword.load(@template_path).tap do |template|
             @resolver = resolver.for_template(template)
           end
-          root = @template_root
-          if root.body
-            root.body.paragraphs.clear
-            root.body.tables.clear
-            root.body.structured_document_tags.clear
-            root.body.bookmark_starts.clear
-            root.body.bookmark_ends.clear
-            root.body.element_order = [] if root.body.element_order
-          end
-          Uniword::Builder::DocumentBuilder.new(root,
-                                                allocator: root.allocator)
         end
 
-        def visit_root(model, doc)
-          render_cover(model, doc)
-          doc.page_break if model.cover
-          render_body(model, doc)
-        end
-
-        def render_cover(model, doc)
-          return unless model.cover
-
-          cover = CoverRenderer.new(@resolver)
-          cover.render(model.cover, doc)
-        end
-
-        def render_body(model, doc)
+        def visit_root(model, doc, route)
+          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
           if model.cover&.amendment?
             opening = Renderers::AmendmentOpeningRenderer.new(
               doc: doc, resolver: @resolver,
             )
             opening.render(model.cover)
           end
+          render_body(model, doc)
+        end
+
+        def render_body(model, doc)
           sections = SectionManager.new(doc)
           walker = Walker.new(doc: doc, resolver: @resolver,
                               section_manager: sections)
