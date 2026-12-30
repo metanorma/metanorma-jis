@@ -63,9 +63,7 @@ RSpec.describe Metanorma::Jis::Converter do
         <address>東京都港区三田3-13-12</address>
         <phone>03-0000-0000</phone>
       </drafter>
-      <drafter>
-        <name>Second drafter &amp; Co</name>
-      </drafter>
+      <drafter>Second drafter &amp; Co</drafter>
       <patent state="confirmed">
         <holder-name>First holder</holder-name>
         <holder-address>東京都港区三田3-13-12</holder-address>

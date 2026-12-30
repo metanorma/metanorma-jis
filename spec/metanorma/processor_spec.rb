@@ -175,13 +175,13 @@ RSpec.describe Metanorma::Jis::Processor do
   it "writes the shared :doc and :docx target one at a time" do
     running = 0
     peak = 0
-    adapter = instance_double(IsoDoc::Jis::Docx::Adapter)
+    adapter = instance_double(Metanorma::Jis::Docx::Adapter)
     allow(adapter).to receive(:convert) do
       peak = [peak, running += 1].max
       sleep 0.2
       running -= 1
     end
-    allow(IsoDoc::Jis::Docx::Adapter).to receive(:new).and_return(adapter)
+    allow(Metanorma::Jis::Docx::Adapter).to receive(:new).and_return(adapter)
     %i[doc docx].map do |format|
       Thread.new do
         processor.output(inputxml, "test.xml", "test.docx", format)

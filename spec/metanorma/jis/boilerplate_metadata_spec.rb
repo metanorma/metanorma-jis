@@ -30,18 +30,23 @@ RSpec.describe Metanorma::Jis::Cleanup do
   it "keeps the default text without the metadata" do
     output = copyright_statement("")
     expect(output[0]).to start_with("主 務 大 臣:経済産業大臣 " \
-                                    "制定:昭和 26.10.31 改正:")
+                                    "制定: 改正:")
     expect(output[2..3])
       .to eq(["原 案 作 成 者:一般財団法人日本規格協会",
-              "(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル " \
-              "TEL 03-4231-8530)"])
+              "(〒108-0073 東京都港区三田 3-11-28 三田Avanti " \
+              "TEL 050-1742-6017)"])
+  end
+
+  it "takes the 制定 date from the published date without an issued date" do
+    output = copyright_statement(":published-date: 2000-02-01")
+    expect(output[0]).to include("制定:平成十二年2月1日 改正:")
   end
 
   it "keeps the default address for a drafter given without one" do
     output = copyright_statement(":drafter: 一般社団法人第一協会")
     expect(output[2..3])
       .to eq(["原 案 作 成 者:一般社団法人第一協会",
-              "(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル " \
-              "TEL 03-4231-8530)"])
+              "(〒108-0073 東京都港区三田 3-11-28 三田Avanti " \
+              "TEL 050-1742-6017)"])
   end
 end

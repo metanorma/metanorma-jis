@@ -14,9 +14,8 @@ module Metanorma
 
       def committee_contributors(node, xml, default, opt); end
 
-      # :continued-date: is 継続年月日; the other JIS dates have standoc types
       def datetypes
-        super + %w[continued]
+        super + %w[gazette publication continuation expiry]
       end
 
       # 統合 and 分割; 廃止 is the inherited obsoletes
@@ -24,10 +23,16 @@ module Metanorma
         super + %w[merges splits]
       end
 
-      # Element order follows BibDataExtensionType in relaton-jis.rng
+      COVER_FIELDS = %w[classification investigative-organization-chair
+                        investigative-committee-chair].freeze
+
       def metadata_ext(node, xml)
         super
         metadata_ext_jis(node, xml)
+        COVER_FIELDS.each do |field|
+          add_noko_elem(xml, field, node.attr(field))
+        end
+        add_noko_elem(xml, "same-year-revision", revision_same_year?(node).to_s)
       end
 
       def metadata_ext_jis(node, xml)
@@ -78,12 +83,20 @@ module Metanorma
 
       def metadata_drafters(node, xml)
         attr_suffixes(node, "drafter").each do |i|
-          given_attr(node, "drafter#{i}") or next
-          xml.drafter do |d|
-            add_noko_elem(d, "name", node.attr("drafter#{i}"))
-            add_noko_elem(d, "address", node.attr("drafter-address#{i}"))
-            add_noko_elem(d, "phone", node.attr("drafter-phone#{i}"))
-          end
+          given_attr(node, "drafter#{i}") and metadata_drafter(node, xml, i)
+        end
+      end
+
+      # Plain text, unless an address or phone is given
+      def metadata_drafter(node, xml, idx)
+        name = node.attr("drafter#{idx}")
+        address = given_attr(node, "drafter-address#{idx}")
+        phone = given_attr(node, "drafter-phone#{idx}")
+        address || phone or return add_noko_elem(xml, "drafter", name)
+        xml.drafter do |d|
+          add_noko_elem(d, "name", name)
+          add_noko_elem(d, "address", address)
+          add_noko_elem(d, "phone", phone)
         end
       end
 
@@ -303,8 +316,8 @@ module Metanorma
       end
 
       def revision_same_year?(node)
-        node.attr?("revision-same-year") &&
-          node.attr("revision-same-year") != "false"
+        flag = node.attr("same-year-revision") || node.attr("revision-same-year")
+        flag && flag != "false"
       end
 
       def iso_id_params_add(node)

@@ -1,18 +1,18 @@
 == copyright-statement
 
-主 務 大 臣:{{ competent_minister | join: "，" | default: "経済産業大臣" }} 制定:{{ issueddate | default: "昭和 26.10.31" }} 改正:{{ revdate }}
+主 務 大 臣:{{ competent_minister | join: "，" | default: "経済産業大臣" }} 制定:{{ issueddate | default: publisheddate }} 改正:{{ revdate }}
 
 官 報 掲 載 日:{{ announceddate }}
 
 {% for d in drafter %}
 原 案 作 成 者:{{ d.name }}
 
-({% if d.address %}{{ d.address }}{% if d.phone %} TEL {{ d.phone }}{% endif %}{% else %}〒108-0073 東京都港区三田 3-13-12 三田 MT ビル TEL {{ d.phone | default: "03-4231-8530" }}{% endif %})
+({% if d.address %}{{ d.address }}{% if d.phone %} TEL {{ d.phone }}{% endif %}{% else %}〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL {{ d.phone | default: "050-1742-6017" }}{% endif %})
 
 {% else %}
 原 案 作 成 者:一般財団法人日本規格協会
 
-(〒108-0073 東京都港区三田 3-13-12 三田 MT ビル TEL 03-4231-8530)
+(〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL 050-1742-6017)
 
 {% endfor %}
 
