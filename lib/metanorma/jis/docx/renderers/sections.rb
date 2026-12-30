@@ -21,6 +21,7 @@ module Metanorma
 
         class ReferencesRenderer
           include Base
+
           def render(node)
             title = build_paragraph("引用規格", style: bibliography_style_id)
             doc << title
@@ -29,8 +30,10 @@ module Metanorma
                                      style: biblio_entry_style_id)
             end
           end
+
           def bibliography_style_id = resolver.lookup(:bibliography) || "aff1"
           def biblio_entry_style_id = resolver.lookup(:biblio_entry) || "af"
+
           def bib_text(bib)
             id = Array(bib.docidentifier).join
             title = Array(bib.title).join
@@ -40,49 +43,62 @@ module Metanorma
 
         class TermSectionRenderer
           include Base
+
           def render(node)
             Array(node.term).each do |term|
               render_term(term)
             end
           end
+
           def render_term(term)
             preferred = term.preferred
             text = preferred ? Array(preferred.text).join : ""
             doc << build_paragraph(text, style: term_style_id)
           end
+
           def term_style_id = resolver.lookup(:terms) || "af"
         end
 
         class DefinitionsRenderer
           include Base
-          def render(node)
+
+          def render(_node)
             title = build_paragraph("定義", style: heading_style_id(1))
             doc << title
           end
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
+
+          def heading_style_id(level)
+            resolver.lookup(:"heading#{level}") || "afffff4"
+          end
         end
 
-        class CommentaryRenderer
-          include Base
-          def render(node)
-            title = build_paragraph("解説", style: heading_style_id(1))
-            doc << title
+        class CommentaryRenderer < ClauseRenderer
+          def render_title(node)
+            return super if node.fmt_title || node.title
+
+            doc << build_paragraph("解説", style: heading_style_id(1))
           end
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
         end
 
         class IndexRenderer
           include Base
+
           def render(node)
-            title = build_paragraph("索引", style: heading_style_id(1))
-            doc << title
+            title = resolver.paragraph_style(:heading1)
+            doc << build_paragraph("索引", style: title)
+            style = resolver.paragraph_style(:body_text)
+            entries(node).each do |text|
+              doc << build_paragraph(text, style: style)
+            end
           end
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
+
+          def entries(node) = Array(node.kana_index) + Array(node.latin_index)
         end
 
         class AmendRenderer
           include Base
-          def render(node)
+
+          def render(_node)
             doc << build_paragraph("[amend]", style: "af")
           end
         end

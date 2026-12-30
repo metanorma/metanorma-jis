@@ -11,8 +11,8 @@ RSpec.describe "JIS DOCX landscape sections", type: :feature do
     File.read(File.expand_path("../../../fixtures/jis_landscape.xml", __dir__))
   end
   let(:body) { render(source) }
-  let(:portrait) { ["portrait", 11_906, 16_838] }
-  let(:landscape) { ["landscape", 16_838, 11_906] }
+  let(:portrait) { ["portrait", 11_907, 16_840] }
+  let(:landscape) { ["landscape", 16_840, 11_907] }
 
   def template
     document_body(adapter.template_path)

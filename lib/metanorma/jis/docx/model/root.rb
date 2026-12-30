@@ -7,7 +7,20 @@ module Metanorma
     module Docx
       module Model
         class Root < Lutaml::Model::Serializable
+          class Preface < Lutaml::Model::Serializable
+            attribute :foreword, Sections::JisClauseSection
+            attribute :introduction, Sections::JisClauseSection
+
+            xml do
+              element "preface"
+              namespace Namespace
+              map_element "foreword", to: :foreword
+              map_element "introduction", to: :introduction
+            end
+          end
+
           attribute :cover, Cover
+          attribute :preface, Preface
           attribute :foreword, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :introduction, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :sections, Metanorma::Jis::Docx::Model::Sections::JisSections
@@ -22,6 +35,7 @@ module Metanorma
             namespace Namespace
 
             map_element "bibdata", to: :cover
+            map_element "preface", to: :preface
             map_element "foreword", to: :foreword
             map_element "introduction", to: :introduction
             map_element "sections", to: :sections

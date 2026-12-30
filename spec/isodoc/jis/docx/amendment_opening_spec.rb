@@ -21,17 +21,16 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   def body_opening(document)
     paragraphs = document.body.paragraphs
-    page_break = paragraphs.index do |paragraph|
-      paragraph.runs.any? do |run|
-        Array(run.break).any? { |br| br.type == "page" }
-      end
+    front_end = paragraphs.index do |paragraph|
+      section = paragraph.properties&.section_properties
+      section&.page_numbering&.fmt == "lowerLetter"
     end
-    paragraphs.drop(page_break + 1).first(4)
+    paragraphs.drop(front_end + 1).first(4)
   end
 
   let(:expected_opening) do
     [
-      ["追補1の序文", "affffffffa"],
+      ["追補1の序文", "afffffff8"],
       ["X 0001:2020を，次のように改正する。", "af5"],
       ["", "af6"],
       ["（以下，改正内容）", "af5"],
@@ -79,7 +78,7 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   it "omits the 序文 paragraph for an ordinary standard" do
     sample = document_for(fixture("jis_sample.xml"))
-    styles = sample.body.paragraphs.map(&:style)
-    expect(styles).not_to include("affffffffa")
+    styles = sample.body.paragraphs.filter_map { |p| p.style&.value }
+    expect(styles).not_to include("afffffff8")
   end
 end

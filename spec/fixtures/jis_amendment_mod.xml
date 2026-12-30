@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+  <bibdata>
+    <docidentifier type="JIS">X 0001:2020/AMD 1:2026</docidentifier>
+    <relation type="adoptedFrom">
+      <description>modified adopted from</description>
+      <bibitem><docidentifier type="ISO">ISO 1234:2020</docidentifier></bibitem>
+    </relation>
+    <ext>
+      <doctype>amendment</doctype>
+      <doctype language="ja">追補</doctype>
+      <structuredidentifier>
+        <project-number amendment="1">X 0001</project-number>
+      </structuredidentifier>
+    </ext>
+  </bibdata>
+  <preface><foreword><title>まえがき</title><p>追補の概要</p></foreword></preface>
+  <sections><clause><title>適用範囲</title><p>改正後の本文</p></clause></sections>
+</jis-standard>

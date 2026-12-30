@@ -5,39 +5,29 @@ require "uniword"
 module Metanorma
   module Jis
     module Docx
-      # Converts a JIS presentation XML to DOCX via Uniword. Mirrors
-      # IsoDoc::Iso::Docx::Adapter:
-      #
-      #   metanorma-jis model → Adapter → Uniword builders → DOCX
-      #
-      # The Adapter loads a template DOCX via Uniword.load, clears the
-      # body, walks the typed model via Renderers::Registry, and saves
-      # via DocumentWriter.
+      # Render into a fresh body package so that styles and relationships
+      # always belong to the current document's routed template.
       class Adapter
         attr_reader :resolver, :template_path
 
-        def initialize(template: :jis, template_path: nil)
-          @template_path = template_path || StyleMapping.template_path(template)
+        def initialize(template: nil, template_path: nil)
+          @override = template_path
+          @override ||= StyleMapping.template_path(template) if template
+          @template_path = @override || StyleMapping.template_path
           @resolver = StyleResolver.new
         end
 
         def convert(xml_input, output_path)
-          model = parse_xml(xml_input)
+          model = Model::Root.from_xml(read_source(xml_input))
+          paths = TemplateRouter.route(model.cover) if model.cover
+          @template_path = @override || paths&.body ||
+            StyleMapping.template_path
           doc = create_document
-          template_section = doc.model.body.section_properties
-          visit_root(model, doc)
+          render(model, doc, paths)
           save_document(doc.model, output_path)
-        ensure
-          # The cached template is reused on the next conversion.
-          doc.model.body.section_properties = template_section if doc
         end
 
         private
-
-        def parse_xml(source)
-          xml = read_source(source)
-          Model::Root.from_xml(xml)
-        end
 
         def read_source(source)
           case source
@@ -49,80 +39,53 @@ module Metanorma
         end
 
         def create_document
-          unless @template_path && File.exist?(@template_path)
+          unless File.exist?(@template_path)
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          @template_root ||= Uniword.load(@template_path).tap do |template|
-            @resolver = resolver.for_template(template)
-          end
-          root = @template_root
-          if root.body
-            root.body.paragraphs.clear
-            root.body.tables.clear
-            root.body.structured_document_tags.clear
-            root.body.bookmark_starts.clear
-            root.body.bookmark_ends.clear
-            root.body.element_order = [] if root.body.element_order
-          end
-          Uniword::Builder::DocumentBuilder.new(root,
-                                                allocator: root.allocator)
+          doc = Uniword::Builder::DocumentBuilder.from_file(@template_path)
+          @resolver = StyleResolver.new.for_template(doc.model)
+          doc
         end
 
-        def visit_root(model, doc)
-          render_cover(model, doc)
-          doc.page_break if model.cover
-          render_body(model, doc)
-        end
-
-        def render_cover(model, doc)
-          return unless model.cover
-
-          cover = CoverRenderer.new(@resolver)
-          cover.render(model.cover, doc)
-        end
-
-        def render_body(model, doc)
-          if model.cover&.amendment?
-            opening = Renderers::AmendmentOpeningRenderer.new(
-              doc: doc, resolver: @resolver,
-            )
-            opening.render(model.cover)
-          end
+        def render(model, doc, paths)
           sections = SectionManager.new(doc)
-          walker = Walker.new(doc: doc, resolver: @resolver,
+          Uniword::Builder::DocumentBuilder.clear_body_content(doc.model.body)
+          walker = Walker.new(doc: doc, resolver: resolver,
                               section_manager: sections)
-          walk_sections(model, walker)
+          render_front(model, paths, doc, walker, sections) if paths
+          render_body(model, doc, walker)
+          render_companions(model, paths, walker, sections) if paths
           sections.finish
         end
 
-        def walk_sections(model, walker)
-          walk_sections_container(model, walker)
-          walk_annexes(model, walker)
+        def render_front(model, paths, doc, walker, sections)
+          sections.start_part(:cover, Uniword.load(paths.cover))
+          CoverRenderer.new(resolver).render(model.cover, doc)
+          sections.start_part(:front_matter)
+          front = model.preface || model
+          walker.walk(front.foreword)
+          walker.walk(front.introduction)
+          sections.start_part(:body)
         end
 
-        def walk_preface(model, walker)
-          preface = model.preface
-          return unless preface
-
-          registry = Renderers::Registry.new(doc: walker.registry,
-                                             resolver: @resolver)
-          begin
-            registry.render(preface)
-          rescue StandardError
-            nil
+        def render_body(model, doc, walker)
+          if model.cover&.amendment?
+            Renderers::AmendmentOpeningRenderer.new(doc: doc,
+                                                    resolver: resolver)
+              .render(model.cover)
           end
-        end
-
-        def walk_sections_container(model, walker)
-          sections = model.sections
-          return unless sections
-
-          walker.walk(sections)
-        end
-
-        def walk_annexes(model, walker)
+          walker.walk(model.sections)
           Array(model.annex).each { |annex| walker.walk(annex) }
+        end
+
+        def render_companions(model, paths, walker, sections)
+          companions = { commentary: model.commentary, index: model.index }
+          paths.companions.each do |path|
+            kind = File.basename(path, ".docx").to_sym
+            sections.start_part(kind, Uniword.load(path))
+            Array(companions.fetch(kind)).each { |node| walker.walk(node) }
+          end
         end
 
         def save_document(model, output_path)

@@ -7,39 +7,35 @@ module Metanorma
       # sectPr closes the preceding content, and the body's sectPr describes
       # the final section.
       class SectionManager
-        SECTION_LAYOUTS = {
-          portrait: { orientation: :portrait, headers: true, footers: true },
-          landscape: { orientation: :landscape, headers: true, footers: true },
-          cover: { page_numbering: nil, headers: false, footers: false },
-          front_matter: { page_numbering: :lower_letter, headers: true,
-                          footers: true },
-          body: { page_numbering: :decimal, headers: true, footers: true },
-          commentary: { page_numbering: :decimal_restart, headers: true,
-                        footers: true },
+        NUMBERING = {
+          cover: nil, front_matter: :lower_letter, body: :decimal,
+          commentary: :decimal_restart, index: nil
         }.freeze
-
-        PAGE_WIDTH_A4 = 11_906
-        PAGE_HEIGHT_A4 = 16_838
-        TEMPLATE_PROPERTIES = %i[header_references footer_references title_pg
-                                 columns doc_grid footnote_columns].freeze
-        PAGE_MARGINS = {
-          # JDT2023/ひな形/A4縦 blanks and data/jis/template.docx, in twips.
-          portrait: { top: 1644, bottom: 1588, left: 1247, right: 1247,
-                      header: 907, footer: 1134, gutter: 0 },
-          # JDT2023/ひな形/A4横/A4横白紙ひな形.docx page setup, in twips.
-          landscape: { top: 1247, bottom: 1247, left: 1588, right: 1644,
-                       header: 0, footer: 0, gutter: 0 },
-        }.freeze
+        ORIENTATIONS = %i[portrait landscape].freeze
 
         def initialize(doc)
           @doc = doc
           @template = doc.model.body.section_properties
+          @front_matter = first_section(doc.model)
+        end
+
+        def start_part(layout, source = nil)
+          insert_section_break(@layout) if @layout
+          @layout = layout
+          @orientation = nil
+          @part = if source
+                    import_section(source)
+                  elsif layout == :front_matter
+                    @front_matter
+                  else
+                    @template
+                  end
         end
 
         def page_break(orientation)
           current = @orientation || :portrait
           target = orientation&.to_sym
-          return @doc.page_break unless %i[portrait landscape].include?(target)
+          return @doc.page_break unless ORIENTATIONS.include?(target)
           return @doc.page_break if target == current
 
           insert_section_break(current)
@@ -47,48 +43,94 @@ module Metanorma
         end
 
         def finish
-          return unless @orientation
+          return unless @layout || @orientation
 
-          layout = SECTION_LAYOUTS.fetch(@orientation)
-          @doc.model.body.section_properties = build_sect_pr(layout)
+          @doc.model.body.section_properties = properties(@layout, @orientation)
         end
 
-        # Inserts a section break with the given layout.
-        # Binds headers/footers from the template when configured.
-        def insert_section_break(layout_key)
-          layout = SECTION_LAYOUTS[layout_key]
-          return unless layout
-
-          para = Uniword::Builder::ParagraphBuilder.new
-          para.model.properties = Uniword::Wordprocessingml::ParagraphProperties.new(
-            section_properties: build_sect_pr(layout),
-          )
-          @doc << para
+        def insert_section_break(layout)
+          if ORIENTATIONS.include?(layout)
+            append_break(properties(@layout, layout))
+          elsif NUMBERING.key?(layout)
+            append_break(properties(layout, @orientation))
+          end
         end
 
         private
 
-        def build_sect_pr(layout)
-          props = template_properties
-          props.header_references.clear unless layout[:headers]
-          props.footer_references.clear unless layout[:footers]
-          props.page_numbering = page_numbering(layout[:page_numbering])
-          apply_page_setup(props, layout[:orientation])
+        # Cover and index templates contain further sample sections. Their
+        # opening section carries the running matter for the part. The body
+        # template starts with the preface and ends with the main text.
+        def first_section(source)
+          source.body.paragraphs.each do |paragraph|
+            section = paragraph.properties&.section_properties
+            return section if section
+          end
+          source.body.section_properties
+        end
+
+        # Let Uniword register each part in the destination package and
+        # allocate the new relationship IDs, including repeated default types.
+        def import_section(source)
+          section = copy_section(first_section(source))
+          parts = source.header_footer_parts.to_h { |part| [part.r_id, part] }
+          builder = Uniword::Builder::SectionBuilder.new(document: @doc.model)
+          import_parts(section, parts, builder)
+          section
+        end
+
+        def import_parts(section, parts, builder)
+          refs = section.header_references + section.footer_references
+          refs.each do |ref|
+            import_part(builder, parts.fetch(ref.r_id), ref.type)
+          end
+          section.header_references = builder.model.header_references
+          section.footer_references = builder.model.footer_references
+        end
+
+        def import_part(builder, part, type)
+          builder.public_send(part.kind, type: type) do |destination|
+            part.content.paragraphs.each do |paragraph|
+              destination << paragraph
+            end
+            part.content.tables.each { |table| destination << table }
+          end
+        end
+
+        def append_break(section)
+          para = Uniword::Builder::ParagraphBuilder.new
+          para.model.properties = Uniword::Wordprocessingml::ParagraphProperties.new(
+            section_properties: section,
+          )
+          @doc << para
+        end
+
+        def copy_section(template)
+          klass = Uniword::Wordprocessingml::SectionProperties
+          template ? klass.from_xml(template.to_xml) : klass.new
+        end
+
+        def properties(layout, orientation)
+          props = copy_section(@part || @template)
+          props.element_order = nil
+          props.page_numbering = page_numbering(NUMBERING[layout])
+          orient(props, orientation) if orientation && props.page_size
           props
         end
 
-        def apply_page_setup(props, orientation)
-          props.page_size = page_size(orientation || :portrait)
-          props.page_margins = Uniword::Wordprocessingml::PageMargins.new(
-            **margins(orientation),
-          )
+        def orient(props, orientation)
+          size = props.page_size
+          size.orientation = orientation.to_s
+          return unless orientation == :landscape
+
+          size.width, size.height = size.height, size.width
+          rotate_margins(props.page_margins) if props.page_margins
         end
 
-        def margins(orientation)
-          return PAGE_MARGINS.fetch(orientation) if orientation
-
-          { top: 1797, bottom: 1797, left: 1440, right: 1440,
-            header: 851, footer: 992 }
+        def rotate_margins(margins)
+          margins.top, margins.right, margins.bottom, margins.left =
+            margins.left, margins.top, margins.right, margins.bottom
+          margins.header = margins.footer = 0
         end
 
         def page_numbering(numbering)
@@ -98,26 +140,6 @@ module Metanorma
             fmt: numbering == :lower_letter ? "lowerLetter" : "decimal",
             start: numbering == :decimal_restart ? 1 : nil,
           )
-        end
-
-        def page_size(layout)
-          dimensions = [PAGE_WIDTH_A4, PAGE_HEIGHT_A4]
-          dimensions.reverse! if layout == :landscape
-          Uniword::Wordprocessingml::PageSize.new(
-            width: dimensions.first, height: dimensions.last,
-            orientation: layout.to_s
-          )
-        end
-
-        def template_properties
-          props = Uniword::Wordprocessingml::SectionProperties.new
-          return props unless @template
-
-          copy = Uniword::Wordprocessingml::SectionProperties.from_xml(@template.to_xml)
-          TEMPLATE_PROPERTIES.each do |name|
-            props.public_send("#{name}=", copy.public_send(name))
-          end
-          props
         end
       end
     end

@@ -35,8 +35,8 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
       .to change { root.body.paragraphs.size }.by(1)
   end
 
-  { portrait: %w[11906 16838],
-    landscape: %w[16838 11906] }.each do |orientation, dimensions|
+  { portrait: %w[11907 16840],
+    landscape: %w[16840 11907] }.each do |orientation, dimensions|
     context "with a #{orientation} break" do
       let(:section) do
         manager.insert_section_break(orientation)
@@ -112,11 +112,17 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(last_section.page_numbering).to be_nil
   end
 
-  it "keeps the cover free of running heads and page numbering",
+  def cover_template
+    path = Metanorma::Jis::Docx::StyleMapping.template_path(:"cover-jis")
+    Uniword.load(path)
+  end
+
+  it "keeps the cover template's copyright footers and no page numbering",
      :aggregate_failures do
-    manager.insert_section_break(:cover)
+    manager.start_part(:cover, cover_template)
+    manager.start_part(:front_matter)
     expect(last_section.header_references).to be_empty
-    expect(last_section.footer_references).to be_empty
+    expect(last_section.footer_references.map(&:type)).to eq(%w[default first])
     expect(last_section.page_numbering).to be_nil
   end
 
@@ -139,13 +145,12 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     end
   end
 
-  %i[cover front_matter body commentary].each do |layout|
+  %i[cover front_matter body commentary index].each do |layout|
     it "preserves the #{layout} page setup", :aggregate_failures do
       manager.insert_section_break(layout)
-      expect(last_section.page_size.width).to eq(11_906)
-      expect(last_section.page_size.height).to eq(16_838)
-      margins = [1797, 1797, 1440, 1440, 851, 992]
-      expect(margins_of(last_section).first(6)).to eq(margins)
+      source = root.body.section_properties
+      expect(last_section.page_size.to_xml).to eq(source.page_size.to_xml)
+      expect(margins_of(last_section)).to eq(margins_of(source))
     end
   end
 end
