@@ -9,9 +9,13 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
   # so an unused template header cannot satisfy a running-head assertion.
   # rubocop:disable-next RSpec/BeforeAfterAll
   before(:context) do
+    render(source)
+  end
+
+  def render(xml)
     Dir.mktmpdir do |dir|
       output = File.join(dir, "sections.docx")
-      Metanorma::Jis::Docx::Adapter.new.convert(source, output)
+      Metanorma::Jis::Docx::Adapter.new.convert(xml, output)
       Zip::File.open(output) { |package| read_package(package) }
     end
   end
@@ -120,5 +124,42 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
 
   it "supplies both page offsets" do
     expect(properties).to include("解説P" => "1", "索P" => "1")
+  end
+
+  def presentation_source
+    <<~XML
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <bibdata><docidentifier type="JIS">Z 1234:2026</docidentifier></bibdata>
+        <preface>
+          <clause type="participants"><title>委員構成表</title></clause>
+          <foreword><title>まえがき</title></foreword>
+          <clause><title>Other</title></clause>
+          <introduction><title>序文</title></introduction>
+          <clause><title>Last</title></clause>
+        </preface>
+        <sections><clause><title>Scope</title></clause></sections>
+        <indexsect><fmt-title>用語索引</fmt-title><p>圧力</p></indexsect>
+        <indexsect><title>Index</title><p>Pressure</p></indexsect>
+      </jis-standard>
+    XML
+  end
+
+  context "with standard presentation sections" do
+    # rubocop:disable-next RSpec/BeforeAfterAll
+    before(:context) { render(presentation_source) }
+
+    it "keeps participants and other preface clauses in their XML order" do
+      expect(section_order.drop(3).take(6))
+        .to eq(%w[委員構成表 まえがき Other 序文 Last |])
+    end
+
+    it "renders all indexsect content in the JDT index layout",
+       :aggregate_failures do
+      expect(section_order.last(7)).to eq(%w[Scope | 用語索引 圧力 Index Pressure |])
+      expect(sections.size).to eq(4)
+      expect(sections.last.at_xpath("w:docGrid")["w:linePitch"]).to eq("261")
+      expect(text(part(sections.last, :header))).to end_with("索引")
+      expect(text(part(sections.last, :footer))).to start_with("索　")
+    end
   end
 end

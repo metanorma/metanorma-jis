@@ -84,18 +84,16 @@ module Metanorma
             sections.start(:cover)
             CoverRenderer.new(@resolver).render(model.cover, doc)
           end
-          walk_preface(model, walker, sections)
+          walk_group(model.preface_sections, :preface, walker, sections)
           walk_body(model, doc, walker, sections)
-          walk_back_matter(model, walker, sections)
+          walk_group(model.commentary_sections, :commentary, walker, sections)
+          walk_group(model.index_sections, :index, walker, sections)
         end
 
-        def walk_preface(model, walker, sections)
-          preface = model.preface
-          nodes = [preface&.foreword || model.foreword, *preface&.clause,
-                   preface&.introduction || model.introduction].compact
+        def walk_group(nodes, layout, walker, sections)
           return if nodes.empty?
 
-          sections.start(:preface)
+          sections.start(layout)
           nodes.each { |node| walker.walk(node) }
         end
 
@@ -112,18 +110,6 @@ module Metanorma
         def render_amendment(cover, doc)
           Renderers::AmendmentOpeningRenderer.new(doc: doc, resolver: @resolver)
             .render(cover)
-        end
-
-        def walk_back_matter(model, walker, sections)
-          commentary = model.commentary_sections
-          if commentary.any?
-            sections.start(:commentary)
-            commentary.each { |node| walker.walk(node) }
-          end
-          return unless model.index
-
-          sections.start(:index)
-          walker.walk(model.index)
         end
 
         def save_document(model, output_path)
