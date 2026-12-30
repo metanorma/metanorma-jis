@@ -149,6 +149,56 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     end
   end
 
+  {
+    "technical-report" => "標準報告書(TR)は，有効期限が5年です。",
+    "technical-specification" => "標準仕様書(TS)は，有効期限が3年です。",
+  }.each do |doctype, validity|
+    it "prints only the #{doctype} validity notice", :aggregate_failures do
+      lines = cover_from_asciidoc(":language: ja\n:doctype: #{doctype}")
+      texts = lines.map(&:last)
+      expect(texts.grep(/有効期限が/)).to contain_exactly(include(validity))
+      expect(texts.grep(/なお，日本産業規格は/)).to be_empty
+      expect(texts.grep(/意見又は質問/).size).to eq(1)
+    end
+  end
+
+  def mixed_notices
+    <<~XML
+      <boilerplate>
+        <copyright-statement><clause>
+          <p>原案作成者 甲</p>
+          <ul><li><p>箇条書き連絡先</p></li></ul>
+          <clause><p>担当部署</p></clause>
+          <p>原案作成者 乙</p>
+        </clause></copyright-statement>
+        <feedback-statement>
+          <table><tbody><tr><td>表の連絡先</td></tr></tbody></table>
+          <p>問い合わせ先</p>
+        </feedback-statement>
+      </boilerplate>
+      <sections>
+    XML
+  end
+
+  def mixed_notice_blocks
+    xml = source("japanese-industrial-standard", "unknown")
+      .sub("<sections>", mixed_notices)
+    body, = render(xml)
+    body.xpath("w:p | w:tbl").filter_map do |block|
+      next unless block.text.match?(/原案作成者 |連絡先|担当部署|問い合わせ先|少なくとも5年/)
+
+      [block.name, block.text]
+    end
+  end
+
+  it "keeps lists and tables in order with their cover notices" do
+    expect(mixed_notice_blocks).to match(
+      [["p", "原案作成者 甲"], ["p", "・ 箇条書き連絡先"], ["p", "担当部署"],
+       ["p", "原案作成者 乙"], ["tbl", "表の連絡先"], ["p", "問い合わせ先"],
+       ["p", /少なくとも5年/]],
+    )
+  end
+
   it "keeps additional notice paragraphs ahead of the printed closing line" do
     xml = source("japanese-industrial-standard", "unknown")
       .sub("<sections>", extended_notices)

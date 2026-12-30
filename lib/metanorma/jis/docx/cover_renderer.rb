@@ -8,8 +8,6 @@ module Metanorma
       # The JDT2019 layout includes all four faces and their section breaks.
       # Bind the named paragraph slots to the destination document's styles.
       class CoverRenderer
-        NOTICE_STYLE = "記事欄＿段落"
-
         attr_reader :resolver
 
         def initialize(resolver)
@@ -24,64 +22,26 @@ module Metanorma
           render_heading(doc, route.cover_title)
           layout = load_layout(route.cover_layout)
           fill_fields(layout, cover_fields(cover), doc.allocator)
-          blocks = layout.elements
-          fill_notices(blocks, boilerplate, doc.allocator) if boilerplate
-          blocks.each { |block| doc << block }
+          render_layout(doc, layout.elements, boilerplate, cover.language)
         end
 
         private
+
+        def render_layout(doc, blocks, boilerplate, language)
+          return blocks.each { |block| doc << block } unless boilerplate
+
+          registry = Renderers::Registry.new(doc: doc, resolver: resolver,
+                                             language: language)
+          notices = Renderers::CoverNoticesRenderer.new(
+            doc: doc, resolver: resolver, registry: registry,
+          )
+          notices.render(boilerplate, blocks)
+        end
 
         def fill_fields(layout, fields, allocator)
           paragraphs(layout).each do |paragraph|
             fill_paragraph(paragraph, fields, allocator)
           end
-        end
-
-        def notice_slots(blocks)
-          style = resolver.paragraph_style_by_name(NOTICE_STYLE)
-          slots = blocks.grep(Uniword::Wordprocessingml::Paragraph)
-            .select { |p| p.style&.value == style }
-          slots.partition { |p| p.text.empty? }
-        end
-
-        def fill_notices(blocks, boilerplate, allocator)
-          blanks, fixed = notice_slots(blocks)
-          lines = notice_fields(boilerplate, fixed)
-          expand_slots(blocks, blanks, lines.size) if lines.size > blanks.size
-          lines.each_with_index do |line, index|
-            slot = blanks[index]
-            builder = Uniword::Builder::ParagraphBuilder.new(
-              slot, allocator: allocator
-            )
-            @inline.render(line, builder)
-          end
-        end
-
-        # The closing notice is already printed in the JDT layout. The
-        # presentation converter can add spaces around numbers and in words.
-        def notice_fields(boilerplate, fixed)
-          printed = fixed.map { |p| p.text.gsub(/[[:space:]]/, "") }
-          lines = boilerplate.cover_statements.flat_map { |s| notice_lines(s) }
-          lines.reject do |line|
-            text = Metanorma::Document::PlainText.call(line)
-            printed.include?(text.gsub(/[[:space:]]/, ""))
-          end
-        end
-
-        def notice_lines(section)
-          Array(section.paragraphs) +
-            Array(section.clause).flat_map { |child| notice_lines(child) }
-        end
-
-        def expand_slots(blocks, blanks, count)
-          last = blanks.last
-          extra = Array.new(count - blanks.size) do
-            builder = Uniword::Builder::ParagraphBuilder.new
-            builder.style = last.style.value
-            builder.model
-          end
-          blocks.insert(blocks.index { |p| p.equal?(last) } + 1, *extra)
-          blanks.concat(extra)
         end
 
         def load_layout(path)

@@ -8,6 +8,8 @@ module Metanorma
         autoload :AmendmentOpeningRenderer,
                  "metanorma/jis/docx/renderers/amendment_opening"
         autoload :Registry, "metanorma/jis/docx/renderers/registry"
+        autoload :CoverNoticesRenderer,
+                 "metanorma/jis/docx/renderers/cover_notices"
         autoload :ParagraphRenderer, "metanorma/jis/docx/renderers/paragraph"
         autoload :PrefaceRenderer, "metanorma/jis/docx/renderers/preface"
         autoload :ClauseRenderer, "metanorma/jis/docx/renderers/clause"
