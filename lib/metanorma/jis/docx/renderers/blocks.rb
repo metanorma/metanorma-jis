@@ -53,6 +53,7 @@ module Metanorma
           include Base
 
           def render(node)
+            units_notes(node).each { |note| render_unit(note) }
             render_title(node.fmt_name) if node.fmt_name
             image = node.image
             return unless image

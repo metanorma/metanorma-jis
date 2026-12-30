@@ -1,5 +1,6 @@
 require "spec_helper"
 require "tmpdir"
+require "zip"
 
 RSpec.describe Metanorma::Jis::Processor do
   let(:source) do
@@ -16,6 +17,8 @@ RSpec.describe Metanorma::Jis::Processor do
       == 適用範囲
 
       寸法を示す。
+
+      NOTE: 公差を除く。
 
       == 寸法
 
@@ -42,6 +45,12 @@ RSpec.describe Metanorma::Jis::Processor do
     described_class.new.output(presentation, "test.presentation.xml",
                                "test.html", :html, language: "ja")
     Moxml.new.parse_html(File.read("test.html"))
+  end
+  let(:body) do
+    described_class.new.output(presentation, "test.presentation.xml",
+                               "test.docx", :docx, language: "ja")
+    xml = Zip::File.open("test.docx") { |zip| zip.read("word/document.xml") }
+    Moxml.new.parse(xml).remove_namespaces!.at_xpath("//body")
   end
 
   around do |example|
@@ -72,8 +81,35 @@ RSpec.describe Metanorma::Jis::Processor do
     expect(units(document, "//figure")).to eq(["mm"])
   end
 
-  it "prints the unit in each HTML block", :aggregate_failures do
-    expect(html.at_xpath("//table/thead/tr[1]").text).to include("mm")
-    expect(html.at_xpath("//figure").text).to include("mm")
+  it "prints a units row above the HTML column headings" do
+    cell = html.at_xpath("//table/thead/tr[1]/td[@colspan='2']")
+    expect(cell.text.strip).to eq("単位　mm")
+  end
+
+  it "prints the HTML units before the figure image", :aggregate_failures do
+    figure = html.at_xpath("//figure")
+    expect(figure.at_xpath("./*[1]").text.strip).to eq("単位　mm")
+    expect(figure.text.scan("mm").size).to eq(1)
+    expect(figure.xpath(".//*[@class='note-label']")).to be_empty
+  end
+
+  it "keeps the ordinary HTML note label" do
+    note = html.at_xpath("//div[@class='note-block'][contains(.,'公差')]")
+    expect(note.at_xpath(".//*[@class='note-label']").text).not_to be_empty
+  end
+
+  it "prints units above the DOCX table", :aggregate_failures do
+    row = body.at_xpath("./p[following-sibling::*[1][self::tbl]]")
+    expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
+    expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
+    expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
+    expect(body.xpath("./tbl/tr").size).to eq(2)
+  end
+
+  it "prints units before the DOCX figure", :aggregate_failures do
+    row = body.at_xpath("./tbl/following-sibling::*[1]")
+    expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
+    expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
+    expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
   end
 end

@@ -41,6 +41,7 @@ paragraph_style_names:
   amendment_preamble: 序文
   amendment_text: 段落
   ruled_paragraph: 罫線段落
+  units: 単位
 
 paragraph_styles:
   # ── Document structure ──
@@ -72,6 +73,7 @@ paragraph_styles:
 
   # ── Box wrapping (notes / examples / admonitions) ──
   note: af0                 # 図表説明＿段落 — TODO: verify, may need a true 注記 style
+  units: afe                # 単位
   example: af0              # TODO: differentiate from note
 
   # ── Body text ──
