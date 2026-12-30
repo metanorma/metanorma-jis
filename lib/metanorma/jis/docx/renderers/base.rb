@@ -24,10 +24,8 @@ module Metanorma
 
           protected
 
-          # Bookmarks need ids that are unique in the whole document.
           def paragraph(node, style)
-            para = Uniword::Builder::ParagraphBuilder
-              .new(allocator: doc.allocator)
+            para = Uniword::Builder::ParagraphBuilder.new
             para.style = resolver.paragraph_style(style)
             @inline_renderer ||= InlineRenderer.new(resolver)
             @inline_renderer.render(node, para)

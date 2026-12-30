@@ -52,18 +52,17 @@ module Metanorma
         class FigureRenderer
           include Base
 
-          def render(node, target: doc)
-            name = node.fmt_name || node.name
-            target << paragraph(name, :figure_title) if name
-            render_image(target, node.image) if node.image
+          def render(node)
+            doc << paragraph(node.fmt_name, :figure_title) if node.fmt_name
+            render_image(node.image) if node.image
             DefinitionListRenderer.new(doc: doc, resolver: resolver)
-              .render_attached(node, target: target)
+              .render_attached(node)
           end
 
           private
 
-          def render_image(target, image)
-            target << paragraph("[image: #{image.source}]", :figure)
+          def render_image(image)
+            doc << paragraph("[image: #{image.source}]", :figure)
           end
         end
 
@@ -255,8 +254,7 @@ module Metanorma
           end
 
           def render_figure(cell, node)
-            FigureRenderer.new(doc: doc, resolver: resolver)
-              .render(node, target: cell)
+            FigureRenderer.new(doc: cell, resolver: resolver).render(node)
             render_notes(cell, node)
           end
 

@@ -33,8 +33,8 @@ module Metanorma
 
         def lookup(key)
           style = @mapping["paragraph_styles"][key.to_s] ||
-            @mapping["character_styles"][key.to_s]
-          style.nil? || style == "TODO" ? nil : style
+                  @mapping["character_styles"][key.to_s]
+          (style.nil? || style == "TODO") ? nil : style
         end
 
         private

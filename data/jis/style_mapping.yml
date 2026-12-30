@@ -3,8 +3,7 @@
 
 # These paragraph IDs vary between JDT templates. The adapter resolves
 # the names in the selected document's paragraph styles. The IDs below
-# in paragraph_styles use the JDT2019 body template as the reference,
-# and apply when no template is bound.
+# in paragraph_styles use the JDT2019 body template as the reference.
 paragraph_style_names:
   body_text: 段落
   body_text_noindent: 字下げなし段落

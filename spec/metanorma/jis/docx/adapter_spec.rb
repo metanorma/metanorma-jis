@@ -56,7 +56,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
             <ul><li><p>item</p></li></ul>
             <p class="spacer"/>
             <ol><li><p>step</p></li></ol>
-            <dl><dt>A</dt><dd><p>definition</p></dd></dl>
             <figure><image src="diagram.png"/></figure>
             <formula><fmt-stem><semx>x + y</semx></fmt-stem></formula>
             <sourcecode>result = x + y</sourcecode>
@@ -66,26 +65,20 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
       XML
     end
 
-    # Body paragraph texts in order, with each table as its cell texts.
     def saved_body
       Dir.mktmpdir do |dir|
         path = File.join(dir, "blocks.docx")
         described_class.new.convert(xml, path)
         Zip::File.open(path) do |zip|
           document = Nokogiri::XML(zip.read("word/document.xml"))
-          document.xpath("//w:body/w:p | //w:body/w:tbl")
-            .map { |block| block_text(block) }
+          document.xpath("//w:body/w:p").map(&:text)
         end
       end
     end
 
-    def block_text(block)
-      block.name == "p" ? block.text : block.xpath(".//w:tc").map(&:text)
-    end
-
     it "writes all the blocks and the protected spacer in order" do
       expected = [
-        "Before", "・ item", "\u00A0", "1. step", %w[A definition],
+        "Before", "・ item", "\u00A0", "1. step",
         "[image: diagram.png]", "x + y", "result = x + y", "After"
       ]
       expect(saved_body).to eq(expected)

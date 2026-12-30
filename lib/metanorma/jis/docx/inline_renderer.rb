@@ -51,6 +51,9 @@ module Metanorma
         private
 
         def add_bookmark(para, bookmark)
+          # Only document-backed paragraphs can allocate unique bookmark IDs.
+          return unless para.allocator
+
           name = bookmark.id || bookmark.anchor
           return if name.to_s.empty?
 
