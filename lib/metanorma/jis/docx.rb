@@ -10,6 +10,7 @@ module Metanorma
       autoload :Model, "metanorma/jis/docx/model"
       autoload :Adapter, "metanorma/jis/docx/adapter"
       autoload :StyleMapping, "metanorma/jis/docx/style_mapping"
+      autoload :TemplateRouter, "isodoc/jis/docx/template_router"
       autoload :StyleResolver, "metanorma/jis/docx/style_resolver"
       autoload :CoverRenderer, "metanorma/jis/docx/cover_renderer"
       autoload :BodyRenderer, "metanorma/jis/docx/body_renderer"

@@ -1,5 +1,25 @@
 # JDT2019 JDT_本文.dotx (scripts/import_jdt2019_template.rb).
 # Word assigns IDs locally. Compare the names in each document's styles.xml.
+
+# These paragraph IDs vary between JDT templates. The adapter resolves
+# the names in the selected document's paragraph styles. The IDs below
+# in paragraph_styles use the JDT2019 body template as the reference.
+paragraph_style_names:
+  body_text: 段落
+  body_text_noindent: 字下げなし段落
+  group_heading: くくり見出し
+  # jis_sample uses 序文 for the scope and other top-level headings.
+  heading1: 序文
+  heading2: 箇条２
+  heading3: 箇条３
+  heading4: 箇条４
+  heading5: 箇条５
+  heading6: 箇条６
+  heading7: 箇条７
+  heading8: 箇条８
+  # JDT defines eight clause levels.
+  heading9: 箇条８
+
 paragraph_styles:
   title: af3  # 規格名称
   # jis_sample uses 序文 for the scope and other top-level headings.
