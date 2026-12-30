@@ -300,4 +300,140 @@ RSpec.describe IsoDoc::Jis::Metadata do
     expect(metadata(c.info(Nokogiri::XML(input),
                            nil))).to eq output
   end
+
+  def ext_bibdata(lang, ext, date = "")
+    <<~XML
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis">
+        <bibdata type="standard">
+          #{date}
+          <language>#{lang}</language>
+          <ext>
+            <doctype>japanese-industrial-standard</doctype>
+            #{ext}
+          </ext>
+        </bibdata>
+        <sections><clause id="a"><title>Scope</title></clause></sections>
+      </jis-standard>
+    XML
+  end
+
+  def ext_metadata(lang, ext, date = "")
+    converter = IsoDoc::Jis::XrefHost.new({})
+    converter.convert_init(ext_bibdata(lang, ""), "test", false)
+    converter.info(Nokogiri::XML(ext_bibdata(lang, ext, date)), nil)
+  end
+
+  def jis_ext_xml
+    <<~XML
+      <revision-type>revision</revision-type>
+      <legal-route>article-12</legal-route>
+      <based-on-association-standard>
+        <docidentifier type="JEITA">JEITA ED-0001</docidentifier>
+        <name>Association standard</name>
+      </based-on-association-standard>
+      <proposer>First proposer</proposer>
+      <proposer>Second proposer</proposer>
+      <tr-ts-type>TS type-2</tr-ts-type>
+      <competent-minister>経済産業大臣</competent-minister>
+      <competent-minister>国土交通大臣</competent-minister>
+      <drafter>
+        <name>First drafter</name>
+        <address>東京都港区三田3-13-12</address>
+        <phone>03-0000-0000</phone>
+      </drafter>
+      <drafter>Second drafter</drafter>
+      <patent state="confirmed">
+        <holder-name>First holder</holder-name>
+        <holder-address>First address</holder-address>
+      </patent>
+      <patent state="unconfirmed">
+        <holder-name>Second holder</holder-name>
+      </patent>
+      <patent state="none"/>
+      <parts>
+        <part number="1">
+          <title-ja>第１部：一般事項</title-ja>
+          <title-en>Part 1: General</title-en>
+        </part>
+        <part number="2">
+          <title-en>Part 2: Test methods</title-en>
+        </part>
+      </parts>
+    XML
+  end
+
+  {
+    "ja" => { revision: "改正", route: "第12条", type: "TS タイプⅡ",
+              patents: %w(確認 未確認 なし), date: "令和二年4月1日" },
+    "en" => { revision: "Revision", route: "Article 12", type: "TS type II",
+              patents: %w(Confirmed Unconfirmed None), date: "2020-04-01" },
+  }.each do |lang, labels|
+    it "reads the JIS ext metadata with #{lang} labels" do
+      date = %(<date type="continuation"><on>2020-04-01</on></date>)
+      expect(ext_metadata(lang, jis_ext_xml, date)).to include(
+        revision_type: "revision",
+        revision_type_display: labels[:revision],
+        legal_route: "article-12",
+        legal_route_display: labels[:route],
+        association_standard: { "docidentifier" => "JEITA ED-0001",
+                                "name" => "Association standard" },
+        proposer: ["First proposer", "Second proposer"],
+        tr_ts_type: "TS type-2",
+        tr_ts_type_display: labels[:type],
+        competent_minister: %w(経済産業大臣 国土交通大臣),
+        drafter: [{ "name" => "First drafter",
+                    "address" => "東京都港区三田3-13-12",
+                    "phone" => "03-0000-0000" },
+                  { "name" => "Second drafter" }],
+        patents: [{ "state" => "confirmed",
+                    "state_display" => labels[:patents][0],
+                    "holder_name" => "First holder",
+                    "holder_address" => "First address" },
+                  { "state" => "unconfirmed",
+                    "state_display" => labels[:patents][1],
+                    "holder_name" => "Second holder" },
+                  { "state" => "none",
+                    "state_display" => labels[:patents][2] }],
+        parts: [{ "number" => "1", "title_ja" => "第１部：一般事項",
+                  "title_en" => "Part 1: General" },
+                { "number" => "2", "title_en" => "Part 2: Test methods" }],
+        continuationdate: labels[:date],
+      )
+    end
+  end
+
+  {
+    "ja" => ["制定", "第11条", "第14条", "第15条", "TR", "TS タイプⅠ"],
+    "en" => ["Establishment", "Article 11", "Article 14", "Article 15", "TR",
+             "TS type I"],
+  }.each do |lang, labels|
+    it "labels the other coded JIS values in #{lang}" do
+      output = [
+        ["revision-type", "establishment"], ["legal-route", "article-11"],
+        ["legal-route", "article-14"], ["legal-route", "article-15"],
+        ["tr-ts-type", "TR"], ["tr-ts-type", "TS type-1"]
+      ].map do |name, value|
+        ext_metadata(lang, "<#{name}>#{value}</#{name}>")
+          .fetch(:"#{name.tr('-', '_')}_display")
+      end
+      expect(output).to eq(labels)
+    end
+  end
+
+  it "keeps the continuation date key when there is no such date" do
+    expect(ext_metadata("ja", "")).to include(continuationdate: nil)
+  end
+
+  it "keeps the JIS ext metadata unchanged in presentation XML" do
+    input = ext_bibdata("ja", jis_ext_xml)
+    output = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+      .convert("test", input, true)
+    jis_ext = lambda do |xml|
+      ext = Nokogiri::XML(xml).at("//xmlns:bibdata/xmlns:ext")
+      # isodoc adds the localised doctype next to the semantic one
+      ext.xpath("./xmlns:doctype").each(&:remove)
+      ext.to_xml
+    end
+    expect(jis_ext.(output)).to be_xml_equivalent_to(jis_ext.(input))
+  end
 end

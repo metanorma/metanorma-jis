@@ -28,6 +28,22 @@ doctype_dict:
   amendment: 追補
   technical-corrigendum: 技術正誤票
   directive: 指令
+revision_type_dict:
+  establishment: 制定
+  revision: 改正
+legal_route_dict:
+  article-11: 第11条
+  article-12: 第12条
+  article-14: 第14条
+  article-15: 第15条
+tr_ts_type_dict:
+  TR: TR
+  TS type-1: TS タイプⅠ
+  TS type-2: TS タイプⅡ
+patent_state_dict:
+  confirmed: 確認
+  unconfirmed: 未確認
+  none: なし
 stage_dict:
   international-standard: 日本産業規格
 punct:

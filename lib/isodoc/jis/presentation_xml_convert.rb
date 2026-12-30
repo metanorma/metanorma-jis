@@ -125,6 +125,17 @@ module IsoDoc
         super
       end
 
+      # ext/drafter/address is plain text, not a structured postal address,
+      # which precomposing would empty
+      def address_precompose(bib)
+        bib.xpath(ns("//bibdata//address")).each do |b|
+          next if b.parent.name == "drafter" || b.at(ns("./formattedAddress"))
+
+          x = address_precompose1(b)
+          b.children = "<formattedAddress>#{x}</formattedAddress>"
+        end
+      end
+
       def localized_strings(docxml)
         super
         a = docxml.at(ns("//localized-strings")) or return

@@ -24,6 +24,22 @@ doctype_dict:
   amendment: Amendment
   technical-corrigendum: Technical Corrigendum
   directive: Directive
+revision_type_dict:
+  establishment: Establishment
+  revision: Revision
+legal_route_dict:
+  article-11: Article 11
+  article-12: Article 12
+  article-14: Article 14
+  article-15: Article 15
+tr_ts_type_dict:
+  TR: TR
+  TS type-1: TS type I
+  TS type-2: TS type II
+patent_state_dict:
+  confirmed: Confirmed
+  unconfirmed: Unconfirmed
+  none: None
 stage_dict:
   international-standard: International standard
 punct:
