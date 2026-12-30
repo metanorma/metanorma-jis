@@ -6,8 +6,47 @@ module Metanorma
   module Jis
     module Docx
       module Model
+        class Preface < Lutaml::Model::Serializable
+          attribute :foreword, Sections::JisClauseSection
+          attribute :clause, Sections::JisClauseSection, collection: true
+          attribute :introduction, Sections::JisClauseSection
+
+          xml do
+            element "preface"
+            ordered
+
+            map_element "foreword", to: :foreword
+            map_element "clause", to: :clause
+            map_element "introduction", to: :introduction
+          end
+        end
+
+        class Boilerplate < Lutaml::Model::Serializable
+          attribute :paragraphs, Metanorma::Document::Components::Paragraphs::ParagraphBlock,
+                    collection: true
+          attribute :clause, Sections::JisClauseSection, collection: true
+          attribute :copyright, Sections::JisClauseSection, collection: true
+          attribute :license, Sections::JisClauseSection, collection: true
+          attribute :legal, Sections::JisClauseSection, collection: true
+          attribute :feedback, Sections::JisClauseSection, collection: true
+
+          xml do
+            element "boilerplate"
+            ordered
+
+            map_element "p", to: :paragraphs
+            map_element "clause", to: :clause
+            map_element "copyright-statement", to: :copyright
+            map_element "license-statement", to: :license
+            map_element "legal-statement", to: :legal
+            map_element "feedback-statement", to: :feedback
+          end
+        end
+
         class Root < Lutaml::Model::Serializable
           attribute :cover, Cover
+          attribute :boilerplate, Boilerplate
+          attribute :preface, Preface
           attribute :foreword, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :introduction, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :sections, Metanorma::Jis::Docx::Model::Sections::JisSections
@@ -22,6 +61,8 @@ module Metanorma
             namespace Namespace
 
             map_element "bibdata", to: :cover
+            map_element "boilerplate", to: :boilerplate
+            map_element "preface", to: :preface
             map_element "foreword", to: :foreword
             map_element "introduction", to: :introduction
             map_element "sections", to: :sections

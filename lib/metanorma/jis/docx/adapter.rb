@@ -97,6 +97,7 @@ module Metanorma
           walker = Walker.new(doc: doc, resolver: @resolver,
                               language: model.cover&.language,
                               section_manager: sections)
+          walk_preface(model, walker, doc)
           walk_sections(model, walker)
           sections.finish
         end
@@ -106,17 +107,11 @@ module Metanorma
           walk_annexes(model, walker)
         end
 
-        def walk_preface(model, walker)
-          preface = model.preface
-          return unless preface
-
-          registry = Renderers::Registry.new(doc: walker.registry,
-                                             resolver: @resolver)
-          begin
-            registry.render(preface)
-          rescue StandardError
-            nil
-          end
+        def walk_preface(model, walker, doc)
+          renderer = Renderers::PrefaceRenderer.new(
+            doc: doc, resolver: @resolver, registry: walker.registry,
+          )
+          renderer.render(model)
         end
 
         def walk_sections_container(model, walker)
