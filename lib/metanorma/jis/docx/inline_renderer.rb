@@ -14,7 +14,7 @@ module Metanorma
         TextElements = Metanorma::Document::Components::TextElements
         FORMATS = {
           Inline::EmRawElement => :italic,
-          Inline::StrongRawElement => :bold,
+          Inline::StrongRawElement => :emphasis,
           Inline::SubElement => :subscript,
           Inline::SupElement => :superscript,
           Inline::LinkElement => :hyperlink,
@@ -168,6 +168,9 @@ module Metanorma
 
         def apply_format(run, format)
           case format
+          when :emphasis
+            style = resolver.lookup(:emphasis)
+            style ? run.character_style(style) : run.bold
           when :hyperlink, :inline_code
             style = resolver.lookup(format)
             run.character_style(style) if style
