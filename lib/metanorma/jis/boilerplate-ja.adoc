@@ -1,12 +1,20 @@
 == copyright-statement
 
-主 務 大 臣:経済産業大臣 制定:{{ publisheddate }} 改正:{{ revdate }}
+主 務 大 臣:{{ competent_minister | join: "，" | default: "経済産業大臣" }} 制定:{{ issueddate | default: publisheddate }} 改正:{{ revdate }}
 
 官 報 掲 載 日:{{ announceddate }}
 
+{% for d in drafter %}
+原 案 作 成 者:{{ d.name }}
+
+({% if d.address %}{{ d.address }}{% if d.phone %} TEL {{ d.phone }}{% endif %}{% else %}〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL {{ d.phone | default: "050-1742-6017" }}{% endif %})
+
+{% else %}
 原 案 作 成 者:一般財団法人日本規格協会
 
 (〒108-0073 東京都港区三田 3-11-28 三田Avanti TEL 050-1742-6017)
+
+{% endfor %}
 
 審 議 部 会:{{ investigative-organization }}{{ investigative-committee }}{% if investigative-committee-representative-name %}({{ investigative-committee-representative-role }} {{ investigative-committee-representative-name }}){% endif %}
 
