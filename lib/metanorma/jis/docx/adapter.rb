@@ -24,11 +24,12 @@ module Metanorma
 
         def convert(xml_input, output_path)
           model = parse_xml(xml_input)
-          select_template(model.cover) if @route_amendments
+          route = select_template(model.cover)
           doc = create_document
+          # Read the template's section layouts before clearing its body.
           sections = SectionManager.new(doc, cover: model.cover)
-          clear_body(doc.model.body)
-          visit_root(model, doc, sections)
+          Uniword::Builder::DocumentBuilder.clear_body_content(doc.model.body)
+          visit_root(model, doc, route, sections)
           sections.finish
           save_document(doc.model, output_path)
         end
@@ -36,11 +37,17 @@ module Metanorma
         private
 
         def select_template(cover)
-          @template_path = if cover&.amendment?
-                             TemplateRouter.route(cover).body
-                           else
-                             StyleMapping.template_path(:jis)
-                           end
+          # Inherited ISO doctypes without a JIS variant use the standard cover.
+          if cover
+            route = TemplateRouter.route(
+              cover, fallback: "japanese-industrial-standard"
+            )
+          end
+          return route unless @route_amendments
+
+          @template_path =
+            cover&.amendment? ? route.body : StyleMapping.template_path
+          route
         end
 
         def parse_xml(source)
@@ -58,32 +65,27 @@ module Metanorma
         end
 
         def create_document
+          root = load_template
+          Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
+        end
+
+        def load_template
           unless @template_path && File.exist?(@template_path)
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
           # Section parts and document properties belong to one conversion.
-          root = Uniword.load(@template_path)
-          @resolver = resolver.for_template(root)
-          Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
-        end
-
-        def clear_body(body)
-          body.paragraphs.clear
-          body.tables.clear
-          body.structured_document_tags.clear
-          body.bookmark_starts.clear
-          body.bookmark_ends.clear
-          body.element_order = []
-        end
-
-        def visit_root(model, doc, sections)
-          walker = Walker.new(doc: doc, resolver: @resolver,
-                              section_manager: sections)
-          if model.cover
-            sections.start(:cover)
-            CoverRenderer.new(@resolver).render(model.cover, doc)
+          Uniword.load(@template_path).tap do |template|
+            @resolver = resolver.for_template(template)
           end
+        end
+
+        def visit_root(model, doc, route, sections)
+          # The JDT cover layout brings its own section breaks.
+          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
+          walker = Walker.new(doc: doc, resolver: @resolver,
+                              language: model.cover&.language,
+                              section_manager: sections)
           walk_group(model.preface_sections, :preface, walker, sections)
           walk_body(model, doc, walker, sections)
           walk_group(model.commentary_sections, :commentary, walker, sections)

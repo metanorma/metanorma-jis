@@ -51,7 +51,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   it "matches cover styles" do
     expected = template_structure("JDT_表紙_JIS").style_names
-    pending "c3: implement cover"
     expect(actual.style_names).to include(*expected)
   end
 
@@ -170,7 +169,7 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   def page_setups
     cover = template_structure("JDT_表紙_JIS")
-    [cover.sections.first, body_template.sections.first, *sample.sections]
+    [*cover.sections, body_template.sections.first, *sample.sections]
   end
 
   def expected_sections

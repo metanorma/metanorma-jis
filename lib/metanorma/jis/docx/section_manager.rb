@@ -35,7 +35,7 @@ module Metanorma
 
         def start(layout)
           append_break(@current) if @current
-          @standalone_body = !@current && layout == :body
+          @standalone_body = layout == :body && !follows_section?
           @current = properties(layout)
           @orientation = nil
         end
@@ -61,6 +61,13 @@ module Metanorma
         end
 
         private
+
+        # CoverRenderer writes the cover's section breaks into the document.
+        def follows_section?
+          @doc.model.body.paragraphs.any? do |paragraph|
+            paragraph.properties&.section_properties
+          end
+        end
 
         # A standalone landscape document uses the continuous JDT A4 blank.
         # After front matter, retain the body's odd-page start and restart.

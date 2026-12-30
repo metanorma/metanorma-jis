@@ -60,6 +60,7 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
     group_heading: "くくり見出し",
     body_text_noindent: "字下げなし段落",
     layout_spacer: "レイアウト調整用",
+    units: "単位",
   }.each do |key, style_name|
     it "resolves #{key} to #{style_name} shared with JDT2026 commentary",
        :aggregate_failures do
@@ -95,6 +96,12 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
       [key, template_style_names.fetch(bound.paragraph_style(key))]
     end
     expect(names).to eq(expected_styles)
+  end
+
+  it "uses the local 単位 style when rendering JDT2026 commentary" do
+    path = Metanorma::Jis::Docx::StyleMapping.template_path(:commentary)
+    bound = resolver.for_template(Uniword.load(path))
+    expect(bound.paragraph_style(:units)).to eq(commentary_ids.fetch("単位"))
   end
 
   it "keeps group headings distinct from numbered clause headings" do
