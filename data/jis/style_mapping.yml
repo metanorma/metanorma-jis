@@ -26,9 +26,6 @@ excluded_styles_ref: TODO.roadmap/01-template-extraction.md
 # the names in the selected document's paragraph styles. The IDs below
 # in paragraph_styles use JDT2026 commentary as the reference for these keys.
 paragraph_style_names:
-  amendment_preamble: 序文
-  amendment_text: 段落
-  ruled_paragraph: 罫線段落
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
@@ -41,6 +38,9 @@ paragraph_style_names:
   heading7: 箇条６
   heading8: 箇条７
   heading9: 箇条８
+  amendment_preamble: 序文
+  amendment_text: 段落
+  ruled_paragraph: 罫線段落
 
 paragraph_styles:
   # ── Document structure ──

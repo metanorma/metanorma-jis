@@ -155,8 +155,8 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
   it "uses the international 追補 body for MOD with no companions",
      :aggregate_failures do
     actual = convert("jis_amendment_mod")
-    expected = expected_sections("cover-amd", "body-amd-intl")
-    expect(adapter.template_path).to eq(layout("body-amd-intl"))
+    expected = expected_sections("cover-amd", "body-amd")
+    expect(adapter.template_path).to eq(layout("body-amd"))
     expect(layouts(actual)).to eq(layouts(expected))
     expect(actual.map { |s| s[:content] }).to match(amendment_content)
   end

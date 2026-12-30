@@ -10,9 +10,10 @@ module Metanorma
       class Adapter
         attr_reader :resolver, :template_path
 
-        def initialize(template: nil, template_path: nil)
+        def initialize(template: :jis, template_path: nil)
           @override = template_path
-          @override ||= StyleMapping.template_path(template) if template
+          # :jis, the default, leaves the choice to TemplateRouter.
+          @override ||= StyleMapping.template_path(template) if template != :jis
           @template_path = @override || StyleMapping.template_path
           @resolver = StyleResolver.new
         end

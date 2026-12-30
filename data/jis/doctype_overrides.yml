@@ -18,8 +18,11 @@ amendment: &amendment
   cover: cover-amd
   body: body-amd
   by_international_direction:
-    true: body-amd-intl
     false: body-amd-no-intl
   companions: []
 
-technical-corrigendum: *amendment
+technical-corrigendum:
+  <<: *amendment
+  by_international_direction:
+    true: body-amd-intl
+    false: body-amd-no-intl

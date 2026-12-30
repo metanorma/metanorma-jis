@@ -30,22 +30,48 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   let(:expected_opening) do
     [
-      ["追補1の序文", "afffffff8"],
-      ["X 0001:2020を，次のように改正する。", "af5"],
-      ["", "af6"],
-      ["（以下，改正内容）", "af5"],
+      ["追補1の序文", "序文"],
+      ["X 0001:2020を，次のように改正する。", "段落"],
+      ["", "罫線段落"],
+      ["（以下，改正内容）", "段落"],
     ]
   end
 
-  let(:document) { document_for(fixture("jis_amendment.xml")) }
+  let(:amendment) { File.read(fixture("jis_amendment.xml")) }
+  let(:document) { document_for(amendment) }
   let(:opening) { body_opening(document) }
+  let(:styles) do
+    document.styles_configuration.styles.to_h { |s| [s.styleId, s] }
+  end
 
-  it "opens the amendment body with the four JDT paragraphs in order" do
-    expect(opening.map { |p| [p.text, p.style.value] }).to eq(expected_opening)
+  shared_examples "the amendment opening" do
+    it "opens the amendment body with the four JDT paragraphs in order" do
+      paragraphs = opening.map do |paragraph|
+        [paragraph.text, styles.fetch(paragraph.style.value).name.val]
+      end
+      expect(paragraphs).to eq(expected_opening)
+    end
+  end
+
+  context "with body-amd-no-intl" do
+    it_behaves_like "the amendment opening"
+  end
+
+  context "with body-amd" do
+    let(:document) do
+      adoption = <<~XML
+        <relation type="adoptedFrom">
+          <description>modified adopted from</description>
+          <bibitem><docidentifier>ISO 1234/Amd 1</docidentifier></bibitem>
+        </relation>
+      XML
+      document_for(amendment.sub("</bibdata>", "#{adoption}</bibdata>"))
+    end
+
+    it_behaves_like "the amendment opening"
   end
 
   it "uses the saved document's 段落 style for the statement and marker" do
-    styles = document.styles_configuration.styles.to_h { |s| [s.styleId, s] }
     names = opening.values_at(1, 3).map do |paragraph|
       styles.fetch(paragraph.style.value).name.val
     end
