@@ -117,6 +117,25 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     Uniword.load(path)
   end
 
+  def part_ids = root.header_footer_parts.map(&:r_id)
+
+  def imported_part_ids
+    original = part_ids
+    Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
+    manager.start_part(:cover, cover_template)
+    manager.finish
+    part_ids - original
+  end
+
+  # Assembly needs both Uniword's body reset and document-aware SectionBuilder.
+  it "registers imported footers alongside the template's existing parts",
+     :aggregate_failures do
+    ids = imported_part_ids
+    refs = root.body.section_properties.footer_references
+    expect(ids.uniq.size).to eq(2)
+    expect(ids).to match_array(refs.map(&:r_id))
+  end
+
   it "keeps the cover template's copyright footers and no page numbering",
      :aggregate_failures do
     manager.start_part(:cover, cover_template)
@@ -124,6 +143,37 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(last_section.header_references).to be_empty
     expect(last_section.footer_references.map(&:type)).to eq(%w[default first])
     expect(last_section.page_numbering).to be_nil
+  end
+
+  context "when the body changes orientation before commentary" do
+    let(:root) do
+      Uniword.load(Metanorma::Jis::Docx::StyleMapping.template_path(:body))
+    end
+    let(:commentary) do
+      path = Metanorma::Jis::Docx::StyleMapping.template_path(:commentary)
+      Uniword.load(path)
+    end
+
+    def section_opening(section)
+      [section.type&.value, !section.title_pg.nil?,
+       section.page_numbering.start]
+    end
+
+    def body_and_commentary
+      manager.start_part(:body)
+      manager.page_break(:landscape)
+      opening = last_section
+      manager.start_part(:commentary, commentary)
+      manager.finish
+      [opening, last_section, root.body.section_properties]
+    end
+
+    it "resets the opening settings for the next part only" do
+      openings = body_and_commentary.map { |section| section_opening(section) }
+      expect(openings).to eq(
+        [["oddPage", true, nil], [nil, false, nil], [nil, true, 1]],
+      )
+    end
   end
 
   it "leaves the template's running heads intact after a cover break",

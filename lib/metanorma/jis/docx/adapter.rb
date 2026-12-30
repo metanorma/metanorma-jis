@@ -83,8 +83,11 @@ module Metanorma
           companions = { commentary: model.commentary, index: model.index }
           paths.companions.each do |path|
             kind = File.basename(path, ".docx").to_sym
+            nodes = Array(companions.fetch(kind))
+            next if nodes.empty?
+
             sections.start_part(kind, Uniword.load(path))
-            Array(companions.fetch(kind)).each { |node| walker.walk(node) }
+            nodes.each { |node| walker.walk(node) }
           end
         end
 

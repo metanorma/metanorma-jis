@@ -13,8 +13,12 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
     File.expand_path("../../../../data/jis/jdt2026/#{name}.docx", __dir__)
   end
 
-  def convert(fixture)
+  def convert(fixture, append: nil)
     source = File.expand_path("../../../fixtures/#{fixture}.xml", __dir__)
+    if append
+      xml = File.read(source)
+      source = xml.sub("</jis-standard>", "#{append}</jis-standard>")
+    end
     Dir.mktmpdir do |directory|
       output = File.join(directory, "assembled.docx")
       adapter.convert(source, output)
@@ -101,6 +105,51 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
 
   def amendment_content
     [/\(MOD\)/, /追補の概要/, /追補1の序文.*改正後の本文/]
+  end
+
+  it "ends at the body when the standard has no companions" do
+    actual = convert("jis_sample")
+    expected = expected_sections("cover-jis", "body")
+    expect(layouts(actual)).to eq(layouts(expected))
+  end
+
+  it "appends the index directly after the body when commentary is absent" do
+    index = "<index><latin-index>Pressure</latin-index></index>"
+    actual = convert("jis_sample", append: index)
+    expected = expected_sections("cover-jis", "body", "index")
+    expect(layouts(actual)).to eq(layouts(expected))
+  end
+
+  def wide_commentary
+    <<~XML
+      <commentary><clause>
+        <p>Opening</p>
+        <pagebreak orientation="landscape"/><p>Wide</p>
+        <pagebreak orientation="portrait"/><p>Continuation</p>
+      </clause></commentary>
+    XML
+  end
+
+  def commentary_settings(section)
+    setup = section.fetch(:setup)
+    [setup.fetch("pgSz")["orient"], setup.key?("titlePg"), *section[:numbering]]
+  end
+
+  def expected_commentary_settings
+    [
+      ["portrait", true, "decimal", "1"],
+      ["landscape", false, "decimal", nil],
+      ["portrait", false, "decimal", nil],
+    ]
+  end
+
+  it "applies commentary first-page settings and restart only at its opening",
+     :aggregate_failures do
+    parts = convert("jis_sample", append: wide_commentary).drop(3)
+    expected = read_sections(layout("commentary")).first.fetch(:parts)
+    expect(parts.map { |s| s[:parts] }).to eq([expected] * 3)
+    expect(parts.map { |s| commentary_settings(s) })
+      .to eq(expected_commentary_settings)
   end
 
   it "uses the international 追補 body for MOD with no companions",

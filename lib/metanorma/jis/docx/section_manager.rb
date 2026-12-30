@@ -114,8 +114,17 @@ module Metanorma
           props = copy_section(@part || @template)
           props.element_order = nil
           props.page_numbering = page_numbering(NUMBERING[layout])
+          continue_part(props) if @orientation
           orient(props, orientation) if orientation && props.page_size
           props
+        end
+
+        # @orientation is set only after closing the part's opening section.
+        # A layout change continues the part without another first or odd page.
+        def continue_part(props)
+          props.page_numbering&.start = nil
+          props.title_pg = nil
+          props.type = nil
         end
 
         def orient(props, orientation)
