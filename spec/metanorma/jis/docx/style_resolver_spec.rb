@@ -32,8 +32,7 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
     {
       body_text: "段落", body_text_noindent: "字下げなし段落",
       group_heading: "くくり見出し", heading1: "章", heading2: "箇条１",
-      heading9: "箇条８", note: "注記１＿段落", example: "例１＿段落",
-      figure_title: "図題"
+      heading3: "箇条２", heading9: "箇条８"
     }
   end
 

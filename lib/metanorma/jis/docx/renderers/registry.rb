@@ -36,8 +36,6 @@ module Metanorma
 
           CLAUSE_RENDERERS = {
             "Metanorma::IsoDocument::Sections::IsoClauseSection" => :ClauseRenderer,
-            "Metanorma::Iso::Document::Sections::IsoClauseSection" =>
-              :ClauseRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisClauseSection" => :ClauseRenderer,
             "Metanorma::IsoDocument::Sections::IsoAnnexSection" => :AnnexRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisAnnexSection" => :AnnexRenderer,
@@ -48,10 +46,9 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          def initialize(doc:, resolver:, context: nil)
+          def initialize(doc:, resolver:)
             @doc = doc
             @resolver = resolver
-            @context = context
             @instances = {}
           end
 
@@ -74,7 +71,7 @@ module Metanorma
 
           def build_renderer(renderer_symbol)
             klass = Renderers.const_get(renderer_symbol)
-            klass.new(doc: @doc, resolver: @resolver, context: @context)
+            klass.new(doc: @doc, resolver: @resolver)
           end
         end
       end

@@ -29,7 +29,6 @@ paragraph_style_names:
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
-  annex: くくり見出し
   heading1: 章
   heading2: 箇条１
   heading3: 箇条２
@@ -39,9 +38,6 @@ paragraph_style_names:
   heading7: 箇条６
   heading8: 箇条７
   heading9: 箇条８
-  note: 注記１＿段落
-  example: 例１＿段落
-  figure_title: 図題
 
 paragraph_styles:
   # ── Document structure ──
@@ -72,8 +68,8 @@ paragraph_styles:
   ruled_paragraph: af6      # 罫線段落
 
   # ── Box wrapping (notes / examples / admonitions) ──
-  note: affffffffffffffffffffffff8 # 注記１＿段落
-  example: affffffffffc     # 例１＿段落
+  note: af0                 # 図表説明＿段落 — TODO: verify, may need a true 注記 style
+  example: af0              # TODO: differentiate from note
 
   # ── Body text ──
   body_text: af             # 段落
@@ -87,7 +83,7 @@ paragraph_styles:
   layout_spacer: afffffffffffffffffffff7  # レイアウト調整用
 
   # ── Figures ──
-  figure_title: affff5      # 図題
+  figure_title: afffff5     # 図題
   figure_title_commentary: afffff6  # 図題（解説図）
   figure_title_annex: afffffb      # 図題（附属書ｎ図ｎ）
 

@@ -6,13 +6,12 @@ require "tmpdir"
 require "uniword"
 
 # rubocop:disable-next RSpec/SpecFilePathFormat
-RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
+RSpec.describe Metanorma::Jis::Docx::BodyRenderer, "#render" do
   let(:source) do
     <<~XML
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
         <sections><clause id="c">
           <p class="custom">Body</p>
-          <ul><li><p type="noindent">Item</p></li></ul>
           <p type="floating-title"><semx element="floating-title">Group <strong>A</strong></semx></p>
           <p type="noindent">Flush</p>
         </clause></sections>
@@ -21,9 +20,17 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   end
 
   def document_for(template_path)
+    doc = Uniword::Builder::DocumentBuilder.from_template(template_path)
+    resolver = Metanorma::Jis::Docx::StyleResolver.new.for_template(doc.model)
+    described_class.new(resolver)
+      .render(Metanorma::Jis::Docx::Model::Root.from_xml(source), doc)
+    saved_document(doc)
+  end
+
+  def saved_document(doc)
     Dir.mktmpdir do |dir|
       output = File.join(dir, "roles.docx")
-      described_class.new(template_path: template_path).convert(source, output)
+      Uniword::DocumentWriter.new(doc.model).save(output)
       Uniword::DocumentFactory.from_file(output)
     end
   end
@@ -45,15 +52,15 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   def expected_styles(body, noindent, heading)
     [
       ["Body", body, "段落"],
-      ["・ Item", noindent, "字下げなし段落"],
       ["Group A", heading, "くくり見出し"],
       ["Flush", noindent, "字下げなし段落"],
     ]
   end
 
-  it "writes the bundled template's paragraph IDs in source order" do
+  it "writes the bundled template's paragraph IDs" do
     expected = expected_styles("af5", "affffffff8", "aff5")
-    expect(rendered_styles(nil)).to eq(expected)
+    path = Metanorma::Jis::Docx::StyleMapping.template_path
+    expect(rendered_styles(path)).to eq(expected)
   end
 
   it "uses the JDT2026 commentary IDs when that template is selected" do

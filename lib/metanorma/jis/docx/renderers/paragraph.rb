@@ -18,11 +18,9 @@ module Metanorma
             "floating-title" => :group_heading,
           }.freeze
 
-          # Lists and definitions can prepend their label to the paragraph.
           def render(node)
             para = Uniword::Builder::ParagraphBuilder.new
             para.style = resolver.paragraph_style(style_key(node))
-            yield para if block_given?
             inline_renderer.render(node, para)
             doc << para
             para
@@ -31,8 +29,8 @@ module Metanorma
           private
 
           def style_key(node)
-            ROLE_STYLES[node&.type_attr] ||
-              ROLE_STYLES.fetch(node&.class_attr, :body_text)
+            ROLE_STYLES[node.type_attr] ||
+              ROLE_STYLES.fetch(node.class_attr, :body_text)
           end
 
           def inline_renderer

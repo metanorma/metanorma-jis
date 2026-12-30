@@ -16,38 +16,51 @@ module Metanorma
       # ParagraphBuilder. No state, no side effects beyond mutating the
       # passed paragraph builder.
       class InlineRenderer
+        Inline = Metanorma::Document::Components::Inline
+
         attr_reader :resolver
 
         def initialize(resolver)
           @resolver = resolver
         end
 
-        Inline = Metanorma::Document::Components::Inline
-        TextElements = Metanorma::Document::Components::TextElements
-        FORMATS = {
-          Inline::EmRawElement => :italic,
-          Inline::StrongRawElement => :bold,
-          Inline::SubElement => :subscript,
-          Inline::SupElement => :superscript,
-          Inline::LinkElement => :hyperlink,
-          Inline::TtElement => :inline_code,
-        }.freeze
-
-        def render(node, para, formats = [])
-          return unless node
-
-          if node.is_a?(String)
-            add_text_run(para, node, formats)
-          elsif node.mixed_content?
-            format = FORMATS[node.class]
-            formats += [format] if format
-            display_children(node).each { |child| render(child, para, formats) }
+        def render(paragraph_block, para)
+          return unless paragraph_block
+          if paragraph_block.mixed_content?
+            render_mixed(paragraph_block, para)
           else
-            add_text_run(para, plain_text(node), formats)
+            render_plain(paragraph_block, para)
           end
         end
 
         private
+
+        def render_mixed(node, para)
+          display_children(node).each do |value|
+            case value
+            when String then add_text_run(para, value)
+            when Metanorma::Document::Components::Inline::EmRawElement
+              add_formatted_run(para, value, :italic)
+            when Metanorma::Document::Components::Inline::StrongRawElement
+              add_formatted_run(para, value, :bold)
+            when Metanorma::Document::Components::Inline::SubElement
+              add_formatted_run(para, value, :subscript)
+            when Metanorma::Document::Components::Inline::SupElement
+              add_formatted_run(para, value, :superscript)
+            when Metanorma::Document::Components::Inline::LinkElement
+              add_link_run(para, value)
+            when Metanorma::Document::Components::Inline::TtElement
+              add_formatted_run(para, value, :character_style, resolver.lookup(:inline_code))
+            when Inline::SemxElement, Inline::SpanElement,
+                 Inline::FmtXrefElement, Inline::FmtErefElement,
+                 Inline::FmtStemElement
+              render_mixed(value, para)
+            when nil then next
+            else
+              add_text_run(para, extract_text(value))
+            end
+          end
+        end
 
         # Presentation XML keeps the source alongside its displayed copy.
         # Match by id so unrelated links and references keep their labels.
@@ -75,58 +88,63 @@ module Metanorma
             (Array(node.math).any? || !Array(node.text).join.strip.empty?)
         end
 
-        def plain_text(node)
-          case node
-          when Inline::StemInlineElement
-            inline_stem(node) || Array(node.text).join
-          when TextElements::StemElement then block_stem(node)
-          when Inline::MathElement then math_text(node)
-          else direct_text(node)
-          end
-        end
-
-        def direct_text(node)
-          attributes = node.class.attributes
-          return Array(node.text).join if attributes.key?(:text)
-
-          Array(node.content).grep(String).join if attributes.key?(:content)
-        end
-
-        def inline_stem(node)
-          Array(node.asciimath).first&.text ||
-            Array(node.latexmath).first&.value ||
-            math_text(Array(node.math).first)
-        end
-
-        def block_stem(node)
-          node.asciimath&.value || node.latexmath&.value ||
-            math_text(node.math)
-        end
-
         def math_text(math)
-          return unless math
-
           Moxml.parse(math.to_xml).xpath("//text()").map(&:text)
             .reject { |text| text.strip.empty? }.join
         end
 
-        def add_text_run(para, text, formats)
-          return if text.nil? || text.empty?
+        def render_plain(node, para)
+          text = node.text
+          add_text_run(para, text) if text && !text.empty?
+        end
 
+        def add_text_run(para, text)
+          return if text.nil? || text.to_s.empty?
           run = Uniword::Builder::RunBuilder.new
           run.text(text)
-          formats.each { |format| apply_format(run, format) }
           para << run
         end
 
-        def apply_format(run, format)
+        def add_formatted_run(para, element, format, style_id = nil)
+          run = Uniword::Builder::RunBuilder.new
+          text = extract_text(element)
+          run.text(text)
           case format
-          when :hyperlink, :inline_code
-            style = resolver.lookup(format)
-            run.character_style(style) if style
-          else
-            run.public_send(format)
+          when :bold then run.bold
+          when :italic then run.italic
+          when :subscript then run.subscript
+          when :superscript then run.superscript
+          when :underline then run.underline
+          when :strike then run.strike
+          when :character_style then run.character_style(style_id) if style_id
           end
+          para << run
+        end
+
+        def add_link_run(para, element)
+          run = Uniword::Builder::RunBuilder.new
+          text = extract_text(element)
+          run.text(text)
+          link_style = resolver.lookup(:hyperlink)
+          run.character_style(link_style) if link_style
+          para << run
+        end
+
+        def extract_text(element)
+          return element if element.is_a?(String)
+          return "" if element.nil?
+          return math_text(element) if element.is_a?(Inline::MathElement)
+          return direct_text(element) unless element.mixed_content?
+
+          display_children(element).map { |child| extract_text(child) }.join
+        end
+
+        def direct_text(element)
+          attributes = element.class.attributes
+          return Array(element.text).join if attributes.key?(:text)
+          return Array(element.content).join if attributes.key?(:content)
+
+          ""
         end
       end
     end
