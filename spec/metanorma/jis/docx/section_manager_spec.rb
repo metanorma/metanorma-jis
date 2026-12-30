@@ -127,25 +127,82 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(root.body.section_properties.footer_references.size).to eq(3)
   end
 
-  { front_matter: ["lowerLetter", nil], body: ["decimal", nil],
-    commentary: ["decimal", "1"] }.each do |layout, numbering|
-    it "preserves #{layout} numbering and running heads",
+  def preface_template
+    paragraph = root.body.paragraphs.find do |p|
+      p.properties&.section_properties
+    end
+    Nokogiri::XML(paragraph.properties.section_properties.to_xml).root
+  end
+
+  def check_numbering(section)
+    numbers = section.at_xpath("w:pgNumType", namespaces)
+    expect([numbers["w:fmt"], numbers["w:start"]]).to eq(%w[decimal 1])
+  end
+
+  def rotate_body
+    manager.start(:cover)
+    manager.start(:body)
+    manager.page_break("landscape")
+    manager.finish
+    root.body.section_properties
+  end
+
+  it "restarts only once when the body after a cover changes orientation",
+     :aggregate_failures do
+    wide = rotate_body
+    expect(last_section.type.value).to eq("oddPage")
+    expect(last_section.page_numbering.start).to eq(1)
+    expect(wide.page_size.orientation).to eq("landscape")
+    expect(wide.page_numbering).to be_nil
+  end
+
+  %i[front_matter body].each do |layout|
+    it "uses the template's #{layout} heads and restarts decimal numbering",
        :aggregate_failures do
+      expected = layout == :body ? template : preface_template
       manager.insert_section_break(layout)
       section = Nokogiri::XML(last_section.to_xml).root
-      expect(retained_settings(section)).to eq(retained_settings(template))
-      page_numbers = section.at_xpath("w:pgNumType", namespaces)
-      expect([page_numbers["w:fmt"], page_numbers["w:start"]]).to eq(numbering)
+      expect(retained_settings(section)).to eq(retained_settings(expected))
+      check_numbering(section)
     end
   end
 
-  %i[cover front_matter body commentary].each do |layout|
-    it "preserves the #{layout} page setup", :aggregate_failures do
+  def check_references(section)
+    types = %w[even default first]
+    expect(section.header_references.map(&:type)).to eq(types)
+    expect(section.footer_references.map(&:type)).to eq(types)
+  end
+
+  def check_grid(section, layout)
+    pitch = layout == :index ? 261 : 340
+    expect(section.doc_grid.line_pitch).to eq(pitch)
+    expect(section.columns.space).to eq(425)
+  end
+
+  %i[commentary index].each do |layout|
+    it "uses the #{layout} running heads and restarts decimal numbering",
+       :aggregate_failures do
       manager.insert_section_break(layout)
-      expect(last_section.page_size.width).to eq(11_906)
-      expect(last_section.page_size.height).to eq(16_838)
-      margins = [1797, 1797, 1440, 1440, 851, 992]
-      expect(margins_of(last_section).first(6)).to eq(margins)
+      expect(last_section.title_pg).to be_a(Uniword::Wordprocessingml::TitlePg)
+      check_references(last_section)
+      check_numbering(Nokogiri::XML(last_section.to_xml).root)
+      check_grid(last_section, layout)
+    end
+  end
+
+  def expected_margins(layout)
+    offsets = layout == :cover ? [0, 0] : [907, 1134]
+    [1644, 1588, 1247, 1247, *offsets, 0]
+  end
+
+  { cover: [11_907, 16_840], front_matter: [11_907, 16_840],
+    body: [11_907, 16_840], commentary: [11_906, 16_838],
+    index: [11_906, 16_838] }.each do |layout, dimensions|
+    it "preserves the JDT2019 #{layout} page setup", :aggregate_failures do
+      manager.insert_section_break(layout)
+      size = last_section.page_size
+      expect([size.width, size.height]).to eq(dimensions)
+      expect(margins_of(last_section)).to eq(expected_margins(layout))
     end
   end
 end

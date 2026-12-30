@@ -26,24 +26,21 @@ module Metanorma
           model = parse_xml(xml_input)
           select_template(model.cover) if @route_amendments
           doc = create_document
-          template_section = doc.model.body.section_properties
-          visit_root(model, doc)
+          sections = SectionManager.new(doc, cover: model.cover)
+          clear_body(doc.model.body)
+          visit_root(model, doc, sections)
+          sections.finish
           save_document(doc.model, output_path)
-        ensure
-          # The cached template is reused on the next conversion.
-          doc.model.body.section_properties = template_section if doc
         end
 
         private
 
         def select_template(cover)
-          path = if cover&.amendment?
-                   TemplateRouter.route(cover).body
-                 else
-                   StyleMapping.template_path(:jis)
-                 end
-          @template_root = nil if @template_path != path
-          @template_path = path
+          @template_path = if cover&.amendment?
+                             TemplateRouter.route(cover).body
+                           else
+                             StyleMapping.template_path(:jis)
+                           end
         end
 
         def parse_xml(source)
@@ -65,76 +62,68 @@ module Metanorma
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          @template_root ||= Uniword.load(@template_path).tap do |template|
-            @resolver = resolver.for_template(template)
-          end
-          root = @template_root
-          if root.body
-            root.body.paragraphs.clear
-            root.body.tables.clear
-            root.body.structured_document_tags.clear
-            root.body.bookmark_starts.clear
-            root.body.bookmark_ends.clear
-            root.body.element_order = [] if root.body.element_order
-          end
-          Uniword::Builder::DocumentBuilder.new(root,
-                                                allocator: root.allocator)
+          # Section parts and document properties belong to one conversion.
+          root = Uniword.load(@template_path)
+          @resolver = resolver.for_template(root)
+          Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
         end
 
-        def visit_root(model, doc)
-          render_cover(model, doc)
-          doc.page_break if model.cover
-          render_body(model, doc)
+        def clear_body(body)
+          body.paragraphs.clear
+          body.tables.clear
+          body.structured_document_tags.clear
+          body.bookmark_starts.clear
+          body.bookmark_ends.clear
+          body.element_order = []
         end
 
-        def render_cover(model, doc)
-          return unless model.cover
-
-          cover = CoverRenderer.new(@resolver)
-          cover.render(model.cover, doc)
-        end
-
-        def render_body(model, doc)
-          if model.cover&.amendment?
-            opening = Renderers::AmendmentOpeningRenderer.new(
-              doc: doc, resolver: @resolver,
-            )
-            opening.render(model.cover)
-          end
-          sections = SectionManager.new(doc)
+        def visit_root(model, doc, sections)
           walker = Walker.new(doc: doc, resolver: @resolver,
                               section_manager: sections)
-          walk_sections(model, walker)
-          sections.finish
-        end
-
-        def walk_sections(model, walker)
-          walk_sections_container(model, walker)
-          walk_annexes(model, walker)
-        end
-
-        def walk_preface(model, walker)
-          preface = model.preface
-          return unless preface
-
-          registry = Renderers::Registry.new(doc: walker.registry,
-                                             resolver: @resolver)
-          begin
-            registry.render(preface)
-          rescue StandardError
-            nil
+          if model.cover
+            sections.start(:cover)
+            CoverRenderer.new(@resolver).render(model.cover, doc)
           end
+          walk_preface(model, walker, sections)
+          walk_body(model, doc, walker, sections)
+          walk_back_matter(model, walker, sections)
         end
 
-        def walk_sections_container(model, walker)
-          sections = model.sections
-          return unless sections
+        def walk_preface(model, walker, sections)
+          preface = model.preface
+          nodes = [preface&.foreword || model.foreword, *preface&.clause,
+                   preface&.introduction || model.introduction].compact
+          return if nodes.empty?
 
-          walker.walk(sections)
+          sections.start(:preface)
+          nodes.each { |node| walker.walk(node) }
         end
 
-        def walk_annexes(model, walker)
-          Array(model.annex).each { |annex| walker.walk(annex) }
+        def walk_body(model, doc, walker, sections)
+          nodes = [model.sections, *model.body_annexes].compact
+          amendment = model.cover&.amendment?
+          return if nodes.empty? && !amendment
+
+          sections.start(:body)
+          render_amendment(model.cover, doc) if amendment
+          nodes.each { |node| walker.walk(node) }
+        end
+
+        def render_amendment(cover, doc)
+          Renderers::AmendmentOpeningRenderer.new(doc: doc, resolver: @resolver)
+            .render(cover)
+        end
+
+        def walk_back_matter(model, walker, sections)
+          commentary = model.commentary_sections
+          if commentary.any?
+            sections.start(:commentary)
+            commentary.each { |node| walker.walk(node) }
+          end
+          return unless model.index
+
+          sections.start(:index)
+          walker.walk(model.index)
         end
 
         def save_document(model, output_path)

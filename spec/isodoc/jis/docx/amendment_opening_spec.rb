@@ -21,12 +21,9 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   def body_opening(document)
     paragraphs = document.body.paragraphs
-    page_break = paragraphs.index do |paragraph|
-      paragraph.runs.any? do |run|
-        Array(run.break).any? { |br| br.type == "page" }
-      end
-    end
-    paragraphs.drop(page_break + 1).first(4)
+    # The body follows the cover and any preface sections.
+    boundary = paragraphs.rindex { |p| p.properties&.section_properties }
+    paragraphs.drop(boundary + 1).first(4)
   end
 
   let(:expected_opening) do

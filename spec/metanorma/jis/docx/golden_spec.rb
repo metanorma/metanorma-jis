@@ -47,6 +47,8 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   let(:golden_styles) { sample.style_names | reference.style_names }
 
+  let(:body_template) { template_structure("JDT_本文") }
+
   it "matches cover styles" do
     expected = template_structure("JDT_表紙_JIS").style_names
     pending "c3: implement cover"
@@ -153,10 +155,10 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expect(golden_styles).to include(*mapped_body_styles(body))
   end
 
-  # Extraction regressions must fail before the renderer comparison is pending.
+  # Check the reference documents as well as the rendered output.
   # In particular, the page fields in these footers are inside structured tags.
   def check_reference_sections
-    expect(template_structure("JDT_本文")).to have_attributes(
+    expect(body_template).to have_attributes(
       style_ids: include("IDT", "a7"),
       sections: [sample.sections.fetch(0)] * 2,
     )
@@ -166,11 +168,24 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     )
   end
 
+  def page_setups
+    cover = template_structure("JDT_表紙_JIS")
+    [cover.sections.first, body_template.sections.first, *sample.sections]
+  end
+
+  def expected_sections
+    # The golden DOCX contains the body alone. The input also includes a
+    # cover and a preface, whose layouts come from the two JDT templates.
+    preface = body_template
+    {
+      sections: page_setups,
+      header_layouts: preface.header_layouts.first(3) + sample.header_layouts,
+      footer_layouts: preface.footer_layouts.first(3) + sample.footer_layouts,
+    }
+  end
+
   it "matches page setup, literal header and footer text and field types" do
     check_reference_sections
-    pending "c6: implement sections"
-    expect(actual).to have_attributes(sections: sample.sections,
-                                      header_layouts: sample.header_layouts,
-                                      footer_layouts: sample.footer_layouts)
+    expect(actual).to have_attributes(expected_sections)
   end
 end
