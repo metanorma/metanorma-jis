@@ -10,12 +10,14 @@ module Metanorma
       module StyleMapping
         DATA_DIR = File.expand_path("../../../../data/jis", __dir__)
 
-        TEMPLATES = {
-          jis: { file: "template.docx" },
-        }.freeze
+        TEMPLATES = %w[
+          cover-jis cover-tr cover-ts cover-amd body body-mod body-amd
+          body-amd-intl body-amd-no-intl commentary index
+        ].to_h { |key| [key.to_sym, { file: "jdt2026/#{key}.docx" }] }
+          .merge(jis: { file: "template.docx" }).freeze
 
         def self.template_path(template_type = :jis)
-          spec = TEMPLATES[template_type] || TEMPLATES[:jis]
+          spec = TEMPLATES[template_type.to_s.to_sym] || TEMPLATES[:jis]
           File.join(DATA_DIR, spec[:file])
         end
 
