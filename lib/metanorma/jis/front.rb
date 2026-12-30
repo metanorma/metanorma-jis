@@ -18,6 +18,11 @@ module Metanorma
         super + %w[gazette publication continuation expiry]
       end
 
+      # 統合 and 分割; 廃止 is the inherited obsoletes
+      def relaton_relations
+        super + %w[merges splits]
+      end
+
       COVER_FIELDS = %w[classification investigative-organization-chair
                         investigative-committee-chair].freeze
 
