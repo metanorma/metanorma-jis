@@ -11,9 +11,8 @@ This gem processes https://www.metanorma.com[Metanorma documents] following
 the Metanorma model for generating JIS standards.
 
 The gem is a thin flavor on top of the https://github.com/metanorma/metanorma-iso
-gem. It adds JIS-specific presentation semantics: the JIS XML namespace,
-the JIS document model, and DOCX output that faithfully reproduces the
-JDT2023 template distribution.
+gem. It adds the JIS XML namespace, the JIS document model, and DOCX output
+based on the JDT2019 body template.
 
 The following outputs are supported:
 
@@ -62,7 +61,7 @@ typed model
 
 === Layer 3 — Typed model → DOCX (via Uniword)
 
-`IsoDoc::Jis::Docx::Adapter` is the only entry point for DOCX
+`Metanorma::Jis::Docx::Adapter` is the only entry point for DOCX
 output. It composes Uniword's typed OOXML model:
 
 ```
@@ -111,7 +110,7 @@ lib/metanorma/jis/document/                    # typed model (Layer 2)
   terms.rb                                     # Document::Terms namespace
   terms/jis_term.rb
 
-lib/isodoc/jis/docx/                           # DOCX Adapter (Layer 3)
+lib/metanorma/jis/docx/                        # DOCX Adapter (Layer 3)
   adapter.rb                                   # Adapter: the only entry point
   body_renderer.rb                             # walk clauses → Uniword builders
   cover_renderer.rb                            # cover from Bibdata model
@@ -121,7 +120,7 @@ lib/isodoc/jis/docx/                           # DOCX Adapter (Layer 3)
   errors.rb                                    # typed errors
 
 data/jis/                                      # runtime assets
-  template.docx                                # 41 KB, 635 styles, 6 headers, 6 footers
+  template.docx                                # JDT2019 body template
   style_mapping.yml                            # semantic key → styleId
   doctype_overrides.yml                        # doctype → section routing
   document_properties.yml                      # docProps metadata
@@ -138,7 +137,7 @@ data/jis/                                      # runtime assets
 * **Model-driven, semantically-driven**: every render decision comes
   from the typed model. The DOCX is a *projection* of the model, not
   a transformation of XML strings.
-* **No Nokogiri in `lib/isodoc/jis/docx/`**: the Adapter takes the
+* **No Nokogiri in `lib/metanorma/jis/docx/`**: the Adapter takes the
   typed model in, emits Uniword builders out. XML parsing is
   upstream (`Root.from_xml`) and never leaks into the write path.
 * **No hand-rolled OOXML**: every `<w:p>`, `<w:r>`, `<w:t>` is
@@ -158,13 +157,19 @@ data/jis/                                      # runtime assets
 
 === Template source
 
-`data/jis/template.docx` is built from the JDT2023
-distribution (`reference-docs/JDT2023/ﾚｲｱｳﾄ/JDT_本文.dotx`).
-Uniword parses the source DOCX, the build script clears the body, and
-Uniword writes the result. The template carries 635 paragraph +
-character styles, 3 headers, and 3 footers — everything needed for
-JIS layout except the body content, which is produced per-document
-from the typed model.
+To rebuild `data/jis/template.docx` from
+`reference-docs/JDT2019/ﾚｲｱｳﾄ/JDT_本文.dotx`, run the importer from the
+repository root.
+
+[source,console]
+----
+$ bundle exec ruby scripts/import_jdt2019_template.rb
+----
+
+The importer changes only the main document content type in
+`[Content_Types].xml` from a Word template to a Word document. It preserves
+the styles, document defaults, numbering, and sample body. The DOCX adapter
+clears the sample body in memory before rendering each document.
 
 == Quickstart
 
@@ -172,7 +177,7 @@ from the typed model.
 ----
 $ gem install metanorma-jis
 $ metanorma --type jis a.adoc             # HTML by default
-$ metanorma --type jis --extensions docx a.adoc   # DOCX (JDT2023 template)
+$ metanorma --type jis --extensions docx a.adoc   # DOCX (JDT2019 template)
 $ metanorma --type jis --extensions xml a.adoc    # Metanorma-JIS XML
 ----
 

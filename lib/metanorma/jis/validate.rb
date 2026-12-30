@@ -72,7 +72,10 @@ module Metanorma
       # such as p/@align.
       def validate(doc)
         super
-        schema_validate(formattedstr_strip(doc.dup), schema_location)
+        stripped = formattedstr_strip(doc.dup)
+        # Newer Standoc converters defer the namespace until after content checks.
+        add_validation_namespace(stripped) if respond_to?(:add_validation_namespace)
+        schema_validate(stripped, schema_location)
       end
 
       def image_name_validate(xmldoc); end

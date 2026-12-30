@@ -1,6 +1,8 @@
 require "spec_helper"
 
-RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
+RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rubocop:disable RSpec/SpecFilePathFormat
+  let(:parsed) { described_class.from_xml(bibdata).ext }
+
   let(:ext) do
     <<~XML
       <ext>
@@ -74,30 +76,58 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
     XML
   end
 
+  def grammar
+    path = File.join(__dir__, "../../../lib/metanorma/jis/relaton-jis.rng")
+    Moxml.new.parse(File.read(path))
+  end
+
   def schema_errors(xml)
     schema = File.join(__dir__, "../../../lib/metanorma/jis/jis.rng")
     context = Moxml.new
     context.relaxng_file(schema).validate(context.parse(xml))
   end
 
-  it "types the JIS ext elements" do
-    parsed = described_class.from_xml(bibdata).ext
-    expect(parsed.revision_type).to eq("revision")
-    expect(parsed.legal_route).to eq("article-12")
+  it "types the enumerated JIS ext elements" do
+    expect(parsed).to have_attributes(
+      revision_type: "revision", legal_route: "article-12",
+      tr_ts_type: "TS type-2"
+    )
+  end
+
+  it "types the association standard" do
     expect(parsed.based_on_association_standard.name)
       .to eq("Association standard name")
-    expect(parsed.proposer).to eq(["First proposer", "Second proposer"])
-    expect(parsed.tr_ts_type).to eq("TS type-2")
-    expect(parsed.competent_minister).to eq(%w(経済産業大臣 国土交通大臣))
+  end
+
+  it "types repeated proposers and ministers as lists" do
+    expect(parsed).to have_attributes(
+      proposer: ["First proposer", "Second proposer"],
+      competent_minister: %w(経済産業大臣 国土交通大臣),
+    )
+  end
+
+  it "types the names of the drafters" do
     expect(parsed.drafter.map(&:name))
       .to eq(["一般財団法人日本規格協会", "Second drafter"])
-    expect(parsed.drafter.first.address).to eq("東京都港区三田3-13-12")
-    expect(parsed.drafter.first.phone).to eq("03-0000-0000")
+  end
+
+  it "types the address and phone of a drafter" do
+    expect(parsed.drafter.first).to have_attributes(
+      address: "東京都港区三田3-13-12", phone: "03-0000-0000",
+    )
   end
 
   it "round-trips the JIS ext elements" do
     output = described_class.from_xml(bibdata).to_xml
     expect(output).to be_xml_equivalent_to(bibdata)
+  end
+
+  it "writes single plain-text values set on the model" do
+    ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
+    expect(ext.to_xml).to be_xml_equivalent_to(
+      "<ext><proposer>P</proposer>" \
+      "<competent-minister>M</competent-minister><drafter>D</drafter></ext>",
+    )
   end
 
   it "accepts the JIS ext elements in jis.rng" do
@@ -134,12 +164,9 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
   end
 
   it "enumerates the patent states in the grammar" do
-    grammar = File.read(File.join(__dir__,
-                                  "../../../lib/metanorma/jis/relaton-jis.rng"))
-    declared = Moxml.new.parse(grammar).xpath(
-      "//r:element[@name='patent']/r:attribute/r:choice/r:value",
-      "r" => "http://relaxng.org/ns/structure/1.0",
-    )
+    path = "//r:element[@name='patent']/r:attribute/r:choice/r:value"
+    declared = grammar.xpath(path,
+                             "r" => "http://relaxng.org/ns/structure/1.0")
     expect(declared.map(&:text)).to eq(%w(confirmed unconfirmed none))
   end
 
@@ -151,12 +178,9 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do
     "tr-ts-type" => ["TR", "TS type-1", "TS type-2"],
   }.each do |element, values|
     it "enumerates the values of #{element} in the grammar" do
-      grammar = File.read(File.join(__dir__,
-                                    "../../../lib/metanorma/jis/relaton-jis.rng"))
-      declared = Moxml.new.parse(grammar).xpath(
-        "//r:element[@name='#{element}']/r:choice/r:value",
-        "r" => "http://relaxng.org/ns/structure/1.0",
-      )
+      path = "//r:element[@name='#{element}']/r:choice/r:value"
+      declared = grammar.xpath(path,
+                               "r" => "http://relaxng.org/ns/structure/1.0")
       expect(declared.map(&:text)).to eq(values)
     end
   end

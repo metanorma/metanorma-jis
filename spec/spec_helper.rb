@@ -166,6 +166,7 @@ BOILERPLATE =
     .gsub(/\{\{ agency \}\}/, "JIS")
   .gsub(/\{\{ revdate \}\}/, "")
   .gsub(/\{\{ announceddate \}\}/, "")
+  .gsub("{{ publisheddate }}", "")
   .gsub(/\{\{ investigative-organization \}\}/, "日本工業規格")
   .gsub(/\{\{ investigative-committee \}\}/, "")
   .gsub(/\{\{ investigative-committee-representative-name \}\}/, "")
