@@ -62,7 +62,7 @@ module Metanorma
           private
 
           def render_image(image)
-            doc << paragraph("[image: #{image.source}]", :body_text)
+            doc << paragraph("[image: #{image.source}]", :figure)
           end
         end
 
@@ -70,14 +70,14 @@ module Metanorma
           include Base
 
           def render(node)
-            doc << paragraph(self.class.content(node), :body_text)
+            doc << paragraph(self.class.content(node), :formula)
             DefinitionListRenderer.new(doc: doc, resolver: resolver)
               .render_attached(node)
           end
 
           def self.content(node)
             number = [" ", node.fmt_name] if node.fmt_name
-            [node.fmt_stem || node.stem, number]
+            [node.fmt_stem || node.stem || node, number]
           end
         end
 
@@ -85,15 +85,15 @@ module Metanorma
           include Base
 
           def render(node)
-            style = resolver.lookup(:sourcecode) || "af"
+            style = resolver.paragraph_style(:sourcecode)
             self.class.each_line(node) do |line|
               doc << build_paragraph(line, style: style)
             end
           end
 
           def self.each_line(node, &)
-            code = node.body&.decoded_content || node.content
-            code.to_s.each_line(chomp: true, &)
+            code = node.body&.decoded_content || Array(node.content).join
+            code.each_line(chomp: true, &)
           end
         end
 

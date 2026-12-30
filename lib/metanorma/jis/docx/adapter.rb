@@ -17,12 +17,14 @@ module Metanorma
         attr_reader :resolver, :template_path
 
         def initialize(template: :jis, template_path: nil)
+          @route_amendments = template_path.nil? && template == :jis
           @template_path = template_path || StyleMapping.template_path(template)
           @resolver = StyleResolver.new
         end
 
         def convert(xml_input, output_path)
           model = parse_xml(xml_input)
+          select_template(model.cover) if @route_amendments
           doc = create_document
           template_section = doc.model.body.section_properties
           visit_root(model, doc)
@@ -33,6 +35,16 @@ module Metanorma
         end
 
         private
+
+        def select_template(cover)
+          path = if cover&.amendment?
+                   TemplateRouter.route(cover).body
+                 else
+                   StyleMapping.template_path(:jis)
+                 end
+          @template_root = nil if @template_path != path
+          @template_path = path
+        end
 
         def parse_xml(source)
           xml = read_source(source)
