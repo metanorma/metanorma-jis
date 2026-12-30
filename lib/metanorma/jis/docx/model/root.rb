@@ -30,6 +30,10 @@ module Metanorma
           attribute :legal, Sections::JisClauseSection, collection: true
           attribute :feedback, Sections::JisClauseSection, collection: true
 
+          def cover_statements
+            Array(copyright) + Array(feedback)
+          end
+
           xml do
             element "boilerplate"
             ordered

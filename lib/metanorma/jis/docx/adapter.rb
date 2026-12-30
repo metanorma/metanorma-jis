@@ -82,7 +82,9 @@ module Metanorma
         end
 
         def visit_root(model, doc, route)
-          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
+          CoverRenderer.new(@resolver).render(
+            model.cover, doc, route, boilerplate: model.boilerplate
+          )
           if model.cover&.amendment?
             opening = Renderers::AmendmentOpeningRenderer.new(
               doc: doc, resolver: @resolver,

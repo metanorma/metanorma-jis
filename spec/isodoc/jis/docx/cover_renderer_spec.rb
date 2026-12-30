@@ -114,7 +114,7 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     expect(lines).to include(["TRロゴ", "TR"], ["表紙１＿IDT番号", ""])
   end
 
-  def cover_from_asciidoc(attributes)
+  def layout_from_asciidoc(attributes)
     semantic = Asciidoctor.convert(<<~ADOC, *OPTIONS)
       = Document title
       Author
@@ -128,7 +128,63 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     ADOC
     presentation = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
       .convert("test", semantic, true)
-    styled_text(*render(presentation))
+    render(presentation)
+  end
+
+  def cover_from_asciidoc(attributes)
+    styled_text(*layout_from_asciidoc(attributes))
+  end
+
+  it "prints each JIS notice once in the cover before the foreword",
+     :aggregate_failures do
+    body, names = layout_from_asciidoc(standard_with_foreword)
+    check_notices(styled_text(body, names))
+    expect(body_start(body)).to eq("まえがき")
+  end
+
+  def check_notices(lines)
+    ["主 務 大 臣", "意見又は質問", "少なくとも"].each do |phrase|
+      expect(lines.filter_map { |style, text| style if text.include?(phrase) })
+        .to eq(["記事欄＿段落"])
+    end
+  end
+
+  it "keeps additional notice paragraphs ahead of the printed closing line" do
+    xml = source("japanese-industrial-standard", "unknown")
+      .sub("<sections>", extended_notices)
+    lines = styled_text(*render(xml))
+    notices = lines.filter_map { |style, text| text if style == "記事欄＿段落" }
+    expect(notices.reject(&:empty?)).to match([*notice_texts, /少なくとも5年/])
+  end
+
+  def notice_texts
+    (1..8).map { |index| "追加の連絡先 #{index}" }
+  end
+
+  def extended_notices
+    <<~XML
+      <boilerplate><feedback-statement>
+        #{notice_texts.map { |text| "<p>#{text}</p>" }.join}
+      </feedback-statement></boilerplate>
+      <sections>
+    XML
+  end
+
+  def standard_with_foreword
+    <<~ADOC
+      :language: ja
+      :doctype: japanese-industrial-standard
+      :title-main-ja: 試験方法
+
+      [preface]
+      == まえがき
+
+      この規格は，試験方法を規定する。
+
+      == 適用範囲
+
+      本文
+    ADOC
   end
 
   it "keeps subscript text in both cover titles" do

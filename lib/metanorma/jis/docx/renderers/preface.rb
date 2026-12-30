@@ -7,7 +7,10 @@ module Metanorma
         # Presentation XML supplies the front matter in display order.
         class PrefaceRenderer < ClauseRenderer
           def render(model)
-            render_blocks(model.boilerplate) if model.boilerplate
+            if model.boilerplate
+              covered = model.cover ? model.boilerplate.cover_statements : []
+              render_blocks(model.boilerplate, except: covered)
+            end
             render_statement(model.foreword, "まえがき") if model.foreword
             render_preface(model.preface) if model.preface
           end
@@ -16,7 +19,7 @@ module Metanorma
 
           def render_preface(preface)
             child_blocks(preface).each do |section|
-              if section.equal?(preface.foreword)
+              if foreword?(preface, section)
                 render_statement(section, "まえがき")
               elsif section.type == "toc"
                 render_contents(section)
@@ -24,6 +27,12 @@ module Metanorma
                 registry.render(section)
               end
             end
+          end
+
+          # Asciidoctor also emits an explicit [preface] as a named clause.
+          def foreword?(preface, section)
+            section.equal?(preface.foreword) ||
+              Metanorma::Document::PlainText.call(section.title) == "まえがき"
           end
 
           def render_contents(section)
@@ -39,8 +48,8 @@ module Metanorma
             render_blocks(section)
           end
 
-          def render_blocks(section, style = :foreword_text)
-            child_blocks(section).each do |block|
+          def render_blocks(section, style = :foreword_text, except: [])
+            (child_blocks(section) - except).each do |block|
               case block
               when Metanorma::Document::Components::Paragraphs::ParagraphBlock
                 doc << paragraph(block, style)
