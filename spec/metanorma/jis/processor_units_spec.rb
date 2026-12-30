@@ -1,4 +1,5 @@
 require "spec_helper"
+require "pdfrb"
 require "tmpdir"
 require "zip"
 
@@ -77,9 +78,28 @@ RSpec.describe Metanorma::Jis::Processor do
 
   def pdf_input
     mock_pdf
+    render_pdf
+    Moxml.new.parse(File.read("test.pdf")).remove_namespaces!
+  end
+
+  def render_pdf
     described_class.new.output(presentation, "test.presentation.xml",
                                "test.pdf", :pdf, language: language)
-    Moxml.new.parse(File.read("test.pdf")).remove_namespaces!
+  end
+
+  # The SVG has no text. Keep its marked-content position in the PDF
+  # reading order so a units line below the image fails the check.
+  def pdf_pages
+    collector = Class.new(Pdfrb::Task::ExtractText::TextCollector) do
+      def begin_marked_content(tag, _properties = nil)
+        text << "[Figure]" if tag == :Figure
+      end
+    end
+    document = Pdfrb::Document.open("test.pdf")
+    document.pages.map do |page|
+      reader = collector.new(document, page)
+      reader.process(page.decoded_content).text.gsub(/[[:space:]]/, "")
+    end
   end
 
   it "attaches units to both semantic blocks", :aggregate_failures do
@@ -134,6 +154,14 @@ RSpec.describe Metanorma::Jis::Processor do
     row = "//table/thead/tr[1]/td[@colspan='2']"
     expect(units(document, row)).to eq(["単位　mm"])
     expect(units(document, "//figure")).to eq(["単位　mm"])
+  end
+
+  it "prints units before the table headings and image in the rendered PDF",
+     :aggregate_failures do
+    render_pdf
+    pages = pdf_pages
+    expect(pages.join.scan("単位mm").size).to eq(2)
+    expect(pages).to include(a_string_including("単位mm長さ幅2510単位mm[Figure]"))
   end
 
   context "with English document metadata" do
