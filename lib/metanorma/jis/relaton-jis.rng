@@ -24,38 +24,52 @@
     </define>
   </include>
   <define name="BibDataExtensionType" combine="interleave">
-    <optional>
-      <ref name="stagename">
-        <a:documentation>Human-readable name of the stage of publication, corresponding to the numeric stage code given in `/bibdata/status/stage`</a:documentation>
-      </ref>
-    </optional>
-    <optional>
-      <ref name="revision-type"/>
-    </optional>
-    <optional>
-      <ref name="legal-route"/>
-    </optional>
-    <optional>
-      <ref name="based-on-association-standard"/>
-    </optional>
-    <zeroOrMore>
-      <ref name="proposer"/>
-    </zeroOrMore>
-    <optional>
-      <ref name="tr-ts-type"/>
-    </optional>
-    <zeroOrMore>
-      <ref name="competent-minister"/>
-    </zeroOrMore>
-    <zeroOrMore>
-      <ref name="drafter"/>
-    </zeroOrMore>
-    <zeroOrMore>
-      <ref name="patent"/>
-    </zeroOrMore>
-    <optional>
-      <ref name="parts"/>
-    </optional>
+    <interleave>
+      <optional>
+        <ref name="stagename">
+          <a:documentation>Human-readable name of the stage of publication, corresponding to the numeric stage code given in `/bibdata/status/stage`</a:documentation>
+        </ref>
+      </optional>
+      <optional>
+        <ref name="revision-type"/>
+      </optional>
+      <optional>
+        <ref name="legal-route"/>
+      </optional>
+      <optional>
+        <ref name="based-on-association-standard"/>
+      </optional>
+      <zeroOrMore>
+        <ref name="proposer"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="tr-ts-type"/>
+      </optional>
+      <zeroOrMore>
+        <ref name="competent-minister"/>
+      </zeroOrMore>
+      <zeroOrMore>
+        <ref name="drafter"/>
+      </zeroOrMore>
+      <zeroOrMore>
+        <ref name="patent"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="parts"/>
+      </optional>
+      <optional>
+        <element name="classification"><text/></element>
+      </optional>
+      <optional>
+        <element name="investigative-organization-chair"><text/></element>
+      </optional>
+      <optional>
+        <element name="investigative-committee-chair"><text/></element>
+      </optional>
+      <optional>
+        <element name="same-year-revision"><data type="boolean"/></element>
+      </optional>
+    </interleave>
   </define>
   <define name="revision-type">
     <element name="revision-type">
@@ -111,20 +125,25 @@
   </define>
   <define name="drafter">
     <element name="drafter">
-      <a:documentation>Drafter of the original JIS proposal (原案作成者)</a:documentation>
-      <element name="name">
+      <a:documentation>Drafter of the original JIS proposal (原案作成者), as plain text or as name, address and phone</a:documentation>
+      <choice>
         <text/>
-      </element>
-      <optional>
-        <element name="address">
-          <text/>
-        </element>
-      </optional>
-      <optional>
-        <element name="phone">
-          <text/>
-        </element>
-      </optional>
+        <group>
+          <element name="name">
+            <text/>
+          </element>
+          <optional>
+            <element name="address">
+              <text/>
+            </element>
+          </optional>
+          <optional>
+            <element name="phone">
+              <text/>
+            </element>
+          </optional>
+        </group>
+      </choice>
     </element>
   </define>
   <define name="patent">

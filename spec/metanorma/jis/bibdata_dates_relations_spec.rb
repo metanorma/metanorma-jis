@@ -6,10 +6,10 @@ RSpec.describe Metanorma::Jis::Converter do
     "implemented-date" => "implemented", # 発効年
     "issued-date" => "issued", # 制定年月日
     "updated-date" => "updated", # 改正年月日
-    "announced-date" => "announced", # 官報掲載日
-    "published-date" => "published", # 公表年月日
-    "continued-date" => "continued", # 継続年月日
-    "obsoleted-date" => "obsoleted", # 有効期限
+    "gazette-date" => "gazette", # 官報掲載日
+    "publication-date" => "publication", # 公表年月日
+    "continuation-date" => "continuation", # 継続年月日
+    "expiry-date" => "expiry", # 有効期限
     "confirmed-date" => "confirmed", # 最終確認年
   }
   relations = %w[merges splits obsoletes]

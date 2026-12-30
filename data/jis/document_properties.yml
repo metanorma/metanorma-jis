@@ -5,7 +5,7 @@
 # and docProps/custom.xml.
 #
 # Template source:  reference-docs/JDT2023/
-# Loaded by:        IsoDoc::Jis::Docx::PackageBuilder (TODO 05)
+# Loaded by:        Metanorma::Jis::Docx::PackageBuilder (TODO 05)
 #
 # Note: data/jis/document_metadata.yml is the EXTRACTION output (raw docProps
 # captured from source DOTX). This file is the INTENTIONAL config — what

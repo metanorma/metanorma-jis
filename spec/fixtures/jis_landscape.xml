@@ -1,0 +1,26 @@
+<jis-standard xmlns="https://www.metanorma.org/ns/jis">
+  <sections>
+    <clause>
+      <p>Before</p>
+      <pagebreak orientation="landscape"/>
+      <table>
+        <thead>
+          <tr>
+            <th>Sample</th><th>Length</th><th>Width</th><th>Height</th>
+            <th>Mass</th><th>Density</th><th>Temperature</th><th>Pressure</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>A</td><td>100</td><td>50</td><td>20</td>
+            <td>270</td><td>2.7</td><td>25</td><td>101</td>
+          </tr>
+        </tbody>
+      </table>
+    </clause>
+    <clause>
+      <pagebreak orientation="portrait"/>
+      <p>After</p>
+    </clause>
+  </sections>
+</jis-standard>
