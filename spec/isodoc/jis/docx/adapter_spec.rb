@@ -62,4 +62,72 @@ RSpec.describe "JIS DOCX preface", type: :feature do
   it "styles the boilerplate, foreword and contents before clause 1" do
     expect(rendered_paragraphs).to eq(expected)
   end
+
+  def presentation(source)
+    semantic = Asciidoctor.convert(<<~ADOC, *OPTIONS)
+      = Document title
+      Author
+      :docfile: test.adoc
+      :nodoc:
+      :novalid:
+      :no-isobib:
+      :language: ja
+      :docnumber: 1234
+      :copyright-year: 2024
+      #{source}
+
+      == 適用範囲
+
+      本文
+    ADOC
+    IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+      .convert("test", semantic, true)
+  end
+
+  def body_texts
+    paragraphs = document.body.paragraphs
+    cover_end = paragraphs.rindex { |p| p.properties&.section_properties }
+    paragraphs.drop(cover_end + 1).map(&:text)
+  end
+
+  context "with an amendment foreword" do
+    let(:xml) do
+      presentation(<<~ADOC)
+        :doctype: amendment
+        :updates: JIS X 1:2000
+        :amendment-number: 1
+
+        .Foreword
+        AMENDMENT FOREWORD
+      ADOC
+    end
+
+    it "places the foreword between the cover and the amendment opening" do
+      order = ["まえがき", "AMENDMENT FOREWORD", "追補1の序文",
+               "X 1:2000を，次のように改正する。", "（以下，改正内容）", "本文"]
+      expect(body_texts.select { |text| order.include?(text) }).to eq(order)
+    end
+  end
+
+  context "with another named preface clause" do
+    let(:xml) do
+      presentation(<<~ADOC)
+
+        [preface]
+        == まえがき
+
+        sub text
+
+        [preface]
+        == Custom preface
+
+        custom text
+      ADOC
+    end
+
+    it "renders the presentation heading immediately before its text" do
+      expect(body_texts.each_cons(3).to_a)
+        .to include(["sub text", "Custom preface", "custom text"])
+    end
+  end
 end

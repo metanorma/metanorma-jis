@@ -85,12 +85,6 @@ module Metanorma
           CoverRenderer.new(@resolver).render(
             model.cover, doc, route, boilerplate: model.boilerplate
           )
-          if model.cover&.amendment?
-            opening = Renderers::AmendmentOpeningRenderer.new(
-              doc: doc, resolver: @resolver,
-            )
-            opening.render(model.cover)
-          end
           render_body(model, doc)
         end
 
@@ -100,8 +94,16 @@ module Metanorma
                               language: model.cover&.language,
                               section_manager: sections)
           walk_preface(model, walker, doc)
+          render_amendment_opening(model.cover, doc) if model.cover&.amendment?
           walk_sections(model, walker)
           sections.finish
+        end
+
+        def render_amendment_opening(cover, doc)
+          opening = Renderers::AmendmentOpeningRenderer.new(
+            doc: doc, resolver: @resolver,
+          )
+          opening.render(cover)
         end
 
         def walk_sections(model, walker)

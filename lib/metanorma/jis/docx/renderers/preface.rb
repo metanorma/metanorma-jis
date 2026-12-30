@@ -19,20 +19,15 @@ module Metanorma
 
           def render_preface(preface)
             child_blocks(preface).each do |section|
-              if foreword?(preface, section)
-                render_statement(section, "まえがき")
-              elsif section.type == "toc"
+              if section.type == "toc"
                 render_contents(section)
-              else
+              elsif section.equal?(preface.introduction)
                 registry.render(section)
+              else
+                fallback = "まえがき" if section.equal?(preface.foreword)
+                render_statement(section, fallback)
               end
             end
-          end
-
-          # Asciidoctor also emits an explicit [preface] as a named clause.
-          def foreword?(preface, section)
-            section.equal?(preface.foreword) ||
-              Metanorma::Document::PlainText.call(section.title) == "まえがき"
           end
 
           def render_contents(section)
