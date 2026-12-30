@@ -4,18 +4,16 @@ module Metanorma
   module Jis
     module Docx
       module Renderers
-        # Renders an OrderedList or UnorderedList as JIS-style flattened
-        # paragraphs with hanging tabs. JIS convention: lists are NOT
-        # rendered as Word <w:numPr> lists, but as indented paragraphs
-        # with manual markers. Mirrors the previous Html2Doc::Jis behavior.
+        # JIS uses hanging paragraphs with explicit markers. Presentation
+        # XML supplies a marker in fmt-name, semantic lists need a default.
         class UnorderedListRenderer
           include Base
 
           def render(node)
-            node.listitem.each_with_index do |item, index|
+            Array(node.listitem).each_with_index do |item, index|
               label = item.fmt_name || marker(node, index)
-              item.paragraphs.each_with_index do |p, line|
-                doc << build_list_item(p, line.zero? ? label : nil)
+              item_content(item).each_with_index do |content, line|
+                doc << build_list_item(content, line.zero? ? label : nil)
               end
             end
           end
@@ -23,6 +21,13 @@ module Metanorma
           private
 
           def marker(_node, _index) = "・"
+
+          # An item without paragraphs still carries its text.
+          def item_content(item)
+            return [item.json_text] if Array(item.paragraphs).empty?
+
+            item.paragraphs
+          end
 
           def build_list_item(item, marker)
             content = marker ? [marker, " ", item] : item

@@ -5,6 +5,8 @@ module Metanorma
     module Docx
       module Renderers
         autoload :Base, "metanorma/jis/docx/renderers/base"
+        autoload :AmendmentOpeningRenderer,
+                 "metanorma/jis/docx/renderers/amendment_opening"
         autoload :Registry, "metanorma/jis/docx/renderers/registry"
         autoload :ParagraphRenderer, "metanorma/jis/docx/renderers/paragraph"
         autoload :ClauseRenderer, "metanorma/jis/docx/renderers/clause"

@@ -82,6 +82,12 @@ module Metanorma
         end
 
         def render_body(model, doc)
+          if model.cover&.amendment?
+            opening = Renderers::AmendmentOpeningRenderer.new(
+              doc: doc, resolver: @resolver,
+            )
+            opening.render(model.cover)
+          end
           walker = Walker.new(doc: doc, resolver: @resolver)
           walk_sections(model, walker)
         end
