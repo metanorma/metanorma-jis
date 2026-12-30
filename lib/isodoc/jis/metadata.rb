@@ -9,7 +9,7 @@ module IsoDoc
 
       def initialize(lang, script, locale, i18n)
         super
-        set(:continueddate, nil) # 継続年月日, not an isodoc date type
+        set(:continuationdate, nil) # 継続年月日, not an isodoc date type
       end
 
       def doctype(isoxml, _out)
@@ -54,7 +54,8 @@ module IsoDoc
 
       def set_encoded(name, field)
         field or return
-        field = field.text if field.is_a?(Nokogiri::XML::Node)
+        # XML nodes need not be Nokogiri ones; anything but a String is a node
+        field = field.text unless field.is_a?(String)
         set(name, @c.encode(field, :hexadecimal))
       end
 

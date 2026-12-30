@@ -1,37 +1,28 @@
-# Doctype routing — which section templates to assemble per doctype.
-#
-# Single source of truth for the Adapter's SectionAssembler. Adding a new
-# doctype = adding one entry here (OCP); no Ruby change.
-#
-# Each entry resolves to one or more files in data/jis/sections/*.yml.
-
-japanese-industrial-standard:
+# JDT2026 layout keys. Use the base body when no variant matches.
+japanese-industrial-standard: &standard
   cover: cover-jis
   body: body
-  has_commentary: true
-  has_index: true
+  by_alignment:
+    mod: body-mod
+  companions: [commentary, index]
 
 technical-report:
+  <<: *standard
   cover: cover-tr
-  body: body
-  has_commentary: true
-  has_index: true
 
 technical-specification:
+  <<: *standard
   cover: cover-ts
-  body: body
-  has_commentary: true
-  has_index: true
 
-amendment:
+amendment: &amendment
   cover: cover-amd
-  body: body-mod                # default to MOD body variant
-  body_no_intl: body-amd-no-intl # used when no international-standard direction
-  has_commentary: false
-  has_index: false
+  body: body-amd
+  by_international_direction:
+    false: body-amd-no-intl
+  companions: []
 
 technical-corrigendum:
-  cover: cover-amd
-  body: body-mod
-  has_commentary: false
-  has_index: false
+  <<: *amendment
+  by_international_direction:
+    true: body-amd-intl
+    false: body-amd-no-intl

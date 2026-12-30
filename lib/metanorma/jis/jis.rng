@@ -2,6 +2,22 @@
 <grammar ns='https://www.metanorma.org/ns/standoc' xmlns="http://relaxng.org/ns/structure/1.0" datatypeLibrary="http://www.w3.org/2001/XMLSchema-datatypes">
   <include href="relaton-jis.rng"/>
   <include href="isostandard.rng">
+    <define name="underline">
+      <element name="underline">
+        <ref name="UnderlineAttributes"/>
+        <zeroOrMore>
+          <ref name="NestedTextElement"/>
+        </zeroOrMore>
+      </element>
+    </define>
+    <define name="pure_underline">
+      <element name="underline">
+        <ref name="UnderlineAttributes"/>
+        <zeroOrMore>
+          <ref name="PureTextElement"/>
+        </zeroOrMore>
+      </element>
+    </define>
     <define name="annex">
       <element name="annex">
         <optional>
@@ -14,6 +30,32 @@
     </define>
   </include>
   <!-- end overrides -->
+  <define name="UnderlineAttributes">
+    <optional>
+      <attribute name="style"/>
+    </optional>
+    <optional>
+      <attribute name="type">
+        <value>deviation</value>
+      </attribute>
+    </optional>
+  </define>
+  <define name="DeviationAttribute">
+    <optional>
+      <attribute name="deviation">
+        <choice>
+          <value>changed</value>
+          <value>added</value>
+        </choice>
+      </attribute>
+    </optional>
+  </define>
+  <define name="ParagraphAttributes" combine="interleave">
+    <ref name="DeviationAttribute"/>
+  </define>
+  <define name="TableAttributes" combine="interleave">
+    <ref name="DeviationAttribute"/>
+  </define>
   <define name="floating-section-title">
     <element name="section-title">
       <attribute name="id">

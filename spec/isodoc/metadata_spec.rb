@@ -341,9 +341,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
         <address>東京都港区三田3-13-12</address>
         <phone>03-0000-0000</phone>
       </drafter>
-      <drafter>
-        <name>Second drafter</name>
-      </drafter>
+      <drafter>Second drafter</drafter>
       <patent state="confirmed">
         <holder-name>First holder</holder-name>
         <holder-address>First address</holder-address>
@@ -371,7 +369,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
               patents: %w(Confirmed Unconfirmed None), date: "2020-04-01" },
   }.each do |lang, labels|
     it "reads the JIS ext metadata with #{lang} labels" do
-      date = %(<date type="continued"><on>2020-04-01</on></date>)
+      date = %(<date type="continuation"><on>2020-04-01</on></date>)
       expect(ext_metadata(lang, jis_ext_xml, date)).to include(
         revision_type: "revision",
         revision_type_display: labels[:revision],
@@ -399,7 +397,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
         parts: [{ "number" => "1", "title_ja" => "第１部：一般事項",
                   "title_en" => "Part 1: General" },
                 { "number" => "2", "title_en" => "Part 2: Test methods" }],
-        continueddate: labels[:date],
+        continuationdate: labels[:date],
       )
     end
   end
@@ -422,8 +420,8 @@ RSpec.describe IsoDoc::Jis::Metadata do
     end
   end
 
-  it "keeps the continued date key when there is no such date" do
-    expect(ext_metadata("ja", "")).to include(continueddate: nil)
+  it "keeps the continuation date key when there is no such date" do
+    expect(ext_metadata("ja", "")).to include(continuationdate: nil)
   end
 
   it "keeps the JIS ext metadata unchanged in presentation XML" do
