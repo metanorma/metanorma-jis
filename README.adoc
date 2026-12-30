@@ -171,6 +171,13 @@ The importer changes only the main document content type in
 the styles, document defaults, numbering, and sample body. The DOCX adapter
 clears the sample body in memory before rendering each document.
 
+To rebuild the four DOCX cover layouts in `data/jis/covers/` from the
+JDT2019 `JDT_表紙_*.dotx` files, run
+`bundle exec ruby scripts/import_jdt2019_covers.rb`. The importer keeps
+the tables and page setup, moves the inside-cover notice into the text
+flow, and clears sample values. The adapter resolves paragraph style names
+against the selected body template when it fills the cover.
+
 == Quickstart
 
 [source,console]

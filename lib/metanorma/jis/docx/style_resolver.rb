@@ -8,19 +8,29 @@ module Metanorma
       class StyleResolver
         attr_reader :mapping
 
-        def initialize(mapping_data = StyleMapping.load_mapping)
+        def initialize(mapping_data = StyleMapping.load_mapping, ids: {})
           @mapping = mapping_data
+          @ids = ids
         end
 
         # A styleId is local to its template. For instance, ae is a group
         # heading in JDT2026 commentary and a caption in the bundled DOCX.
         def for_template(template)
           styles = template.styles_configuration.styles.group_by(&:type)
+          paragraph_ids = style_ids(styles, "paragraph")
           bound = mapping.merge(
-            "paragraph_styles" => template_styles(styles, "paragraph"),
-            "character_styles" => template_styles(styles, "character"),
+            "paragraph_styles" => bound_styles("paragraph", paragraph_ids),
+            "character_styles" => bound_styles("character",
+                                               style_ids(styles, "character")),
           )
-          self.class.new(bound)
+          self.class.new(bound, ids: paragraph_ids)
+        end
+
+        def paragraph_style_by_name(name)
+          @ids.fetch(name) do
+            raise Errors::UnknownStyleError,
+                  "no paragraph style named #{name.inspect}"
+          end
         end
 
         def paragraph_style(key)
@@ -40,10 +50,13 @@ module Metanorma
 
         private
 
-        def template_styles(styles, type)
-          ids = styles.fetch(type, []).to_h do |style|
+        def style_ids(styles, type)
+          styles.fetch(type, []).to_h do |style|
             [style.name&.val, style.styleId]
           end
+        end
+
+        def bound_styles(type, ids)
           names = mapping.fetch("#{type}_style_names", {})
           overrides = names.transform_values { |name| ids[name] }
           mapping.fetch("#{type}_styles").merge(overrides)

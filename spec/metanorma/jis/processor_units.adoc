@@ -1,0 +1,41 @@
+= JIS units row verification
+
+I compiled a Japanese JIS document with `[units=mm]` on the two-column
+table 外径 and the SVG figure 試験片. The run used metanorma-jis
+`ef3cc78`, metanorma-standoc main `37d79e401` and mn2pdf 2.84.
+
+[cols="1,2,2",options="header"]
+|===
+|Output |Table |Figure
+
+|Semantic XML
+|`<note type="units"><p>mm</p></note>` follows the name, before the header.
+|The same units note follows the image.
+
+|Presentation XML
+|The first header row contains `mm` in a borderless cell spanning both columns.
+|The units note still contains `mm` after the image.
+
+|HTML
+|`単位　mm` is right-aligned in the first row above 長さ and 幅.
+|`単位　mm` is right-aligned inside the figure above the SVG.
+
+|DOCX
+|A right-aligned `単位　mm` paragraph immediately precedes the table grid.
+|A right-aligned `単位　mm` paragraph precedes the caption and the
+renderer’s existing `[image: sample.svg]` placeholder.
+
+|PDF, page 5
+|`単位　mm` appears at the right between the table caption and the top grid line.
+|`単位　mm` appears at the right above the rectangle, with the caption below it.
+|===
+
+I inspected the rendered PDF page and checked the text positions with
+`pdftotext -bbox`. Both units labels were legible. Some unrelated Japanese
+heading and caption glyphs printed as `#` with the local fonts.
+
+The label and top-right placement agree with the JDT2026 manual
+(figure on page 77, table on page 85). Word uses separate paragraphs
+with the template’s 単位 style where the manual shows inserted rows.
+The rendered PDF example in `processor_units_spec.rb` checks the two
+labels in reading order against the headings, table data and tagged image.

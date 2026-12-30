@@ -53,9 +53,11 @@ module Metanorma
           include Base
 
           def render(node)
+            units_notes(node).each { |note| render_unit(note) }
             doc << paragraph(node.fmt_name, :figure_title) if node.fmt_name
             render_image(node.image) if node.image
-            DefinitionListRenderer.new(doc: doc, resolver: resolver)
+            DefinitionListRenderer
+              .new(doc: doc, resolver: resolver, registry: @registry)
               .render_attached(node)
           end
 
@@ -71,7 +73,8 @@ module Metanorma
 
           def render(node)
             doc << paragraph(self.class.content(node), :formula)
-            DefinitionListRenderer.new(doc: doc, resolver: resolver)
+            DefinitionListRenderer
+              .new(doc: doc, resolver: resolver, registry: @registry)
               .render_attached(node)
           end
 
@@ -254,8 +257,12 @@ module Metanorma
           end
 
           def render_figure(cell, node)
-            FigureRenderer.new(doc: cell, resolver: resolver).render(node)
-            render_notes(cell, node)
+            FigureRenderer
+              .new(doc: cell, resolver: resolver, registry: registry)
+              .render(node)
+            # FigureRenderer has already printed the units above the figure.
+            (Array(node.note) - units_notes(node))
+              .each { |note| render_note(cell, note) }
           end
 
           def render_formula(cell, node, marker)
