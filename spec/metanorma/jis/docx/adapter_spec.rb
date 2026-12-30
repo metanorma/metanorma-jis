@@ -30,11 +30,11 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
     expect(@doc.styles_configuration.styles.size).to be > 600
   end
 
-  it "contains body paragraphs with cover content" do
+  it "opens the cover with the JIS standard title" do
     texts = @doc.body.paragraphs.flat_map do |p|
       p.runs.flat_map { |r| Array(r.text).map(&:content) }
     end.compact
-    expect(texts.join).to include("日本工業規格")
+    expect(texts.first).to eq("日本産業規格")
   end
 
   it "has headers from the template" do
