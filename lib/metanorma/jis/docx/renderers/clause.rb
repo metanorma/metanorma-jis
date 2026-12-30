@@ -21,7 +21,6 @@ module Metanorma
           end
 
           def render_children(node)
-            registry = Registry.new(doc: doc, resolver: resolver)
             # Each block renderer appends its own output to the document.
             child_blocks(node).each { |block| registry.render(block) }
           end

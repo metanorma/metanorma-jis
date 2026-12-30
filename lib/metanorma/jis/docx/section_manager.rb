@@ -3,18 +3,9 @@
 module Metanorma
   module Jis
     module Docx
-      # Manages the three-section DOCX layout:
-      #   1. Cover page — no headers/footers, no page numbering
-      #   2. Front matter — Japanese page numbers (iroha or arabic)
-      #   3. Body — Arabic page numbers starting at 1
-      #
-      # Each section break is a sectPr attached to the last paragraph of
-      # the section. SectionManager binds headers/footers from the
-      # template to the appropriate sectPr via HeaderReference /
-      # FooterReference, preserving the template's grid while allowing
-      # page orientation to change.
-      #
-      # Adding a new section layout = adding one entry to SECTION_LAYOUTS.
+      # Word stores each section's properties at its end. A paragraph's
+      # sectPr closes the preceding content, and the body's sectPr describes
+      # the final section.
       class SectionManager
         SECTION_LAYOUTS = {
           portrait: { orientation: :portrait, headers: true, footers: true },
@@ -42,6 +33,24 @@ module Metanorma
 
         def initialize(doc)
           @doc = doc
+          @template = doc.model.body.section_properties
+        end
+
+        def page_break(orientation)
+          current = @orientation || :portrait
+          target = orientation&.to_sym
+          return @doc.page_break unless %i[portrait landscape].include?(target)
+          return @doc.page_break if target == current
+
+          insert_section_break(current)
+          @orientation = target
+        end
+
+        def finish
+          return unless @orientation
+
+          layout = SECTION_LAYOUTS.fetch(@orientation)
+          @doc.model.body.section_properties = build_sect_pr(layout)
         end
 
         # Inserts a section break with the given layout.
@@ -102,10 +111,9 @@ module Metanorma
 
         def template_properties
           props = Uniword::Wordprocessingml::SectionProperties.new
-          template = @doc.model.body.section_properties
-          return props unless template
+          return props unless @template
 
-          copy = Uniword::Wordprocessingml::SectionProperties.from_xml(template.to_xml)
+          copy = Uniword::Wordprocessingml::SectionProperties.from_xml(@template.to_xml)
           TEMPLATE_PROPERTIES.each do |name|
             props.public_send("#{name}=", copy.public_send(name))
           end

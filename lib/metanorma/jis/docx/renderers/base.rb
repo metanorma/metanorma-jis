@@ -12,16 +12,21 @@ module Metanorma
         module Base
           attr_reader :doc, :resolver, :context
 
-          def initialize(doc:, resolver:, context: nil)
+          def initialize(doc:, resolver:, context: nil, registry: nil)
             @doc = doc
             @resolver = resolver
             @context = context
+            @registry = registry
           end
 
           # Render a model node into the doc. Subclasses override this.
           def render(_node); raise NotImplementedError; end
 
           protected
+
+          def registry
+            @registry ||= Registry.new(doc: doc, resolver: resolver)
+          end
 
           def build_paragraph(text, style:)
             para = Uniword::Builder::ParagraphBuilder.new

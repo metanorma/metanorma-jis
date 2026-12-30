@@ -24,9 +24,12 @@ module Metanorma
         def convert(xml_input, output_path)
           model = parse_xml(xml_input)
           doc = create_document
-          reset_state
+          template_section = doc.model.body.section_properties
           visit_root(model, doc)
           save_document(doc.model, output_path)
+        ensure
+          # The cached template is reused on the next conversion.
+          doc.model.body.section_properties = template_section if doc
         end
 
         private
@@ -66,10 +69,6 @@ module Metanorma
                                                 allocator: root.allocator)
         end
 
-        def reset_state
-          @section_manager = SectionManager.new(nil)
-        end
-
         def visit_root(model, doc)
           render_cover(model, doc)
           doc.page_break if model.cover
@@ -90,8 +89,11 @@ module Metanorma
             )
             opening.render(model.cover)
           end
-          walker = Walker.new(doc: doc, resolver: @resolver)
+          sections = SectionManager.new(doc)
+          walker = Walker.new(doc: doc, resolver: @resolver,
+                              section_manager: sections)
           walk_sections(model, walker)
+          sections.finish
         end
 
         def walk_sections(model, walker)
