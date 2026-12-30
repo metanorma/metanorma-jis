@@ -24,28 +24,46 @@ module Metanorma
 
           def render_children(node, level)
             registry = Registry.new(doc: doc, resolver: resolver)
-            child_blocks(node).each { |block| registry.render(block) }
-            child_clauses(node).each { |clause| render(clause, level + 1) }
+            clauses = child_clauses(node)
+            child_blocks(node).each do |block|
+              # Recurse here for nested clauses: the registry has no depth.
+              # Block renderers append their own output to the document.
+              nested = clauses.any? { |clause| clause.equal?(block) }
+              nested ? render(block, level + 1) : registry.render(block)
+            end
           end
 
           def child_blocks(node)
-            blocks = []
-            blocks.concat(Array(node.paragraphs))
-            blocks.concat(Array(node.unordered_lists))
-            blocks.concat(Array(node.ordered_lists))
-            blocks.concat(Array(node.tables))
-            blocks.concat(Array(node.figures))
-            blocks.concat(Array(node.formulas))
-            blocks.concat(Array(node.examples))
-            blocks.concat(Array(node.notes))
-            blocks.concat(Array(node.admonitions))
-            blocks.concat(Array(node.sourcecode_blocks))
-            blocks.concat(Array(node.quote_blocks))
-            blocks.concat(Array(node.definition_lists))
-            blocks
+            mapping = node.class.mappings_for(:xml, node.lutaml_register)
+              .elements.to_h { |rule| [rule.name, rule.to] }
+            order = Array(node.element_order)
+            # Programmatically built clauses have no source order to follow.
+            return unordered_blocks(node, mapping) if order.empty?
+
+            ordered_blocks(node, order, mapping)
           end
 
           def child_clauses(node) = Array(node.clause)
+
+          def unordered_blocks(node, mapping)
+            mapping.values.uniq.flat_map do |attr|
+              Array(node.public_send(attr))
+            end
+          end
+
+          def ordered_blocks(node, order, mapping)
+            indices = Hash.new(0)
+            order.filter_map do |element|
+              next unless element.element?
+
+              attr = mapping[element.name]
+              next unless attr
+
+              index = indices[attr]
+              indices[attr] += 1
+              Array(node.public_send(attr))[index]
+            end
+          end
 
           def extract_title(node)
             fmt_title = node.fmt_title

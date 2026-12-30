@@ -64,7 +64,8 @@ module Metanorma
 
           def render_title(name)
             style = resolver.paragraph_style(:figure_title)
-            doc << build_paragraph(Array(name.text).join, style: style)
+            doc << build_paragraph(Metanorma::Document::PlainText.call(name),
+                                   style: style)
           end
         end
 
@@ -82,9 +83,9 @@ module Metanorma
           include Base
 
           def render(node)
-            listing = node.body&.decoded_content || Array(node.content).join
+            source = node.body&.decoded_content || Array(node.content).join
             style = resolver.paragraph_style(:sourcecode)
-            listing.each_line(chomp: true) do |line|
+            source.each_line(chomp: true) do |line|
               doc << build_paragraph(line, style: style)
             end
           end
@@ -108,9 +109,9 @@ module Metanorma
           def render(node)
             style = resolver.paragraph_style(:definition)
             Array(node.dt).zip(Array(node.dd)) do |term, description|
-              label = Metanorma::Document::PlainText.call(term)
-              text = Metanorma::Document::PlainText.call(description)
-              doc << build_paragraph("#{label}: #{text}", style: style)
+              dt = Metanorma::Document::PlainText.call(term)
+              dd = Metanorma::Document::PlainText.call(description)
+              doc << build_paragraph("#{dt}: #{dd}", style: style)
             end
           end
         end

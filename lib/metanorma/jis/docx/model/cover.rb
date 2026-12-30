@@ -157,8 +157,10 @@ module Metanorma
           end
 
           def parent_docidentifier
-            @parent_docidentifier || relations.find { |relation| relation.type == "updates" }
-              &.bibitem&.docidentifier&.sub(/\AJIS\s+/, "")
+            return @parent_docidentifier if @parent_docidentifier
+
+            parent = updated_docidentifier || amendment_base_identifier
+            parent&.sub(/\AJIS\s+/, "")
           end
 
           def amendment_number
@@ -198,6 +200,16 @@ module Metanorma
           end
 
           private
+
+          def updated_docidentifier
+            update = relations.find { |relation| relation.type == "updates" }
+            update&.bibitem&.docidentifier
+          end
+
+          # AsciiDoc :updates: can supply the base only in the amendment ID.
+          def amendment_base_identifier
+            docidentifier&.slice(%r{\A(.+)/AMD\s+}i, 1)
+          end
 
           def adoption_relations
             Array(relations).select { |rel| rel.type == "adoptedFrom" }

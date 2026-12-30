@@ -4,8 +4,10 @@ module Metanorma
   module Jis
     module Docx
       module Renderers
-        # JIS lists use explicit markers and hanging indents. The typed
-        # list model has no parent links, so carry depth through recursion.
+        # JIS lists use explicit markers and hanging indents. Presentation
+        # XML supplies a marker in fmt-name, semantic lists need a default.
+        # The typed list model has no parent links, so carry depth through
+        # recursion.
         class ListRenderer
           include Base
 
@@ -16,11 +18,16 @@ module Metanorma
 
           def render(node, depth = 0)
             Array(node.listitem).each_with_index do |item, index|
-              render_item(item, marker(index), depth)
+              render_item(item, marker(item, index), depth)
             end
           end
 
           private
+
+          def marker(item, index)
+            label = Metanorma::Document::PlainText.call(item.fmt_name)
+            label.empty? ? default_marker(index) : label
+          end
 
           def render_item(item, label, depth)
             parts = item_parts(item)
@@ -95,13 +102,13 @@ module Metanorma
         class OrderedListRenderer < ListRenderer
           private
 
-          def marker(index) = "#{index + 1}."
+          def default_marker(index) = "#{index + 1}."
         end
 
         class UnorderedListRenderer < ListRenderer
           private
 
-          def marker(_index) = "・"
+          def default_marker(_index) = "・"
         end
       end
     end

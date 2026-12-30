@@ -20,6 +20,7 @@ paragraph_styles:
   foreword_text: afff7  # まえがき段落
   introduction: affffffffa  # 序文
   amendment_preamble: affffffffa  # 序文
+  amendment_text: af5  # 段落
   ruled_paragraph: af6  # 罫線段落
 
   body_text: af5  # 段落
