@@ -118,8 +118,9 @@ module Metanorma
 
         class PageBreakRenderer
           include Base
-          def render(_node)
-            doc.page_break
+
+          def render(node)
+            registry.section_manager.page_break(node.orientation)
           end
         end
 

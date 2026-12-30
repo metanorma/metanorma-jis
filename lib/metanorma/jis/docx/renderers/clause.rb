@@ -19,12 +19,9 @@ module Metanorma
             style = heading_style_id(clause_level(node))
             doc << build_paragraph(title_text, style: style)
           end
+
           def render_children(node)
-            registry = Registry.new(doc: doc, resolver: resolver)
-            child_blocks(node).each do |block|
-              rendered = registry.render(block)
-              doc << rendered if rendered.is_a?(Uniword::Builder::ParagraphBuilder)
-            end
+            child_blocks(node).each { |block| registry.render(block) }
           end
 
           def child_blocks(node)
