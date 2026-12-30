@@ -38,6 +38,37 @@ RSpec.describe Metanorma::Jis::Docx::InlineRenderer do
     expect(bound.lookup(:standard_number)).to eq("afffd")
   end
 
+  context "with nested character styles" do
+    let(:paragraph) do
+      Metanorma::Document::Components::Paragraphs::ParagraphBlock.from_xml(
+        <<~XML.delete("\n"),
+          <p><strong><tt>強調文字</tt></strong>と
+          <strong><link target="a">JIS</link></strong>
+          <tt>code <strong>Z</strong></tt>
+          <link target="b">link <strong>8301</strong></link></p>
+        XML
+      )
+    end
+
+    it "keeps 強調 in either nesting order and limits it to strong text" do
+      styled = xml.xpath("//w:r[w:rPr/w:rStyle/@w:val='afffff6']/w:t")
+      expect(styled.map(&:text)).to eq(["強調文字", "JIS", "Z", "8301"])
+    end
+
+    it "keeps the surrounding code and link styles" do
+      styles = xml.xpath("//w:r[w:t='code ' or w:t='link ']/w:rPr/w:rStyle")
+      expect(styles.map { |style| style["w:val"] })
+        .to eq([resolver.lookup(:inline_code), resolver.lookup(:hyperlink)])
+    end
+
+    it "keeps bold alongside code and link styles when 強調 is unmapped" do
+      resolver.mapping.fetch("character_styles").delete("emphasis")
+      styles = xml.xpath("//w:r[w:rPr/w:b]/w:rPr/w:rStyle/@w:val")
+      expect(styles.map(&:value))
+        .to eq([resolver.lookup(:inline_code), resolver.lookup(:hyperlink)] * 2)
+    end
+  end
+
   it "falls back to direct bold when emphasis is unmapped" do
     resolver.mapping.fetch("character_styles").delete("emphasis")
     para = Uniword::Builder::ParagraphBuilder.new

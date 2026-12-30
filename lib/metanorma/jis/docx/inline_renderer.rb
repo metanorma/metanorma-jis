@@ -162,15 +162,22 @@ module Metanorma
 
           run = Uniword::Builder::RunBuilder.new
           run.text(text)
-          formats.each { |format| apply_format(run, format) }
+          formats.each do |format|
+            apply_format(run, format) unless format == :emphasis
+          end
+          # A Word run has one character style. 強調 takes precedence
+          # over links and inline code regardless of nesting order.
+          apply_emphasis(run) if formats.include?(:emphasis)
           para << run
+        end
+
+        def apply_emphasis(run)
+          style = resolver.lookup(:emphasis)
+          style ? run.character_style(style) : run.bold
         end
 
         def apply_format(run, format)
           case format
-          when :emphasis
-            style = resolver.lookup(:emphasis)
-            style ? run.character_style(style) : run.bold
           when :hyperlink, :inline_code
             style = resolver.lookup(format)
             run.character_style(style) if style
