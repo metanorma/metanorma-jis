@@ -12,9 +12,9 @@ module Metanorma
         attribute :proposer, :string, collection: true
         attribute :tr_ts_type, :string
         attribute :competent_minister, :string, collection: true
-        # Name, address and phone, or the plain text of the :drafter:
-        # document attribute.
-        attribute :drafter, [JisDrafter, :string], collection: true
+        # A nested XML collection needs a single element type for both
+        # structured contact details and the plain-text :drafter: attribute.
+        attribute :drafters, JisDrafter, collection: true
         attribute :classification, :string
         attribute :investigative_organization_chair, :string
         attribute :investigative_committee_chair, :string
@@ -30,13 +30,18 @@ module Metanorma
           map_element "proposer", to: :proposer
           map_element "tr-ts-type", to: :tr_ts_type
           map_element "competent-minister", to: :competent_minister
-          map_element "drafter", to: :drafter
+          map_element "drafter", to: :drafters
           map_element "classification", to: :classification
           map_element "investigative-organization-chair",
                       to: :investigative_organization_chair
           map_element "investigative-committee-chair",
                       to: :investigative_committee_chair
           map_element "same-year-revision", to: :same_year_revision
+        end
+
+        def initialize(attributes = {}, options = {})
+          aliases = { drafter: :drafters, "drafter" => :drafters }
+          super(attributes.transform_keys(aliases), options)
         end
 
         # These elements can repeat. A single plain-text value reads as a
@@ -50,8 +55,10 @@ module Metanorma
         end
 
         def drafter
-          text_or_list(@drafter)
+          text_or_list(drafters&.map { |d| d.name ? d : d.text })
         end
+
+        alias drafter= drafters=
 
         private
 

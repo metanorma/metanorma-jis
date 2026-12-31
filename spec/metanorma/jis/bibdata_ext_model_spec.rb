@@ -100,6 +100,13 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(output).to be_xml_equivalent_to(bibdata)
   end
 
+  it "keeps structured and plain-text drafters in order inside bibdata" do
+    xml = '<bibdata type="standard"><ext>' \
+          "<drafter><name>Committee</name><phone>123</phone></drafter>" \
+          "<drafter>Secretariat</drafter></ext></bibdata>"
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
   it "writes single plain-text values set on the model" do
     ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
     expect(ext.to_xml).to be_xml_equivalent_to(
