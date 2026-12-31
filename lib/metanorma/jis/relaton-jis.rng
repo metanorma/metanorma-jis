@@ -178,7 +178,11 @@
   </define>
   <define name="part">
     <element name="part">
-      <attribute name="number"/>
+      <attribute name="number">
+        <data type="token">
+          <param name="minLength">1</param>
+        </data>
+      </attribute>
       <optional>
         <element name="title-ja">
           <text/>

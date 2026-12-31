@@ -158,9 +158,11 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
   end
 
-  it "rejects a part without a number in jis.rng" do
-    xml = document.sub(%( number="2"), "")
-    expect(schema_errors(xml)).not_to be_empty
+  it "rejects a part with a missing or empty number in jis.rng" do
+    ["", %( number="")].each do |number|
+      xml = document.sub(%( number="2"), number)
+      expect(schema_errors(xml)).not_to be_empty
+    end
   end
 
   it "enumerates the patent states in the grammar" do
