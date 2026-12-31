@@ -171,7 +171,7 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     it "resets the opening settings for the next part only" do
       openings = body_and_commentary.map { |section| section_opening(section) }
       expect(openings).to eq(
-        [["oddPage", true, nil], [nil, false, nil], [nil, true, 1]],
+        [["oddPage", true, 1], [nil, false, nil], [nil, true, 1]],
       )
     end
   end
@@ -183,7 +183,14 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(root.body.section_properties.footer_references.size).to eq(3)
   end
 
-  { front_matter: ["lowerLetter", nil], body: ["decimal", nil],
+  it "takes the body start from the template when applying decimal numbering" do
+    root.body.section_properties.page_numbering.start = 7
+    manager.start_part(:body)
+    manager.finish
+    expect(root.body.section_properties.page_numbering.start).to eq(7)
+  end
+
+  { front_matter: ["lowerLetter", nil], body: ["decimal", "1"],
     commentary: ["decimal", "1"] }.each do |layout, numbering|
     it "preserves #{layout} numbering and running heads",
        :aggregate_failures do

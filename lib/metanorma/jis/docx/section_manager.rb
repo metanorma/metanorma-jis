@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require_relative "header_footer_importer"
+
 module Metanorma
   module Jis
     module Docx
@@ -37,12 +39,11 @@ module Metanorma
         # which is local to the template's package, has to be imported.
         def furnish_cover(source)
           faces = paragraph_sections(@doc.model)
+          importer = HeaderFooterImporter.new(source, @doc.model)
           faces.zip(all_sections(source)) do |face, original|
-            section = import_section(source, original)
             face.element_order = nil
-            face.header_references = section.header_references
-            face.footer_references = section.footer_references
-            face.title_pg = section.title_pg
+            importer.apply(original, face)
+            face.title_pg = original.title_pg
           end
         end
 
@@ -87,32 +88,11 @@ module Metanorma
           end
         end
 
-        # Let Uniword register each part in the destination package and
-        # allocate the new relationship IDs, including repeated default types.
-        def import_section(source, original = first_section(source))
+        def import_section(source)
+          original = first_section(source)
           section = copy_section(original)
-          parts = source.header_footer_parts.to_h { |part| [part.r_id, part] }
-          builder = Uniword::Builder::SectionBuilder.new(document: @doc.model)
-          import_parts(section, parts, builder)
+          HeaderFooterImporter.new(source, @doc.model).apply(original, section)
           section
-        end
-
-        def import_parts(section, parts, builder)
-          refs = section.header_references + section.footer_references
-          refs.each do |ref|
-            import_part(builder, parts.fetch(ref.r_id), ref.type)
-          end
-          section.header_references = builder.model.header_references
-          section.footer_references = builder.model.footer_references
-        end
-
-        def import_part(builder, part, type)
-          builder.public_send(part.kind, type: type) do |destination|
-            part.content.paragraphs.each do |paragraph|
-              destination << paragraph
-            end
-            part.content.tables.each { |table| destination << table }
-          end
         end
 
         def append_break(section)
@@ -131,7 +111,8 @@ module Metanorma
         def properties(layout, orientation)
           props = copy_section(@part || @template)
           props.element_order = nil
-          props.page_numbering = page_numbering(NUMBERING[layout])
+          props.page_numbering = page_numbering(NUMBERING[layout],
+                                                props.page_numbering)
           continue_part(props) if @orientation
           orient(props, orientation) if orientation && props.page_size
           props
@@ -160,13 +141,14 @@ module Metanorma
           margins.header = margins.footer = 0
         end
 
-        def page_numbering(numbering)
+        def page_numbering(numbering, original)
           return unless numbering
 
-          Uniword::Wordprocessingml::PageNumbering.new(
-            fmt: numbering == :lower_letter ? "lowerLetter" : "decimal",
-            start: numbering == :decimal_restart ? 1 : nil,
-          )
+          page = original || Uniword::Wordprocessingml::PageNumbering.new
+          page.fmt = numbering == :lower_letter ? "lowerLetter" : "decimal"
+          page.start = 1 if numbering == :decimal_restart
+          page.start = nil if numbering == :lower_letter
+          page
         end
       end
     end

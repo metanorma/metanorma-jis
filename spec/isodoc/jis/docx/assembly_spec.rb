@@ -35,26 +35,47 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
   def read_sections(path)
     Zip::File.open(path) do |zip|
       body = Nokogiri::XML(zip.read("word/document.xml")).at_xpath("//w:body")
-      targets = relationship_targets(zip)
+      parts = running_parts(zip)
       body.element_children.slice_after do |node|
         node.at_xpath("w:pPr/w:sectPr")
-      end.map { |nodes| read_section(nodes, targets, zip) }
+      end.map { |nodes| read_section(nodes, parts) }
     end
   end
 
-  def relationship_targets(zip)
+  def running_parts(zip)
     rels = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
-    rels.root.element_children.to_h { |r| [r["Id"], r["Target"]] }
+    styles = style_names(zip)
+    rels.root.element_children.filter_map do |rel|
+      next unless rel["Type"].end_with?("/header", "/footer")
+
+      xml = Nokogiri::XML(zip.read("word/#{rel['Target']}"))
+      [rel["Id"], running_content(xml, styles)]
+    end.to_h
   end
 
-  def read_section(nodes, targets, zip)
+  def style_names(zip)
+    xml = Nokogiri::XML(zip.read("word/styles.xml"))
+    xml.xpath("//w:style").to_h do |style|
+      name = style.at_xpath("w:name")&.[]("w:val")
+      [style["w:styleId"], [style["w:type"], name]]
+    end
+  end
+
+  def running_content(xml, styles)
+    references = xml.xpath("//w:pStyle | //w:rStyle").map do |ref|
+      [ref.name, *styles.fetch(ref["w:val"])]
+    end
+    { text: xml.xpath("//w:t").map(&:text).join, styles: references }
+  end
+
+  def read_section(nodes, parts)
     last = nodes.last
     section = last.at_xpath("w:pPr/w:sectPr") || last
     {
       content: nodes.map { |node| node.xpath(".//w:t").text }.join,
       numbering: numbering(section),
       setup: page_setup(section),
-      parts: running_text(section, targets, zip),
+      parts: section_parts(section, parts),
     }
   end
 
@@ -69,11 +90,9 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
     end
   end
 
-  def running_text(section, targets, zip)
+  def section_parts(section, parts)
     section.xpath("w:headerReference | w:footerReference").to_h do |ref|
-      target = targets.fetch(ref["r:id"])
-      xml = Nokogiri::XML(zip.read("word/#{target}"))
-      [[ref.name, ref["w:type"]], xml.xpath("//w:t").map(&:text).join]
+      [[ref.name, ref["w:type"]], parts.fetch(ref["r:id"])]
     end
   end
 
@@ -108,7 +127,7 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
   end
 
   def jis_numbering
-    [*[[nil, nil]] * 4, ["lowerLetter", nil], ["decimal", nil],
+    [*[[nil, nil]] * 4, ["lowerLetter", nil], %w[decimal 1],
      %w[decimal 1], [nil, nil]]
   end
 
@@ -199,6 +218,23 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
     XML
   end
 
+  it "resolves imported paragraph and run styles in the body package" do
+    sections = convert("jis_assembly")
+    imported = sections.first(4) + sections.last(2)
+    parts = imported.flat_map { |s| s[:parts].values }
+    styles = parts.flat_map { |part| part[:styles] }.uniq
+    expect(styles).to match_array(running_styles)
+  end
+
+  def running_styles
+    [
+      %w[pStyle paragraph header],
+      %w[pStyle paragraph footer],
+      %w[pStyle paragraph 表紙４＿制定／改正年月日],
+      ["rStyle", "character", "page number"],
+    ]
+  end
+
   def commentary_settings(section)
     setup = section.fetch(:setup)
     [setup.fetch("pgSz")["orient"], setup.key?("titlePg"), *section[:numbering]]
@@ -221,12 +257,16 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
       .to eq(expected_commentary_settings)
   end
 
+  def amendment_layouts
+    layouts(expected_sections("cover-amd", "body-amd"))
+  end
+
   it "uses the international 追補 body for MOD with no companions",
      :aggregate_failures do
     actual = convert("jis_amendment_mod")
-    expected = expected_sections("cover-amd", "body-amd")
     expect(adapter.template_path).to eq(layout("body-amd"))
-    expect(layouts(actual)).to eq(layouts(expected))
+    expect(layouts(actual)).to eq(amendment_layouts)
+    expect(actual.last[:numbering]).to eq(%w[decimal 1])
     expect(actual.map { |s| s[:content] }).to match(amendment_content)
   end
 end
