@@ -38,6 +38,37 @@ module Metanorma
         register_render "Metanorma::Jis::Document::Sections::JisAnnexSection",
                         :render_annex
 
+        def render_note(note, **)
+          return super unless note.type_attr == "units"
+
+          attrs = element_attrs(id: note.id, class: "UnitStatement",
+                                style: "text-align: right")
+          value = note.content.map { |p| render_mixed_inline(p) }.join
+          "<p#{attrs}>#{Metanorma::Jis.units_prefix(language)}#{value}</p>"
+        end
+
+        # The standard figure drop puts notes after the caption. Give it
+        # the ordinary notes and put units before the image instead.
+        def render_figure(figure, **)
+          units, notes = Array(safe_attr(figure, :note)).partition do |note|
+            note.type_attr == "units"
+          end
+          return super if units.empty?
+          return if skip_coverpage_node?(figure)
+
+          drop = figure_drop(figure, notes)
+          drop.image_html.prepend(units.map { |note| render_note(note) }.join)
+          render_liquid("_figure.html.liquid", { "block" => drop })
+        end
+
+        def figure_drop(figure, notes)
+          copy = figure.dup
+          copy.note = notes
+          Metanorma::Html::Drops::FigureDrop.from_model(
+            copy, renderer: renderer_context
+          )
+        end
+
         # JIS presentation XML writes its own middle title into <sections>
         # (the standard designation and number lines, and the title in
         # the document language). Render those paragraphs in place of the

@@ -8,6 +8,7 @@ paragraph_style_names:
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
+  layout_spacer: レイアウト調整用
   # jis_sample uses 序文 for the scope and other top-level headings.
   heading1: 序文
   heading2: 箇条２
@@ -22,6 +23,7 @@ paragraph_style_names:
   amendment_preamble: 序文
   amendment_text: 段落
   ruled_paragraph: 罫線段落
+  units: 単位
 
 paragraph_styles:
   title: af3  # 規格名称
@@ -51,6 +53,7 @@ paragraph_styles:
   group_heading: aff5  # くくり見出し
   layout_spacer: affffffffffffffffffffffffffff1  # レイアウト調整用
   note: afffffffffffffffffffffffffffffff7  # 注記１
+  units: afe  # 単位
   admonition: afffffffffffffffffffffffffffffffb  # 注記１（番号付き）
   example: afffffffffff7  # 図表説明＿例１
   sourcecode: affffff4  # 固定幅フォント段落

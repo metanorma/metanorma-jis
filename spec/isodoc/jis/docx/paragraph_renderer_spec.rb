@@ -4,6 +4,9 @@ require "spec_helper"
 require "metanorma/jis"
 require "uniword"
 require "metanorma/document"
+require "nokogiri"
+require "tmpdir"
+require "zip"
 
 # This DOCX renderer lives under Metanorma::Jis in the IsoDoc spec tree.
 # rubocop:disable-next RSpec/SpecFilePathFormat
@@ -12,10 +15,23 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
   let(:renderer) { described_class.new(doc: doc, resolver: resolver) }
 
-  def rendered_style(xml)
+  def rendered_paragraph(xml)
     node = Metanorma::Document::Components::Paragraphs::ParagraphBlock.from_xml(xml)
     renderer.render(node)
-    doc.model.body.paragraphs.first.style
+    doc.model.body.paragraphs.last
+  end
+
+  def rendered_style(xml)
+    rendered_paragraph(xml).style
+  end
+
+  def saved_paragraph
+    buffer = StringIO.new("".b)
+    Uniword::DocumentWriter.new(doc.model).write_to_stream(buffer)
+    Zip::File.open_buffer(buffer.string) do |zip|
+      xml = Nokogiri::XML(zip.read("word/document.xml"))
+      return xml.at_xpath("//w:body/w:p")
+    end
   end
 
   it "uses 字下げなし段落 for Standoc's noindent role" do
@@ -26,6 +42,120 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   it "uses くくり見出し for a group heading" do
     expect(rendered_style('<p type="group-heading">Title</p>'))
       .to eq(resolver.paragraph_style(:group_heading))
+  end
+
+  it "uses レイアウト調整用 for a layout spacer" do
+    expect(rendered_style('<p class="spacer"/>'))
+      .to eq(resolver.paragraph_style(:layout_spacer))
+  end
+
+  context "with the adapter's JIS template" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <sections><clause><p>Before</p><p class="spacer"/><p>After</p></clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    def saved_parts
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "spacer.docx")
+        Metanorma::Jis::Docx::Adapter.new.convert(xml, path)
+        Zip::File.open(path) do |zip|
+          %w[document styles].map { |part| Nokogiri::XML(zip.read("word/#{part}.xml")) }
+        end
+      end
+    end
+
+    def paragraph_style_name(paragraph, styles)
+      id = paragraph.at_xpath("w:pPr/w:pStyle/@w:val").value
+      styles.at_xpath(
+        "//w:style[@w:type='paragraph'][@w:styleId='#{id}']/w:name/@w:val",
+      ).value
+    end
+
+    it "writes the protected line in レイアウト調整用", :aggregate_failures do
+      document, styles = saved_parts
+      paragraphs = document.xpath("//w:body/w:p")
+      expect(paragraphs.map(&:text)).to eq(["Before", "\u00A0", "After"])
+      expect(paragraph_style_name(paragraphs[1], styles)).to eq("レイアウト調整用")
+    end
+  end
+
+  it "keeps a protected layout spacer between body paragraphs" do
+    rendered_paragraph("<p>Before</p>")
+    rendered_paragraph('<p type="layout-spacer"/>')
+    rendered_paragraph("<p>After</p>")
+
+    expect(doc.model.body.paragraphs.map(&:text))
+      .to eq(["Before", "\u00A0", "After"])
+  end
+
+  it "leaves an ordinary empty body paragraph empty" do
+    expect(rendered_paragraph("<p/>")).to have_attributes(
+      style: eq(resolver.paragraph_style(:body_text)), runs: be_empty,
+    )
+  end
+
+  it "keeps author text in a paragraph with the spacer class" do
+    paragraph = rendered_paragraph('<p class="spacer">Real text</p>')
+    expect(paragraph.text).to eq("Real text")
+  end
+
+  it "keeps inline-only content and its formatting in a layout spacer" do
+    xml = '<p type="layout-spacer"><strong>Title</strong></p>'
+    runs = rendered_paragraph(xml).runs
+    expect(runs.map { |run| [run.text_string, run.properties&.bold&.value] })
+      .to eq([["Title", true]])
+  end
+
+  it "preserves a point bookmark in a spacer" do
+    xml = '<p type="spacer"><bookmark id="target"/></p>'
+    paragraph = rendered_paragraph(xml)
+    expect(paragraph.bookmark_starts.map(&:name)).to eq(["target"])
+  end
+
+  it "protects a whitespace-only spacer" do
+    expect(rendered_paragraph('<p type="spacer">　 </p>').text).to eq("\u00A0")
+  end
+
+  ["<br/>", "<tab/>", "<index/>", "<em/>", '<xref target="a"/>',
+   "<stem/>"].each do |element|
+    it "protects a spacer containing only #{element}" do
+      paragraph = rendered_paragraph(%(<p type="spacer">#{element}</p>))
+      expect(paragraph.text).to eq("\u00A0")
+    end
+  end
+
+  it "protects an anchor-only spacer while keeping its bookmark" do
+    xml = '<p class="spacer"><bookmark id="b1" anchor="anchorx"/></p>'
+    expect(rendered_paragraph(xml)).to have_attributes(
+      text: "\u00A0", bookmark_starts: [have_attributes(name: "b1")],
+    )
+  end
+
+  it "writes a point bookmark between the surrounding text runs" do
+    rendered_paragraph('<p>x<bookmark id="mid"/>y</p>')
+    children = saved_paragraph.element_children.reject { |e| e.name == "pPr" }
+    expect(children.map { |e| [e.name, e.text] }).to eq(
+      [["r", "x"], ["bookmarkStart", ""], ["bookmarkEnd", ""], ["r", "y"]],
+    )
+  end
+
+  it "keeps source newlines as literal text", :aggregate_failures do
+    rendered_paragraph("<p>first line\nsecond line</p>")
+    paragraph = saved_paragraph
+    expect(paragraph.xpath(".//w:br")).to be_empty
+    expect(paragraph.xpath(".//w:t").text).to eq("first line\nsecond line")
+  end
+
+  it "keeps a point bookmark between equally formatted runs" do
+    rendered_paragraph('<p><em>x</em><bookmark id="mid"/><em>y</em></p>')
+    path = "w:r[w:rPr/w:i] | w:bookmarkStart | w:bookmarkEnd"
+    expect(saved_paragraph.xpath(path).map { |e| [e.name, e.text] }).to eq(
+      [["r", "x"], ["bookmarkStart", ""], ["bookmarkEnd", ""], ["r", "y"]],
+    )
   end
 
   it "recognizes the no-indent role in the paragraph class" do

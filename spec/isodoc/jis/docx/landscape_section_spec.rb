@@ -23,7 +23,7 @@ RSpec.describe "JIS DOCX landscape sections", type: :feature do
     Moxml.new.parse(xml).at_xpath("/w:document/w:body")
   end
 
-  def render(xml)
+  def render(xml, adapter: self.adapter)
     Dir.mktmpdir do |dir|
       path = File.join(dir, "landscape.docx")
       adapter.convert(xml, path)
@@ -84,12 +84,36 @@ RSpec.describe "JIS DOCX landscape sections", type: :feature do
       expect(body.xpath(".//w:pgNumType")).to be_empty
     end
 
-    it "restores the template for the next conversion" do
-      xml = '<jis-standard xmlns="https://www.metanorma.org/ns/jis"/>'
-      first = page_sizes(render(xml))
-      expect(first).to eq([page_sizes(template).last])
+    def page_attributes(section, tag)
+      section.at_xpath(tag).attributes.to_h { |attr| [attr.name, attr.value] }
+    end
+
+    # Clearing the template's sample paragraphs removes their section breaks.
+    def final_section_layout(document)
+      section = document.at_xpath("w:sectPr")
+      {
+        size: page_attributes(section, "w:pgSz"),
+        margins: page_attributes(section, "w:pgMar"),
+        headers: headers(section),
+      }
+    end
+
+    def expect_same_sections(reused, fresh)
+      expect(page_sizes(reused)).to eq(page_sizes(fresh))
+      expect(final_section_layout(reused)).to eq(final_section_layout(fresh))
+    end
+
+    def expect_template_section(reused)
+      expect(reused.xpath(".//w:sectPr").size).to eq(1)
+      expect(final_section_layout(reused)).to eq(final_section_layout(template))
+    end
+
+    it "restores the template for the next conversion", :aggregate_failures do
       render(source)
-      expect(page_sizes(render(xml))).to eq(first)
+      xml = '<jis-standard xmlns="https://www.metanorma.org/ns/jis"/>'
+      reused = render(xml)
+      expect_same_sections(reused, render(xml, adapter: adapter.class.new))
+      expect_template_section(reused)
     end
   end
 end
