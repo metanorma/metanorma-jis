@@ -74,8 +74,17 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
   end
 
   def expected_sections(cover, body, *companions)
-    [read_sections(layout(cover)).first, *read_sections(layout(body)),
+    [*cover_faces(cover), *read_sections(layout(body)),
      *companions.map { |name| read_sections(layout(name)).first }]
+  end
+
+  # The template's last face continues page 3 after a manual page break. The
+  # rendered cover starts that face with its section break instead.
+  def cover_faces(name)
+    faces = read_sections(layout(name))
+    expect(faces.size).to eq(4)
+    faces.last[:setup].delete("type")
+    faces
   end
 
   def layouts(sections)
@@ -84,13 +93,18 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
 
   def jis_content
     [
-      /X 0003:2026/, /まえがき.*試験方法の概要/, /圧力の測定.*測定結果/,
+      /X 0003:2026/, *inner_and_back_cover,
+      /まえがき.*試験方法の概要/, /圧力の測定.*測定結果/,
       /解説.*制定の趣旨/, /索引.*あつりょく.*Pressure/
     ]
   end
 
+  def inner_and_back_cover
+    [/産業標準化法の規定/, /発　行　所/, /\AJAPANESE INDUSTRIAL STANDARD/]
+  end
+
   def jis_numbering
-    [[nil, nil], ["lowerLetter", nil], ["decimal", nil],
+    [*[[nil, nil]] * 4, ["lowerLetter", nil], ["decimal", nil],
      %w[decimal 1], [nil, nil]]
   end
 
@@ -104,7 +118,8 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
   end
 
   def amendment_content
-    [/\(MOD\)/, /追補の概要/, /追補1の序文.*改正後の本文/]
+    [/\(MOD\)/, *inner_and_back_cover, /追補の概要/,
+     /追補1の序文.*改正後の本文/]
   end
 
   it "ends at the body when the standard has no companions" do
@@ -145,7 +160,7 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
 
   it "applies commentary first-page settings and restart only at its opening",
      :aggregate_failures do
-    parts = convert("jis_sample", append: wide_commentary).drop(3)
+    parts = convert("jis_sample", append: wide_commentary).drop(6)
     expected = read_sections(layout("commentary")).first.fetch(:parts)
     expect(parts.map { |s| s[:parts] }).to eq([expected] * 3)
     expect(parts.map { |s| commentary_settings(s) })

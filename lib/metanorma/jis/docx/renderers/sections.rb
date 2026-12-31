@@ -73,10 +73,10 @@ module Metanorma
         end
 
         class CommentaryRenderer < ClauseRenderer
-          def render_title(node)
+          def render_title(node, level)
             return super if node.fmt_title || node.title
 
-            doc << build_paragraph("解説", style: heading_style_id(1))
+            doc << build_paragraph("解説", style: heading_style_id(level))
           end
         end
 

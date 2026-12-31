@@ -34,10 +34,12 @@ module Metanorma
             "Metanorma::Document::Components::Sections::ReferencesSection" => :ReferencesRenderer,
           }.freeze
 
+          # IsoDocument can be an alias for Iso::Document. Use the same
+          # canonical class name that the parsed node reports.
           CLAUSE_RENDERERS = {
-            "Metanorma::IsoDocument::Sections::IsoClauseSection" => :ClauseRenderer,
+            IsoDocument::Sections::IsoClauseSection.name => :ClauseRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisClauseSection" => :ClauseRenderer,
-            "Metanorma::IsoDocument::Sections::IsoAnnexSection" => :AnnexRenderer,
+            IsoDocument::Sections::IsoAnnexSection.name => :AnnexRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisAnnexSection" => :AnnexRenderer,
           }.freeze
 
@@ -46,12 +48,13 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          attr_reader :section_manager
+          attr_reader :section_manager, :language
 
-          def initialize(doc:, resolver:,
+          def initialize(doc:, resolver:, language: "ja",
                          section_manager: SectionManager.new(doc))
             @doc = doc
             @resolver = resolver
+            @language = language
             @section_manager = section_manager
             @instances = {}
           end

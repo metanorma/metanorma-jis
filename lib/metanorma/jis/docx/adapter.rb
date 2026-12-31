@@ -20,7 +20,7 @@ module Metanorma
 
         def convert(xml_input, output_path)
           model = Model::Root.from_xml(read_source(xml_input))
-          paths = TemplateRouter.route(model.cover) if model.cover
+          paths = route(model.cover)
           @template_path = @override || paths&.body ||
             StyleMapping.template_path
           doc = create_document
@@ -29,6 +29,13 @@ module Metanorma
         end
 
         private
+
+        def route(cover)
+          return unless cover
+
+          # Inherited ISO doctypes without a JIS variant use the standard cover.
+          TemplateRouter.route(cover, fallback: "japanese-industrial-standard")
+        end
 
         def read_source(source)
           case source
@@ -53,6 +60,7 @@ module Metanorma
           sections = SectionManager.new(doc)
           Uniword::Builder::DocumentBuilder.clear_body_content(doc.model.body)
           walker = Walker.new(doc: doc, resolver: resolver,
+                              language: model.cover&.language,
                               section_manager: sections)
           render_front(model, paths, doc, walker, sections) if paths
           render_body(model, doc, walker)
@@ -61,13 +69,19 @@ module Metanorma
         end
 
         def render_front(model, paths, doc, walker, sections)
-          sections.start_part(:cover, Uniword.load(paths.cover))
-          CoverRenderer.new(resolver).render(model.cover, doc)
-          sections.start_part(:front_matter)
-          front = model.preface || model
-          walker.walk(front.foreword)
-          walker.walk(front.introduction)
+          # The cover layout closes each of its own faces.
+          CoverRenderer.new(resolver).render(model.cover, doc, paths)
+          sections.furnish_cover(Uniword.load(paths.cover))
+          nodes = front_matter(model)
+          # An empty section would leave a blank page before the body.
+          sections.start_part(:front_matter) if nodes.any?
+          nodes.each { |node| walker.walk(node) }
           sections.start_part(:body)
+        end
+
+        def front_matter(model)
+          front = model.preface || model
+          [front.foreword, front.introduction].compact
         end
 
         def render_body(model, doc, walker)

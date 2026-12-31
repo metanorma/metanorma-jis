@@ -32,6 +32,20 @@ module Metanorma
                   end
         end
 
+        # The cover layout holds one section per face, in the same order as the
+        # routed cover template. Its page setup stands. Only the running matter,
+        # which is local to the template's package, has to be imported.
+        def furnish_cover(source)
+          faces = paragraph_sections(@doc.model)
+          faces.zip(all_sections(source)) do |face, original|
+            section = import_section(source, original)
+            face.element_order = nil
+            face.header_references = section.header_references
+            face.footer_references = section.footer_references
+            face.title_pg = section.title_pg
+          end
+        end
+
         def page_break(orientation)
           current = @orientation || :portrait
           target = orientation&.to_sym
@@ -61,18 +75,22 @@ module Metanorma
         # Cover and index templates contain further sample sections. Their
         # opening section carries the running matter for the part. The body
         # template starts with the preface and ends with the main text.
-        def first_section(source)
-          source.body.paragraphs.each do |paragraph|
-            section = paragraph.properties&.section_properties
-            return section if section
+        def first_section(source) = all_sections(source).first
+
+        def all_sections(source)
+          [*paragraph_sections(source), source.body.section_properties].compact
+        end
+
+        def paragraph_sections(source)
+          source.body.paragraphs.filter_map do |paragraph|
+            paragraph.properties&.section_properties
           end
-          source.body.section_properties
         end
 
         # Let Uniword register each part in the destination package and
         # allocate the new relationship IDs, including repeated default types.
-        def import_section(source)
-          section = copy_section(first_section(source))
+        def import_section(source, original = first_section(source))
+          section = copy_section(original)
           parts = source.header_footer_parts.to_h { |part| [part.r_id, part] }
           builder = Uniword::Builder::SectionBuilder.new(document: @doc.model)
           import_parts(section, parts, builder)

@@ -21,10 +21,7 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   def body_opening(document)
     paragraphs = document.body.paragraphs
-    front_end = paragraphs.index do |paragraph|
-      section = paragraph.properties&.section_properties
-      section&.page_numbering&.fmt == "lowerLetter"
-    end
+    front_end = paragraphs.rindex { |p| p.properties&.section_properties }
     paragraphs.drop(front_end + 1).first(4)
   end
 
@@ -102,9 +99,18 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
     expect(statement.text).to eq("Z 1000-1:1980を，次のように改正する。")
   end
 
-  it "omits the 序文 paragraph for an ordinary standard" do
+  # The JDT2019 sample also uses 序文 for its scope heading. Compare style
+  # names, since styleIds are local to the routed body template.
+  it "opens an ordinary standard with Scope and no amendment preamble" do
     sample = document_for(fixture("jis_sample.xml"))
-    styles = sample.body.paragraphs.filter_map { |p| p.style&.value }
-    expect(styles).not_to include("afffffff8")
+    expect(named_opening(sample))
+      .to eq([["Scope", "序文"], ["This is a JIS sample document.", "段落"]])
+  end
+
+  def named_opening(document)
+    names = document.styles_configuration.styles.to_h do |s|
+      [s.styleId, s.name.val]
+    end
+    body_opening(document).map { |p| [p.text, names.fetch(p.style.value)] }
   end
 end

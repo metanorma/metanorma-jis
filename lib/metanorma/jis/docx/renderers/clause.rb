@@ -9,19 +9,27 @@ module Metanorma
         # via the Registry.
         class ClauseRenderer
           include Base
-          def render(node)
-            render_title(node)
-            render_children(node)
-          end
-          def render_title(node)
-            title_text = extract_title(node)
-            return if title_text.nil? || title_text.empty?
-            style = heading_style_id(clause_level(node))
-            doc << build_paragraph(title_text, style: style)
+
+          def render(node, level = 1)
+            render_title(node, level)
+            render_children(node, level)
           end
 
-          def render_children(node)
-            child_blocks(node).each { |block| registry.render(block) }
+          def render_title(node, level)
+            title_text = extract_title(node)
+            return if title_text.nil? || title_text.empty?
+
+            doc << build_paragraph(title_text, style: heading_style_id(level))
+          end
+
+          def render_children(node, level)
+            clauses = child_clauses(node)
+            child_blocks(node).each do |block|
+              # Recurse here for nested clauses: the registry has no depth.
+              # Block renderers append their own output to the document.
+              nested = clauses.any? { |clause| clause.equal?(block) }
+              nested ? render(block, level + 1) : registry.render(block)
+            end
           end
 
           def child_blocks(node)
@@ -33,6 +41,8 @@ module Metanorma
 
             ordered_blocks(node, order, mapping)
           end
+
+          def child_clauses(node) = Array(node.clause)
 
           def unordered_blocks(node, mapping)
             mapping.values.uniq.flat_map do |attr|
@@ -57,19 +67,24 @@ module Metanorma
           def extract_title(node)
             fmt_title = node.fmt_title
             return Array(fmt_title.text).join if fmt_title
+
             title = node.title
             title ? Array(title.text).join : nil
           end
-          def clause_level(_node) = 1
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
+
+          def heading_style_id(level)
+            resolver.paragraph_style("heading#{[level, 9].min}")
+          end
         end
 
         # JisAnnexSection reuses ClauseRenderer logic but uses
         # the annex heading style for top-level annexes.
         class AnnexRenderer < ClauseRenderer
           def heading_style_id(level)
-            return resolver.lookup(:annex) || "ae" if level == 1
-            super
+            return resolver.paragraph_style(:annex) if level == 1
+            return resolver.paragraph_style(:annex_clause1) if level == 2
+
+            super(level - 1)
           end
         end
       end
