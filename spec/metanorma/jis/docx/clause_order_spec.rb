@@ -173,7 +173,7 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
     it "renders the definition table in place", :aggregate_failures do
       registry.render(model.sections)
       expect(body_sequence)
-        .to match([["p", "Before"], ["tbl", anything], ["p", "After"]])
+        .to eq([["p", "Before"], ["tbl", "AFirstBSecond"], ["p", "After"]])
       expect(definition_rows).to eq([%w[A First], %w[B Second]])
     end
   end
