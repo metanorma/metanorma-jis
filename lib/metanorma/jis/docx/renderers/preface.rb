@@ -6,6 +6,8 @@ module Metanorma
       module Renderers
         # Render front matter in presentation order, falling back to XML order.
         class PrefaceRenderer < ClauseRenderer
+          Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+
           def render(model)
             if model.boilerplate
               covered = model.cover ? model.boilerplate.cover_statements : []
@@ -60,10 +62,11 @@ module Metanorma
           end
 
           def render_block(block, style)
-            case block
-            when Metanorma::Document::Components::Paragraphs::ParagraphBlock
+            # Quotes and admonitions inherit from ParagraphBlock but their
+            # renderers supply their own styles.
+            if block.instance_of?(Paragraph)
               registry.render(block, default_style: style)
-            when Model::Sections::JisClauseSection
+            elsif block.is_a?(Model::Sections::JisClauseSection)
               render_statement(block)
             else
               registry.render(block)

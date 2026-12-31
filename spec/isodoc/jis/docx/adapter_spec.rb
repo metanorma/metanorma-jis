@@ -144,6 +144,51 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     end
   end
 
+  def repeated_block
+    <<~XML
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <preface>
+          #{yield 'Direct'}
+          <foreword><p>Intro</p>#{yield 'Foreword'}</foreword>
+        </preface>
+        <sections><clause>#{yield 'Body'}</clause></sections>
+      </jis-standard>
+    XML
+  end
+
+  context "with admonitions in the preface and foreword" do
+    let(:xml) do
+      repeated_block do |text|
+        <<~XML
+          <admonition type="important">
+            <fmt-name>重要</fmt-name><p>#{text}</p>
+          </admonition>
+        XML
+      end
+    end
+
+    it "uses the body admonition label and style in both positions" do
+      expect(rendered_paragraphs).to eq(
+        [["IMPORTANT　Direct", "注記１（番号付き）"], %w[まえがき まえがき見出し],
+         %w[Intro まえがき段落], ["IMPORTANT　Foreword", "注記１（番号付き）"],
+         ["IMPORTANT　Body", "注記１（番号付き）"]],
+      )
+    end
+  end
+
+  context "with quotes in the preface and foreword" do
+    let(:xml) do
+      repeated_block { |text| "<quote><p>#{text}</p></quote>" }
+    end
+
+    it "uses the body quote style in both positions" do
+      expect(rendered_paragraphs).to eq(
+        [%w[Direct Quote], %w[まえがき まえがき見出し], %w[Intro まえがき段落],
+         %w[Foreword Quote], %w[Body Quote]],
+      )
+    end
+  end
+
   context "with paragraph roles in the preface" do
     let(:xml) do
       <<~XML
