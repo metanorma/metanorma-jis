@@ -4,7 +4,7 @@ module Metanorma
   module Jis
     module Docx
       module Renderers
-        # Presentation XML supplies the front matter in display order.
+        # Render front matter in presentation order, falling back to XML order.
         class PrefaceRenderer < ClauseRenderer
           def render(model)
             if model.boilerplate
@@ -17,8 +17,15 @@ module Metanorma
 
           private
 
+          def preface_sections(preface)
+            sections = child_blocks(preface)
+            return sections unless sections.all?(&:displayorder)
+
+            sections.sort_by(&:displayorder)
+          end
+
           def render_preface(preface)
-            child_blocks(preface).each do |section|
+            preface_sections(preface).each do |section|
               if section.type == "toc"
                 render_contents(section)
               elsif section.equal?(preface.introduction)

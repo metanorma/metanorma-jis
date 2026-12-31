@@ -90,6 +90,61 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     paragraphs.drop(cover_end + 1).map(&:text)
   end
 
+  context "with an abstract and acknowledgements" do
+    let(:xml) do
+      presentation(<<~ADOC)
+        :doctype: japanese-industrial-standard
+
+        .Foreword
+        FOREWORD TEXT
+
+        [abstract]
+        == Abstract
+
+        ABSTRACT TEXT
+
+        [acknowledgements]
+        == Acknowledgements
+
+        ACK TEXT
+      ADOC
+    end
+
+    it "renders the localized sections between the cover and clause 1",
+       :aggregate_failures do
+      expect(body_texts).to start_with("はじめに", "ABSTRACT TEXT",
+                                       "まえがき", "FOREWORD TEXT",
+                                       "謝　辞", "ACK TEXT", "目　次", "ページ")
+      expect(body_texts.last).to eq("本文")
+    end
+  end
+
+  context "when preface display order differs from XML order" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <preface>
+            <acknowledgements displayorder="3">
+              <fmt-title>謝辞</fmt-title><p>ACK</p>
+            </acknowledgements>
+            <abstract displayorder="1">
+              <fmt-title>要約</fmt-title><p>ABSTRACT</p>
+            </abstract>
+            <foreword displayorder="2"><p>FOREWORD</p></foreword>
+          </preface>
+        </jis-standard>
+      XML
+    end
+
+    it "styles the supplied headings and paragraphs in display order" do
+      expect(rendered_paragraphs).to eq(
+        [%w[要約 まえがき見出し], %w[ABSTRACT まえがき段落],
+         %w[まえがき まえがき見出し], %w[FOREWORD まえがき段落],
+         %w[謝辞 まえがき見出し], %w[ACK まえがき段落]],
+      )
+    end
+  end
+
   context "with an amendment foreword" do
     let(:xml) do
       presentation(<<~ADOC)

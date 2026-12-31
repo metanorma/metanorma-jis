@@ -7,17 +7,21 @@ module Metanorma
     module Docx
       module Model
         class Preface < Lutaml::Model::Serializable
+          attribute :abstract, Sections::JisClauseSection
           attribute :foreword, Sections::JisClauseSection
           attribute :clause, Sections::JisClauseSection, collection: true
           attribute :introduction, Sections::JisClauseSection
+          attribute :acknowledgements, Sections::JisClauseSection
 
           xml do
             element "preface"
             ordered
 
+            map_element "abstract", to: :abstract
             map_element "foreword", to: :foreword
             map_element "clause", to: :clause
             map_element "introduction", to: :introduction
+            map_element "acknowledgements", to: :acknowledgements
           end
         end
 
