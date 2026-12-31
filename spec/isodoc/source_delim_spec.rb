@@ -1,8 +1,8 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jis do
+RSpec.describe Metanorma::Jis do
   def presentation(lang)
-    Nokogiri.XML(IsoDoc::Jis::PresentationXMLConvert
+    Nokogiri.XML(Metanorma::Jis::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", document(lang), true))
       .remove_namespaces!

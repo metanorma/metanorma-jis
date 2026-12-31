@@ -1,16 +1,16 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 require "yaml"
 
 # The spec path follows the library's isodoc/ directory.
-RSpec.describe IsoDoc::Jis::Docx::StyleResolver do # rubocop:disable RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/SpecFilePathFormat
   subject(:resolver) { described_class.new }
 
   let(:paragraph_style_names) do
     inventory = YAML.safe_load_file(
-      File.join(IsoDoc::Jis::Docx::StyleMapping::DATA_DIR, "style_inventory.yml"),
+      File.join(Metanorma::Jis::Docx::StyleMapping::DATA_DIR, "style_inventory.yml"),
     )
     template = inventory.fetch("templates").find do |entry|
       entry.fetch("key") == "commentary"

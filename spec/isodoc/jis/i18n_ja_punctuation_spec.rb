@@ -1,6 +1,6 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jis::I18n do
+RSpec.describe Metanorma::Jis::I18n do
   subject(:i18n) { described_class.new("ja", "Jpan") }
 
   it "declares the JIS reading comma for the comma and the enumeration" do

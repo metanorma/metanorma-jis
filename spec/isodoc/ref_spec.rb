@@ -612,7 +612,7 @@ RSpec.describe IsoDoc do
               </bibliography>
             <fmt-footnote-container><fmt-fn-body id="_" target="_" reference="1"><semx element="fn" source="_"><p><fmt-fn-label><span class="fmt-caption-label"><sup><semx element="autonum" source="_">1</semx></sup></span><span class="fmt-caption-delim"><tab/></span></fmt-fn-label>Under preparation. (Stage at the time of publication ISO/DIS 16634)</p></semx></fmt-fn-body></fmt-footnote-container></iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Jis::PresentationXMLConvert
+    pres_output = Metanorma::Jis::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input, true)
     expect(strip_guid(pres_output
@@ -931,7 +931,7 @@ RSpec.describe IsoDoc do
               </bibliography>
             <fmt-footnote-container><fmt-fn-body id="_" target="_" reference="1"><semx element="fn" source="_"><p><fmt-fn-label><span class="fmt-caption-label"><sup><semx element="autonum" source="_">1</semx></sup></span><span class="fmt-caption-delim"><tab/></span></fmt-fn-label>Under preparation&#x3002;&#xFF08;Stage at the time of publication ISO/DIS 16634&#xFF09;</p></semx></fmt-fn-body></fmt-footnote-container></iso-standard>
     OUTPUT
-    pres_output = IsoDoc::Jis::PresentationXMLConvert
+    pres_output = Metanorma::Jis::Presentation::XMLConvert
       .new(presxml_options)
       .convert("test", input.sub("<language>en</language>", "<language>ja</language>"), true)
     expect(strip_guid(pres_output

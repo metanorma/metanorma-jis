@@ -1,7 +1,7 @@
 require "spec_helper"
 
-RSpec.describe IsoDoc::Jis do # rubocop:disable RSpec/SpecFilePathFormat
-  let(:converter) { IsoDoc::Jis::PresentationXMLConvert.new(presxml_options) }
+RSpec.describe Metanorma::Jis do # rubocop:disable RSpec/SpecFilePathFormat
+  let(:converter) { Metanorma::Jis::Presentation::XMLConvert.new(presxml_options) }
   let(:mathml) do
     Nokogiri.XML(<<~XML)
       <p lang="ja" xmlns:m="http://www.w3.org/1998/Math/MathML">

@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 require "uniword"
 require "metanorma/document"
 
-RSpec.describe IsoDoc::Jis::Docx::Renderers::TableRenderer do
+RSpec.describe Metanorma::Jis::Docx::Renderers::TableRenderer do
   # The width path needs the uniword builder fix (metanorma/uniword#90):
   # released uniword builders raise NoMethodError inside width(). Skip
   # until the fixed release resolves, so CI stays green in the interim.
@@ -22,7 +22,7 @@ RSpec.describe IsoDoc::Jis::Docx::Renderers::TableRenderer do
   end
 
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
-  let(:resolver) { IsoDoc::Jis::Docx::StyleResolver.new }
+  let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
 
   let(:table_block) do
     Metanorma::Document::Components::Tables::TableBlock.from_hash(

@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 require "uniword"
 require "metanorma/document"
 
-RSpec.describe IsoDoc::Jis::Docx::Renderers::NoteRenderer do
+RSpec.describe Metanorma::Jis::Docx::Renderers::NoteRenderer do
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
-  let(:resolver) { IsoDoc::Jis::Docx::StyleResolver.new }
+  let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
 
   let(:note_block) do
     Metanorma::Document::Components::Blocks::NoteBlock.from_hash(

@@ -1,11 +1,11 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 require "uniword"
 require "tmpdir"
 
-RSpec.describe IsoDoc::Jis::Docx::Adapter do
+RSpec.describe Metanorma::Jis::Docx::Adapter do
   let(:fixture_xml) { File.read(File.expand_path("../../../fixtures/jis_sample.xml", __dir__)) }
   let(:output_path) { File.join(Dir.mktmpdir, "jis.docx") }
 

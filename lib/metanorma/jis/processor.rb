@@ -64,10 +64,10 @@ module Metanorma
           content = xml || File.read(inname, encoding: "utf-8")
           output_docx(content, outname)
         when :pdf
-          IsoDoc::Jis::PdfConvert.new(options)
+          Metanorma::Jis::PdfConvert.new(options)
             .convert(inname, xml, nil, outname)
         when :presentation
-          IsoDoc::Jis::PresentationXMLConvert.new(options)
+          Metanorma::Jis::Presentation::XMLConvert.new(options)
             .convert(inname, xml, nil, outname)
         else
           super
@@ -81,7 +81,7 @@ module Metanorma
       def output_docx(content, outname)
         target = outname.sub(/\.(doc|mht|mhtml)\z/i, ".docx")
         DOCX_LOCK.synchronize do
-          ::IsoDoc::Jis::Docx::Adapter.new.convert(content, target)
+          ::Metanorma::Jis::Docx::Adapter.new.convert(content, target)
         end
       end
     end

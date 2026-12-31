@@ -63,24 +63,24 @@ module Metanorma
       end
 
       def docx_converter(_node)
-        ::IsoDoc::Jis::Docx::Adapter.new
+        ::Metanorma::Jis::Docx::Adapter.new
       end
 
       def pdf_converter(node)
         return if node.attr("no-pdf")
 
         if node.nil?
-          IsoDoc::Jis::PdfConvert.new({})
+          Metanorma::Jis::PdfConvert.new({})
         else
-          IsoDoc::Jis::PdfConvert.new(pdf_extract_attributes(node))
+          Metanorma::Jis::PdfConvert.new(pdf_extract_attributes(node))
         end
       end
 
       def presentation_xml_converter(node)
         if node.nil?
-          IsoDoc::Jis::PresentationXMLConvert.new({})
+          Metanorma::Jis::Presentation::XMLConvert.new({})
         else
-          IsoDoc::Jis::PresentationXMLConvert
+          Metanorma::Jis::Presentation::XMLConvert
             .new(doc_extract_attributes(node)
             .merge(output_formats: ::Metanorma::Jis::Processor.new
             .output_formats))

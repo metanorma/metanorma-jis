@@ -1,9 +1,9 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis/docx/model"
+require "metanorma/jis/docx/model"
 
-RSpec.describe IsoDoc::Jis::Docx::Model do
+RSpec.describe Metanorma::Jis::Docx::Model do
   describe "Root" do
     it "is a lutaml-model Serializable" do
       expect(described_class::Root.ancestors)

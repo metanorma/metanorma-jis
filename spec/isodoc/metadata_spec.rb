@@ -1,9 +1,9 @@
 require "spec_helper"
 require "nokogiri"
 
-RSpec.describe IsoDoc::Jis::Metadata do
+RSpec.describe Metanorma::Jis::Presentation::Metadata do
   it "processes IsoXML metadata" do
-    c = IsoDoc::Jis::XrefHost.new({})
+    c = Metanorma::Jis::Presentation::XrefHost.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
     INPUT
@@ -243,7 +243,7 @@ RSpec.describe IsoDoc::Jis::Metadata do
         wg: "WG 62A1" }
     expect(metadata(c.info(Nokogiri::XML(input),
                            nil))).to eq output
-    c = IsoDoc::Jis::XrefHost.new({})
+    c = Metanorma::Jis::Presentation::XrefHost.new({})
     _ = c.convert_init(<<~INPUT, "test", false)
       <iso-standard xmlns="http://riboseinc.com/isoxml">
        <bibdata>

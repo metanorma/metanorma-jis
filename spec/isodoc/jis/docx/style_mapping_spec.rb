@@ -1,13 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 require "zip"
 require "nokogiri"
 
 # The filename follows the mapping data this spec verifies.
 # rubocop:disable-next RSpec/SpecFilePathFormat
-RSpec.describe IsoDoc::Jis::Docx::StyleResolver do
+RSpec.describe Metanorma::Jis::Docx::StyleResolver do
   let(:resolver) { described_class.new }
   let(:styles) do
     path = File.expand_path("../../../../#{template}", __dir__)

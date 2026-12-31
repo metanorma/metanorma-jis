@@ -9,7 +9,7 @@ require "metanorma/jis"
 # "missing converter for backend 'jis'".
 require "metanorma/jis/converter"
 require "metanorma/jis/document"
-require "isodoc/jis"
+require "metanorma/jis/presentation"
 
 if defined? Metanorma::Registry
   Metanorma::Registry.instance.register(Metanorma::Jis::Processor)

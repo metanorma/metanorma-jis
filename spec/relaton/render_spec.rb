@@ -265,14 +265,14 @@ RSpec.describe Metanorma::Jis::CitationStyle do
   def renderer
     Metanorma::Jis::CitationStyle
       .new("language" => "ja", "script" => "Jpan",
-           "i18nhash" => IsoDoc::Jis::PresentationXMLConvert.new({})
+           "i18nhash" => Metanorma::Jis::Presentation::XMLConvert.new({})
       .i18n_init("ja", "Jpan", nil).get)
   end
 
   def renderer_en
     Metanorma::Jis::CitationStyle
       .new("language" => "en", "script" => "Latn",
-           "i18nhash" => IsoDoc::Jis::PresentationXMLConvert.new({})
+           "i18nhash" => Metanorma::Jis::Presentation::XMLConvert.new({})
       .i18n_init("en", "Latn", nil).get)
   end
 end
