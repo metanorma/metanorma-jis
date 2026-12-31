@@ -112,6 +112,30 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(last_section.page_numbering).to be_nil
   end
 
+  it "appends one unnumbered cover break for direct callers",
+     :aggregate_failures do
+    expect { manager.insert_section_break(:cover) }
+      .to change { root.body.paragraphs.size }.by(1)
+    section = Nokogiri::XML(last_section.to_xml).root
+    fields = "w:headerReference | w:footerReference | w:pgNumType"
+    expect(section.xpath(fields, namespaces)).to be_empty
+  end
+
+  it "preserves the direct cover break's portrait A4 setup",
+     :aggregate_failures do
+    manager.insert_section_break(:cover)
+    size = { orientation: "portrait", width: 11_906, height: 16_838 }
+    expect(last_section.page_size).to have_attributes(size)
+    expect(margins_of(last_section).first(6))
+      .to eq([1797, 1797, 1440, 1440, 851, 992])
+  end
+
+  it "leaves the template section intact after a cover break" do
+    original = root.body.section_properties.to_xml
+    manager.insert_section_break(:cover)
+    expect(root.body.section_properties.to_xml).to eq(original)
+  end
+
   def preface_template
     paragraph = root.body.paragraphs.find do |p|
       p.properties&.section_properties

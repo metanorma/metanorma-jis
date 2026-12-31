@@ -57,11 +57,26 @@ module Metanorma
         end
 
         def insert_section_break(layout)
+          return append_break(cover_break_properties) if layout == :cover
+
           section = properties(layout)
           append_break(section) if section
         end
 
         private
+
+        # Direct callers can close a single cover. The adapter's four cover
+        # faces already include their breaks in CoverRenderer.
+        def cover_break_properties
+          props = oriented_properties(:portrait)
+          props.header_references.clear
+          props.footer_references.clear
+          props.page_margins = Wml::PageMargins.new(
+            top: 1797, bottom: 1797, left: 1440, right: 1440,
+            header: 851, footer: 992
+          )
+          props
+        end
 
         # A standalone landscape document uses the continuous JDT A4 blank.
         # After front matter, retain the body's odd-page start and restart.
