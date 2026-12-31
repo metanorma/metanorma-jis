@@ -153,10 +153,31 @@ RSpec.describe "JIS DOCX clause order", type: :feature do
   it_behaves_like "a clause block",
                   "<ol><li><p>One</p></li><li><p>Two</p></li></ol>",
                   "1. One", "2. Two"
-  it_behaves_like "a clause block",
-                  "<dl><dt>A</dt><dd><p>First</p></dd>" \
-                  "<dt>B</dt><dd><p>Second</p></dd></dl>",
-                  "A: First", "B: Second"
+
+  context "with a definition list between paragraphs" do
+    let(:sections) do
+      <<~XML
+        <sections><clause>
+          <p>Before</p>
+          <dl><dt>A</dt><dd><p>First</p></dd>
+              <dt>B</dt><dd><p>Second</p></dd></dl>
+          <p>After</p>
+        </clause></sections>
+      XML
+    end
+
+    def definition_rows
+      doc.model.body.tables.first.rows.map { |row| row.cells.map(&:text) }
+    end
+
+    it "renders the definition table in place", :aggregate_failures do
+      registry.render(model.sections)
+      expect(body_sequence)
+        .to match([["p", "Before"], ["tbl", anything], ["p", "After"]])
+      expect(definition_rows).to eq([%w[A First], %w[B Second]])
+    end
+  end
+
   it_behaves_like "a clause block",
                   '<figure><image src="chart.png"/></figure>',
                   "[image: chart.png]"
