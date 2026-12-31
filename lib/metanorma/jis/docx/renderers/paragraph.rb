@@ -16,17 +16,29 @@ module Metanorma
             "no-indent" => :body_text_noindent,
             "group-heading" => :group_heading,
             "floating-title" => :group_heading,
+            "spacer" => :layout_spacer,
+            "layout-spacer" => :layout_spacer,
           }.freeze
 
           def render(node)
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = resolver.paragraph_style(style_key(node))
-            inline_renderer.render(node, para)
-            doc << para
-            para
+            key = style_key(node)
+            doc.paragraph do |para|
+              para.style = resolver.paragraph_style(key)
+              inline_renderer.render(node, para)
+              protect_spacer(para) if key == :layout_spacer
+            end
           end
 
           private
+
+          def protect_spacer(para)
+            return if para.model.text.match?(/[^[:space:]]/)
+
+            # Replace blank runs while retaining bookmarks and their order.
+            para.model.runs.clear
+            para.model.element_order&.delete_if { |entry| entry.name == "r" }
+            para << "\u00A0"
+          end
 
           def style_key(node)
             ROLE_STYLES[node.type_attr] ||

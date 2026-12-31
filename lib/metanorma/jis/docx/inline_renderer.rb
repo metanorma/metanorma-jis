@@ -41,12 +41,28 @@ module Metanorma
           case node
           when String then add_text_run(para, node, formats)
           when Array then render_children(node, para, formats)
+          when Metanorma::Document::Components::IdElements::Bookmark
+            add_bookmark(para, node)
           else
             render_element(node, para, formats)
           end
         end
 
         private
+
+        def add_bookmark(para, bookmark)
+          # Only document-backed paragraphs can allocate unique bookmark IDs.
+          return unless para.allocator
+
+          name = bookmark.id || bookmark.anchor
+          return if name.to_s.empty?
+
+          id = para.allocator.alloc_bookmark_id
+          para << Uniword::Wordprocessingml::BookmarkStart.new(
+            id: id, name: name,
+          )
+          para << Uniword::Wordprocessingml::BookmarkEnd.new(id: id)
+        end
 
         def render_children(children, para, formats)
           children.each_with_index do |child, index|
@@ -168,7 +184,19 @@ module Metanorma
           # A Word run has one character style. 強調 takes precedence
           # over links and inline code regardless of nesting order.
           apply_emphasis(run) if formats.include?(:emphasis)
-          para << run
+          append_run(para, run)
+        end
+
+        def append_run(para, run)
+          order = para.model.element_order
+          return para << run unless order&.last&.name == "bookmarkEnd"
+
+          # Uniword merges matching runs even across a bookmark. Record the
+          # first run after it separately so the bookmark stays in place.
+          return if run.model.text_string.empty?
+
+          para.model.runs << run.build
+          order << Lutaml::Xml::Element.new("Element", "r")
         end
 
         def apply_emphasis(run)

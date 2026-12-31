@@ -4,6 +4,8 @@ require "spec_helper"
 require "metanorma/jis"
 require "uniword"
 require "tmpdir"
+require "zip"
+require "nokogiri"
 
 RSpec.describe Metanorma::Jis::Docx::Adapter do
   let(:fixture_xml) { File.read(File.expand_path("../../../fixtures/jis_sample.xml", __dir__)) }
@@ -43,6 +45,44 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   it "has footers from the template" do
     expect(@doc.footers.size).to be > 0
+  end
+
+  context "with a spacer and mixed blocks in a body clause" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <sections><clause id="c">
+            <p>Before</p>
+            <ul><li><p>item</p></li></ul>
+            <p class="spacer"/>
+            <ol><li><p>step</p></li></ol>
+            <figure><image src="diagram.png"/></figure>
+            <formula><fmt-stem><semx>x + y</semx></fmt-stem></formula>
+            <sourcecode>result = x + y</sourcecode>
+            <p>After</p>
+          </clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    def saved_body
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "blocks.docx")
+        described_class.new.convert(xml, path)
+        Zip::File.open(path) do |zip|
+          document = Nokogiri::XML(zip.read("word/document.xml"))
+          document.xpath("//w:body/w:p").map(&:text)
+        end
+      end
+    end
+
+    it "writes all the blocks and the protected spacer in order" do
+      expected = [
+        "Before", "・ item", "\u00A0", "1. step",
+        "[image: diagram.png]", "x + y", "result = x + y", "After"
+      ]
+      expect(saved_body).to eq(expected)
+    end
   end
 
   context "with a definition list in a parsed clause" do
