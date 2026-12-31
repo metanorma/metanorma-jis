@@ -1,6 +1,47 @@
 module Metanorma
   module Jis
     class Cleanup < Iso::Cleanup
+      # Elements left as written: verbatim text (source code, literal blocks,
+      # inline monospace, and passthrough, which can hold scripts),
+      # mathematics and identifiers. The whole formula is skipped, its key
+      # and notes included, so that the symbols in the key still match those
+      # in the expression.
+      # metanorma-extension is skipped because it holds configuration data
+      # (e.g. presentation metadata), not document text; smart quote
+      # processing leaves it alone too.
+      NOTATION_SKIP = %w(sourcecode pre tt passthrough stem formula
+                         docidentifier uri bibitem metanorma-extension).freeze
+
+      def copied_instance_variables
+        super + %i[normalize_notation]
+      end
+
+      def cleanup(xmldoc)
+        super
+        @normalize_notation and notation_cleanup(xmldoc)
+        xmldoc
+      end
+
+      # Applies the JIS notation rules (data/jis/notation_rules.yml) to the
+      # text of the document, on the author's request
+      def notation_cleanup(xmldoc)
+        rules = Rules.load(:notation_rules).entries
+        # longest first, so that e.g. half-width kana with a voicing mark
+        # is matched before the kana alone
+        regex = Regexp.union(rules.keys.sort_by { |k| -k.length })
+        notation_text_nodes(xmldoc).each do |t|
+          t.text.match?(regex) or next
+          # twice: in "(ＩＤＴ)" the letters have to become ASCII before the
+          # rule for "(IDT)" can match; a third pass never changes anything
+          t.content = t.text.gsub(regex, rules).gsub(regex, rules)
+        end
+      end
+
+      def notation_text_nodes(xmldoc)
+        skip = NOTATION_SKIP.map { |e| "ancestor::#{e}" }.join(" or ")
+        xmldoc.xpath("//text()[not(#{skip})]")
+      end
+
       def boilerplate_file(_x_orig)
         File.join(@libdir, "boilerplate-#{@lang}.adoc")
       end
