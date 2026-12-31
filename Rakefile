@@ -1,8 +1,8 @@
 require "bundler/gem_tasks"
 require "rspec/core/rake_task"
-require "isodoc/gem_tasks"
+require "metanorma/gem_tasks"
 
-IsoDoc::GemTasks.install
+Metanorma::GemTasks.install
 
 # The suite runs in separate processes so memory growth in the rendering
 # specs cannot accumulate across the whole run — the single-process run
