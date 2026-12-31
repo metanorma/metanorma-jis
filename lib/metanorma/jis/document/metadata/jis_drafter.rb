@@ -14,6 +14,14 @@ module Metanorma
           value.is_a?(String) ? new(text: value) : super
         end
 
+        def value
+          text || self
+        end
+
+        def text
+          @text unless name || address || phone
+        end
+
         xml do
           element "drafter"
           map_content to: :text
