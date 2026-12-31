@@ -5,55 +5,36 @@ require "uniword"
 module Metanorma
   module Jis
     module Docx
-      # Converts a JIS presentation XML to DOCX via Uniword. Mirrors
-      # IsoDoc::Iso::Docx::Adapter:
-      #
-      #   metanorma-jis model → Adapter → Uniword builders → DOCX
-      #
-      # The Adapter loads a template DOCX via Uniword.load, clears the
-      # body, walks the typed model via Renderers::Registry, and saves
-      # via DocumentWriter.
+      # Render into a fresh body package so that styles and relationships
+      # always belong to the current document's routed template.
       class Adapter
         attr_reader :resolver, :template_path
 
         def initialize(template: :jis, template_path: nil)
-          @route_amendments = template_path.nil? && template == :jis
-          @template_path = template_path || StyleMapping.template_path(template)
+          @override = template_path
+          # :jis, the default, leaves the choice to TemplateRouter.
+          @override ||= StyleMapping.template_path(template) if template != :jis
+          @template_path = @override || StyleMapping.template_path
           @resolver = StyleResolver.new
         end
 
         def convert(xml_input, output_path)
-          model = parse_xml(xml_input)
-          route = select_template(model.cover)
+          model = Model::Root.from_xml(read_source(xml_input))
+          paths = route(model.cover)
+          @template_path = @override || paths&.body ||
+            StyleMapping.template_path
           doc = create_document
-          template_section = doc.model.body.section_properties
-          visit_root(model, doc, route)
+          render(model, doc, paths)
           save_document(doc.model, output_path)
-        ensure
-          # The cached template is reused on the next conversion.
-          doc.model.body.section_properties = template_section if doc
         end
 
         private
 
-        def select_template(cover)
+        def route(cover)
+          return unless cover
+
           # Inherited ISO doctypes without a JIS variant use the standard cover.
-          if cover
-            route = TemplateRouter.route(
-              cover, fallback: "japanese-industrial-standard"
-            )
-          end
-          return route unless @route_amendments
-
-          path = cover&.amendment? ? route.body : StyleMapping.template_path
-          @template_root = nil if @template_path != path
-          @template_path = path
-          route
-        end
-
-        def parse_xml(source)
-          xml = read_source(source)
-          Model::Root.from_xml(xml)
+          TemplateRouter.route(cover, fallback: "japanese-industrial-standard")
         end
 
         def read_source(source)
@@ -66,68 +47,82 @@ module Metanorma
         end
 
         def create_document
-          root = @template_root ||= load_template
-          Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
-          Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
-        end
-
-        def load_template
-          unless @template_path && File.exist?(@template_path)
+          unless File.exist?(@template_path)
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
-          Uniword.load(@template_path).tap do |template|
-            @resolver = resolver.for_template(template)
-          end
+          doc = Uniword::Builder::DocumentBuilder.from_file(@template_path)
+          @resolver = StyleResolver.new.for_template(doc.model)
+          doc
         end
 
-        def visit_root(model, doc, route)
-          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
-          if model.cover&.amendment?
-            opening = Renderers::AmendmentOpeningRenderer.new(
-              doc: doc, resolver: @resolver,
-            )
-            opening.render(model.cover)
-          end
-          render_body(model, doc)
-        end
-
-        def render_body(model, doc)
+        def render(model, doc, paths)
           sections = SectionManager.new(doc)
-          walker = Walker.new(doc: doc, resolver: @resolver,
+          Uniword::Builder::DocumentBuilder.clear_body_content(doc.model.body)
+          walker = Walker.new(doc: doc, resolver: resolver,
                               language: model.cover&.language,
                               section_manager: sections)
-          walk_sections(model, walker)
+          render_front(model, paths, doc, walker, sections) if paths
+          render_body(model, doc, walker)
+          render_back_matter(model, paths, walker, sections)
           sections.finish
         end
 
-        def walk_sections(model, walker)
-          walk_sections_container(model, walker)
-          walk_annexes(model, walker)
+        def render_front(model, paths, doc, walker, sections)
+          # The cover layout closes each of its own faces.
+          CoverRenderer.new(resolver).render(model.cover, doc, paths)
+          sections.furnish_cover(Uniword.load(paths.cover))
+          nodes = front_matter(model)
+          # An empty section would leave a blank page before the body.
+          sections.start_part(:front_matter) if nodes.any?
+          nodes.each { |node| walker.walk(node) }
+          sections.start_part(:body)
         end
 
-        def walk_preface(model, walker)
-          preface = model.preface
-          return unless preface
+        def front_matter(model)
+          front = model.preface || model
+          [front.foreword, front.introduction].compact
+        end
 
-          registry = Renderers::Registry.new(doc: walker.registry,
-                                             resolver: @resolver)
-          begin
-            registry.render(preface)
-          rescue StandardError
-            nil
+        def render_body(model, doc, walker)
+          if model.cover&.amendment?
+            Renderers::AmendmentOpeningRenderer.new(doc: doc,
+                                                    resolver: resolver)
+              .render(model.cover)
+          end
+          walker.walk(model.sections)
+        end
+
+        def companion_layouts(paths)
+          Array(paths&.companions).to_h do |path|
+            [File.basename(path, ".docx").to_sym, path]
           end
         end
 
-        def walk_sections_container(model, walker)
-          sections = model.sections
-          return unless sections
-
-          walker.walk(sections)
+        def render_back_matter(model, paths, walker, sections)
+          layouts = companion_layouts(paths)
+          commentary, annexes = partition_annexes(model, layouts)
+          annexes.each { |annex| walker.walk(annex) }
+          companions = { commentary: commentary + Array(model.commentary),
+                         index: Array(model.indexsect) + Array(model.index) }
+          render_companions(companions, layouts, walker, sections)
         end
 
-        def walk_annexes(model, walker)
-          Array(model.annex).each { |annex| walker.walk(annex) }
+        def partition_annexes(model, layouts)
+          # Keep annexes in the body for routes without a commentary template.
+          Array(model.annex).partition do |annex|
+            layouts.key?(:commentary) && annex.commentary
+          end
+        end
+
+        def render_companions(companions, layouts, walker, sections)
+          layouts.each do |kind, path|
+            nodes = companions.fetch(kind)
+            next if nodes.empty?
+
+            sections.start_part(kind, Uniword.load(path))
+            nodes.each { |node| walker.walk(node) }
+          end
         end
 
         def save_document(model, output_path)

@@ -55,15 +55,21 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
     adapter = described_class.new
     sample = File.expand_path("../../../fixtures/jis_sample.xml", __dir__)
     Dir.mktmpdir do |dir|
-      adapter.convert(amendment, File.join(dir, "amendment.docx"))
+      adapter.convert(international_amendment, File.join(dir, "amendment.docx"))
       output = File.join(dir, "standard.docx")
       adapter.convert(sample, output)
       Uniword::DocumentFactory.from_file(output)
     end
   end
 
+  def style_ids(document)
+    document.styles_configuration.styles.map(&:styleId)
+  end
+
+  # body-amd has styles that body lacks, so a stale template would show.
   it "reloads the JIS template when a standard follows an amendment" do
-    styles = standard_after_amendment.styles_configuration.styles
-    expect(styles.size).to be > 600
+    defaults = %w[DefaultParagraphFont NoList Normal TableNormal]
+    expected = style_ids(Uniword.load(template_path(:body))) | defaults
+    expect(style_ids(standard_after_amendment)).to match_array(expected)
   end
 end

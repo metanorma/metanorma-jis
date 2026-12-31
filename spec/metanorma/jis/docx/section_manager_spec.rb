@@ -35,8 +35,8 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
       .to change { root.body.paragraphs.size }.by(1)
   end
 
-  { portrait: %w[11906 16838],
-    landscape: %w[16838 11906] }.each do |orientation, dimensions|
+  { portrait: %w[11907 16840],
+    landscape: %w[16840 11907] }.each do |orientation, dimensions|
     context "with a #{orientation} break" do
       let(:section) do
         manager.insert_section_break(orientation)
@@ -112,12 +112,68 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(last_section.page_numbering).to be_nil
   end
 
-  it "keeps the cover free of running heads and page numbering",
+  def cover_template
+    path = Metanorma::Jis::Docx::StyleMapping.template_path(:"cover-jis")
+    Uniword.load(path)
+  end
+
+  def part_ids = root.header_footer_parts.map(&:r_id)
+
+  def imported_part_ids
+    original = part_ids
+    Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
+    manager.start_part(:cover, cover_template)
+    manager.finish
+    part_ids - original
+  end
+
+  # Assembly needs both Uniword's body reset and document-aware SectionBuilder.
+  it "registers imported footers alongside the template's existing parts",
      :aggregate_failures do
-    manager.insert_section_break(:cover)
+    ids = imported_part_ids
+    refs = root.body.section_properties.footer_references
+    expect(ids.uniq.size).to eq(2)
+    expect(ids).to match_array(refs.map(&:r_id))
+  end
+
+  it "keeps the cover template's copyright footers and no page numbering",
+     :aggregate_failures do
+    manager.start_part(:cover, cover_template)
+    manager.start_part(:front_matter)
     expect(last_section.header_references).to be_empty
-    expect(last_section.footer_references).to be_empty
+    expect(last_section.footer_references.map(&:type)).to eq(%w[default first])
     expect(last_section.page_numbering).to be_nil
+  end
+
+  context "when the body changes orientation before commentary" do
+    let(:root) do
+      Uniword.load(Metanorma::Jis::Docx::StyleMapping.template_path(:body))
+    end
+    let(:commentary) do
+      path = Metanorma::Jis::Docx::StyleMapping.template_path(:commentary)
+      Uniword.load(path)
+    end
+
+    def section_opening(section)
+      [section.type&.value, !section.title_pg.nil?,
+       section.page_numbering.start]
+    end
+
+    def body_and_commentary
+      manager.start_part(:body)
+      manager.page_break(:landscape)
+      opening = last_section
+      manager.start_part(:commentary, commentary)
+      manager.finish
+      [opening, last_section, root.body.section_properties]
+    end
+
+    it "resets the opening settings for the next part only" do
+      openings = body_and_commentary.map { |section| section_opening(section) }
+      expect(openings).to eq(
+        [["oddPage", true, 1], [nil, false, nil], [nil, true, 1]],
+      )
+    end
   end
 
   it "leaves the template's running heads intact after a cover break",
@@ -127,7 +183,14 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     expect(root.body.section_properties.footer_references.size).to eq(3)
   end
 
-  { front_matter: ["lowerLetter", nil], body: ["decimal", nil],
+  it "takes the body start from the template when applying decimal numbering" do
+    root.body.section_properties.page_numbering.start = 7
+    manager.start_part(:body)
+    manager.finish
+    expect(root.body.section_properties.page_numbering.start).to eq(7)
+  end
+
+  { front_matter: ["lowerLetter", nil], body: ["decimal", "1"],
     commentary: ["decimal", "1"] }.each do |layout, numbering|
     it "preserves #{layout} numbering and running heads",
        :aggregate_failures do
@@ -139,13 +202,12 @@ RSpec.describe Metanorma::Jis::Docx::SectionManager do
     end
   end
 
-  %i[cover front_matter body commentary].each do |layout|
+  %i[cover front_matter body commentary index].each do |layout|
     it "preserves the #{layout} page setup", :aggregate_failures do
       manager.insert_section_break(layout)
-      expect(last_section.page_size.width).to eq(11_906)
-      expect(last_section.page_size.height).to eq(16_838)
-      margins = [1797, 1797, 1440, 1440, 851, 992]
-      expect(margins_of(last_section).first(6)).to eq(margins)
+      source = root.body.section_properties
+      expect(last_section.page_size.to_xml).to eq(source.page_size.to_xml)
+      expect(margins_of(last_section)).to eq(margins_of(source))
     end
   end
 end

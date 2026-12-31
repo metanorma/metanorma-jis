@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+  <bibdata>
+    <docidentifier type="JIS">X 0003:2026</docidentifier>
+    <ext><doctype>japanese-industrial-standard</doctype></ext>
+  </bibdata>
+  <preface>
+    <foreword><title>まえがき</title><p>この規格は，試験方法を定める。</p></foreword>
+    <introduction><title>序文</title><p>試験方法の概要</p></introduction>
+  </preface>
+  <sections>
+    <clause><title>適用範囲</title><p>圧力の測定</p></clause>
+  </sections>
+  <annex><title>附属書</title><p>測定結果</p></annex>
+  <commentary>
+    <title>解説</title>
+    <clause><title>制定の趣旨</title><p>試験方法を統一する。</p></clause>
+  </commentary>
+  <index>
+    <kana-index>あつりょく</kana-index>
+    <latin-index>Pressure</latin-index>
+  </index>
+</jis-standard>

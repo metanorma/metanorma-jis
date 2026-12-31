@@ -16,6 +16,8 @@ module Metanorma
           # The Adapter's CommentaryRenderer handles the page-setup details
           # via the section's YAML (data/jis/sections/commentary.yml).
           class JisCommentarySection < Metanorma::StandardDocument::Sections::AnnexSection
+            attribute :clause, JisClauseSection, collection: true
+
             xml do
               element "commentary"
               ordered

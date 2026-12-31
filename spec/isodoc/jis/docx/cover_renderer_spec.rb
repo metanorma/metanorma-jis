@@ -21,8 +21,29 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
         [style["w:styleId"], style.at_xpath("w:name")["w:val"]]
       end
       body = Nokogiri::XML(zip.read("word/document.xml")).at_xpath("//w:body")
-      [body, names]
+      [body, names, running_text(body, zip)]
     end
+  end
+
+  # Header and footer text of each section, by kind and page type.
+  def running_text(body, zip)
+    texts = part_texts(zip)
+    body.xpath(".//w:sectPr").map do |section|
+      section.xpath("w:headerReference | w:footerReference").to_h do |ref|
+        [[ref.name, ref["w:type"]], texts.fetch(ref["r:id"])]
+      end
+    end
+  end
+
+  def part_texts(zip)
+    rels = Nokogiri::XML(zip.read("word/_rels/document.xml.rels"))
+    parts = rels.root.element_children
+      .select { |rel| rel["Type"].end_with?("/header", "/footer") }
+    parts.to_h { |rel| [rel["Id"], text_of(zip, rel["Target"])] }
+  end
+
+  def text_of(zip, target)
+    Nokogiri::XML(zip.read("word/#{target}")).xpath("//w:t").map(&:text).join
   end
 
   def source(doctype, degree)
@@ -73,9 +94,15 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     expect(page_setup(body)[0...-1]).to eq(page_setup(template))
   end
 
+  # The routed JDT2026 template supplies each face's own running matter, so
+  # none of the body's running heads may appear on the cover.
+  def check_running_text(running, variant)
+    key = { "追補" => "amd" }.fetch(variant, variant.downcase)
+    path = Metanorma::Jis::Docx::StyleMapping.template_path(:"cover-#{key}")
+    expect(running[0...-1]).to eq(read_layout(path).last)
+  end
+
   def body_start(body)
-    breaks = body.xpath("w:p/w:pPr/w:sectPr")
-    expect(breaks.xpath("w:headerReference | w:footerReference")).to be_empty
     expect(body.xpath(".//w:br[@w:type='page']")).to be_empty
     first = "(w:p[w:pPr/w:sectPr])[last()]/following-sibling::*[1]"
     body.xpath("#{first}/w:r/w:t").text
@@ -99,9 +126,9 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
   }.each do |doctype, (variant, title, degree, marker)|
     it "renders the #{variant} cover and closes it before the body",
        :aggregate_failures do
-      body, names = render(source(doctype, degree))
-      lines = styled_text(body, names)
-      check_layout(body, lines, variant)
+      body, names, running = render(source(doctype, degree))
+      check_running_text(running, variant)
+      check_layout(body, lines = styled_text(body, names), variant)
       check_titles(lines, variant, title, marker)
       expect(body_start(body)).to eq(variant == "追補" ? "追補2の序文" : "Body")
     end
@@ -110,7 +137,7 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
   it "routes a standard by its technical-report subdoctype" do
     xml = source("japanese-industrial-standard", "unknown")
       .sub("</ext>", "<subdoctype>technical-report</subdoctype></ext>")
-    lines = styled_text(*render(xml))
+    lines = styled_text(*render(xml).first(2))
     expect(lines).to include(["TRロゴ", "TR"], ["表紙１＿IDT番号", ""])
   end
 
@@ -128,7 +155,7 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     ADOC
     presentation = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
       .convert("test", semantic, true)
-    styled_text(*render(presentation))
+    styled_text(*render(presentation).first(2))
   end
 
   it "keeps subscript text in both cover titles" do

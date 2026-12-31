@@ -98,6 +98,36 @@ RSpec.describe Metanorma::Jis::Docx::StyleResolver do # rubocop:disable RSpec/Sp
     expect(names).to eq(expected_styles)
   end
 
+  def names_by_id(document)
+    document.styles_configuration.styles.to_h { |s| [s.styleId, s.name&.val] }
+  end
+
+  def bound_names(key)
+    path = Metanorma::Jis::Docx::StyleMapping.template_path(key)
+    names = names_by_id(document = Uniword.load(path))
+    mapping = resolver.for_template(document).mapping
+    %w[paragraph_styles character_styles].map do |type|
+      mapping.fetch(type).transform_values { |id| names[id] }
+    end
+  end
+
+  def declared_names(absent)
+    paragraphs, characters = resolver.mapping
+      .values_at("paragraph_style_names", "character_style_names")
+    [paragraphs.merge(absent.to_h { |key| [key, nil] }), characters]
+  end
+
+  # An ID left over from another template names an unrelated style here.
+  absent = %w[figure_title_commentary figure_title_annex table_title
+              biblio_entry]
+  { jis: [], body: absent, "body-mod": absent, "body-amd": absent,
+    "body-amd-intl": absent, "body-amd-no-intl": absent }
+    .each do |key, missing|
+    it "binds every key to its named style in #{key}" do
+      expect(bound_names(key)).to eq(declared_names(missing))
+    end
+  end
+
   it "uses the local 単位 style when rendering JDT2026 commentary" do
     path = Metanorma::Jis::Docx::StyleMapping.template_path(:commentary)
     bound = resolver.for_template(Uniword.load(path))

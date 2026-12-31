@@ -16,12 +16,14 @@ module Metanorma
         # A styleId is local to its template. For instance, ae is a group
         # heading in JDT2026 commentary and a caption in the bundled DOCX.
         def for_template(template)
-          ids = paragraph_ids(template)
-          names = mapping.fetch("paragraph_style_names", {})
-          overrides = names.transform_values { |name| ids[name] }
-          paragraphs = mapping.fetch("paragraph_styles").merge(overrides)
-          self.class.new(mapping.merge("paragraph_styles" => paragraphs),
-                         ids: ids)
+          styles = template.styles_configuration.styles
+          paragraphs = ids_by_name(styles.select(&:paragraph_style?))
+          characters = ids_by_name(styles.select(&:character_style?))
+          local = {
+            "paragraph_styles" => local_styles("paragraph", paragraphs),
+            "character_styles" => local_styles("character", characters),
+          }
+          self.class.new(mapping.merge(local), ids: paragraphs)
         end
 
         def paragraph_style_by_name(name)
@@ -48,9 +50,14 @@ module Metanorma
 
         private
 
-        def paragraph_ids(template)
-          template.styles_configuration.styles.select(&:paragraph_style?)
-            .to_h { |style| [style.name&.val, style.styleId] }
+        def local_styles(type, ids)
+          names = mapping.fetch("#{type}_style_names", {})
+          mapping.fetch("#{type}_styles")
+            .merge(names.transform_values { |name| ids[name] })
+        end
+
+        def ids_by_name(styles)
+          styles.to_h { |style| [style.name&.val, style.styleId] }
         end
       end
     end
