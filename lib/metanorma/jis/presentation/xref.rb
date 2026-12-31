@@ -11,10 +11,12 @@ module Metanorma
         return :alphabet if depth == 1
         @style == :japanese ? :japanese : :arabic
       end
+      end
     end
   end
 
   module Jis
+    module Presentation
     class Counter < Metanorma::Presentation::XrefGen::Counter
       def listlabel(_list, depth)
         case depth
