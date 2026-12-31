@@ -11,6 +11,7 @@ module Metanorma
           include Base
 
           def render(node)
+            registry.render(node.introduction) if node.introduction
             Array(node.clause).each { |clause| registry.render(clause) }
           end
         end
@@ -76,7 +77,7 @@ module Metanorma
           def render_title(node, level)
             return super if node.fmt_title || node.title
 
-            doc << build_paragraph("解説", style: heading_style_id(level))
+            doc << paragraph("解説", heading_style(level))
           end
         end
 

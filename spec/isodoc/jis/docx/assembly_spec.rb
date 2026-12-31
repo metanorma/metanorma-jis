@@ -19,6 +19,10 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
       xml = File.read(source)
       source = xml.sub("</jis-standard>", "#{append}</jis-standard>")
     end
+    render(source)
+  end
+
+  def render(source)
     Dir.mktmpdir do |directory|
       output = File.join(directory, "assembled.docx")
       adapter.convert(source, output)
@@ -108,6 +112,40 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
      %w[decimal 1], [nil, nil]]
   end
 
+  def presented_standard
+    path = File.expand_path("../../../fixtures/jis_presentation_parts.adoc",
+                            __dir__)
+    xml = Dir.mktmpdir do |dir|
+      Dir.chdir(dir) { Asciidoctor.convert(File.read(path), *OPTIONS) }
+    end
+    IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+      .convert("test", xml, true)
+  end
+
+  def presented_content
+    [
+      /Foreword text/,
+      /序　文.*Introductory text.*Scope text.*Annex text/m,
+      /解　説.*Commentary text.*Commentary detail/m,
+      /索引.*Pressure.*Measurement.*箇条/m,
+    ]
+  end
+
+  def expect_presented_content(actual)
+    content = actual.drop(4).map { |s| s[:content] }
+    expect(content).to match(presented_content)
+    expect(content[1]).not_to include("Commentary text.")
+  end
+
+  it "routes the presentation converter's introduction, commentary and index",
+     :aggregate_failures do
+    actual = render(presented_standard)
+    expected = expected_sections("cover-jis", "body", "commentary", "index")
+    expect(layouts(actual)).to eq(layouts(expected))
+    expect(actual.map { |s| s[:numbering] }).to eq(jis_numbering)
+    expect_presented_content(actual)
+  end
+
   it "keeps the JIS cover, front matter, body, commentary and index in order",
      :aggregate_failures do
     actual = convert("jis_assembly")
@@ -133,6 +171,22 @@ RSpec.describe "JDT2026 DOCX assembly", type: :feature do
     actual = convert("jis_sample", append: index)
     expected = expected_sections("cover-jis", "body", "index")
     expect(layouts(actual)).to eq(layouts(expected))
+  end
+
+  def standard_index
+    <<~XML
+      <indexsect><title>索引</title>
+        <ol><li><p>Pressure</p><ul><li>Measurement</li></ul></li></ol>
+      </indexsect>
+    XML
+  end
+
+  it "keeps the entries of an indexsect without commentary",
+     :aggregate_failures do
+    actual = convert("jis_sample", append: standard_index)
+    expected = expected_sections("cover-jis", "body", "index")
+    expect(layouts(actual)).to eq(layouts(expected))
+    expect(actual.last[:content]).to eq("索引1. Pressure・ Measurement")
   end
 
   def wide_commentary

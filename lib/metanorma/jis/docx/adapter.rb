@@ -64,7 +64,7 @@ module Metanorma
                               section_manager: sections)
           render_front(model, paths, doc, walker, sections) if paths
           render_body(model, doc, walker)
-          render_companions(model, paths, walker, sections) if paths
+          render_back_matter(model, paths, walker, sections)
           sections.finish
         end
 
@@ -91,14 +91,33 @@ module Metanorma
               .render(model.cover)
           end
           walker.walk(model.sections)
-          Array(model.annex).each { |annex| walker.walk(annex) }
         end
 
-        def render_companions(model, paths, walker, sections)
-          companions = { commentary: model.commentary, index: model.index }
-          paths.companions.each do |path|
-            kind = File.basename(path, ".docx").to_sym
-            nodes = Array(companions.fetch(kind))
+        def companion_layouts(paths)
+          Array(paths&.companions).to_h do |path|
+            [File.basename(path, ".docx").to_sym, path]
+          end
+        end
+
+        def render_back_matter(model, paths, walker, sections)
+          layouts = companion_layouts(paths)
+          commentary, annexes = partition_annexes(model, layouts)
+          annexes.each { |annex| walker.walk(annex) }
+          companions = { commentary: commentary + Array(model.commentary),
+                         index: Array(model.indexsect) + Array(model.index) }
+          render_companions(companions, layouts, walker, sections)
+        end
+
+        def partition_annexes(model, layouts)
+          # Keep annexes in the body for routes without a commentary template.
+          Array(model.annex).partition do |annex|
+            layouts.key?(:commentary) && annex.commentary
+          end
+        end
+
+        def render_companions(companions, layouts, walker, sections)
+          layouts.each do |kind, path|
+            nodes = companions.fetch(kind)
             next if nodes.empty?
 
             sections.start_part(kind, Uniword.load(path))

@@ -1,0 +1,37 @@
+= 試験方法
+:docfile: test.adoc
+:title-main-ja: 試験方法
+:title-main-en: Test method
+:docnumber: 1000
+:language: ja
+:nodoc:
+:novalid:
+:no-isobib:
+
+[preface]
+== Foreword
+
+Foreword text.
+
+[introduction]
+== Introduction
+
+Introductory text.
+
+== Scope
+
+Scope text. (((Pressure,Measurement)))
+
+[appendix]
+== Ordinary annex
+
+Annex text.
+
+[appendix%commentary]
+== 解説
+
+Commentary text.
+
+=== 制定の趣旨
+
+Commentary detail.

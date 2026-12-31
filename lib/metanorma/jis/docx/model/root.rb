@@ -29,6 +29,7 @@ module Metanorma
           attribute :commentary, Metanorma::Jis::Docx::Model::Sections::JisCommentarySection,
                     collection: true
           attribute :index, Metanorma::Jis::Docx::Model::Sections::JisIndexSection
+          attribute :indexsect, Sections::JisClauseSection, collection: true
 
           xml do
             element "jis-standard"
@@ -42,6 +43,7 @@ module Metanorma
             map_element "annex", to: :annex
             map_element "commentary", to: :commentary
             map_element "index", to: :index
+            map_element "indexsect", to: :indexsect
           end
         end
       end
