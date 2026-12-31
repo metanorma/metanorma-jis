@@ -84,10 +84,102 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       .convert("test", semantic, true)
   end
 
-  def body_texts
+  def body_paragraphs
     paragraphs = document.body.paragraphs
     cover_end = paragraphs.rindex { |p| p.properties&.section_properties }
-    paragraphs.drop(cover_end + 1).map(&:text)
+    paragraphs.drop(cover_end + 1)
+  end
+
+  def body_texts
+    body_paragraphs.map(&:text)
+  end
+
+  def styled_body
+    body_paragraphs.map { |p| [p.text, styles.fetch(p.style.value)] }
+  end
+
+  context "with an executive summary" do
+    let(:xml) do
+      presentation(<<~ADOC)
+        :doctype: japanese-industrial-standard
+
+        .Foreword
+        FORETEXT
+
+        [.preface]
+        == Executive Summary
+
+        EXECTEXT
+      ADOC
+    end
+
+    it "places the localized executive summary between foreword and contents" do
+      expect(styled_body).to start_with(
+        %w[まえがき まえがき見出し], %w[FORETEXT まえがき段落],
+        %w[エグゼクティブサマリー まえがき見出し], %w[EXECTEXT まえがき段落],
+        ["目　次", "目次見出し"]
+      )
+    end
+  end
+
+  context "with a note before the clauses" do
+    let(:xml) do
+      presentation(<<~ADOC)
+        :doctype: japanese-industrial-standard
+
+        [NOTE,beforeclauses=true]
+        ====
+        BEFORENOTE
+        ====
+
+        .Foreword
+        FORETEXT
+      ADOC
+    end
+
+    it "renders the direct preface note before the foreword" do
+      expect(styled_body).to start_with(
+        ["注記　BEFORENOTE", "注記１"], %w[まえがき まえがき見出し], %w[FORETEXT まえがき段落]
+      )
+    end
+  end
+
+  context "with paragraph roles in the preface" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <preface>
+            <foreword displayorder="3">
+              <p class="noindent">NOIND</p>
+              <p>Ordinary</p>
+            </foreword>
+            <note displayorder="1"><p>First</p></note>
+            <p displayorder="2">Second</p>
+            <clause displayorder="4">
+              <p type="floating-title"><semx element="floating-title">Floaty</semx></p>
+              <p>Following</p>
+            </clause>
+          </preface>
+          <sections><clause><p class="noindent">NOIND</p></clause></sections>
+        </jis-standard>
+      XML
+    end
+
+    it "orders direct blocks alongside preface sections" do
+      expect(rendered_paragraphs).to start_with(
+        ["注記　First", "注記１"], %w[Second まえがき段落], %w[まえがき まえがき見出し]
+      )
+    end
+
+    it "uses the same no-indent style in the foreword and body" do
+      expect(rendered_paragraphs.count(%w[NOIND 字下げなし段落])).to eq(2)
+    end
+
+    it "distinguishes a floating title from ordinary preface text" do
+      expect(rendered_paragraphs).to include(
+        %w[Ordinary まえがき段落], %w[Floaty くくり見出し], %w[Following まえがき段落]
+      )
+    end
   end
 
   context "with an abstract and acknowledgements" do

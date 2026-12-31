@@ -20,8 +20,8 @@ module Metanorma
             "layout-spacer" => :layout_spacer,
           }.freeze
 
-          def render(node)
-            key = style_key(node)
+          def render(node, default_style: :body_text)
+            key = style_key(node, default_style)
             doc.paragraph do |para|
               para.style = resolver.paragraph_style(key)
               inline_renderer.render(node, para)
@@ -40,9 +40,9 @@ module Metanorma
             para << "\u00A0"
           end
 
-          def style_key(node)
+          def style_key(node, default_style)
             ROLE_STYLES[node.type_attr] ||
-              ROLE_STYLES.fetch(node.class_attr, :body_text)
+              ROLE_STYLES.fetch(node.class_attr, default_style)
           end
 
           def inline_renderer

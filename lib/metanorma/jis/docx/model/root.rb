@@ -7,21 +7,36 @@ module Metanorma
     module Docx
       module Model
         class Preface < Lutaml::Model::Serializable
+          include Metanorma::Standoc::Document::BlockAttributes
+
+          # A beforeclauses note participates in the preface display order.
+          class Note < Metanorma::Document::Components::Blocks::NoteBlock
+            attribute :displayorder, :integer
+
+            xml do
+              element "note"
+              ordered
+              map_attribute "displayorder", to: :displayorder
+            end
+          end
+
           attribute :abstract, Sections::JisClauseSection
           attribute :foreword, Sections::JisClauseSection
+          attribute :executivesummary, Sections::JisClauseSection
           attribute :clause, Sections::JisClauseSection, collection: true
           attribute :introduction, Sections::JisClauseSection
           attribute :acknowledgements, Sections::JisClauseSection
+          attribute :notes, Note, collection: true
 
           xml do
             element "preface"
             ordered
 
-            map_element "abstract", to: :abstract
-            map_element "foreword", to: :foreword
+            Metanorma::Standoc::Document::SectionXmlMapping
+              .apply_preface_elements(self)
+            Metanorma::Standoc::Document::BlockXmlMapping
+              .apply_block_mappings(self)
             map_element "clause", to: :clause
-            map_element "introduction", to: :introduction
-            map_element "acknowledgements", to: :acknowledgements
           end
         end
 
