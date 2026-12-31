@@ -104,7 +104,8 @@ module Metanorma
         end
 
         def mirrored?(child, ids)
-          !ids.empty? && child.respond_to?(:id) && ids.include?(child.id)
+          !ids.empty? && child.is_a?(Lutaml::Model::Serializable) &&
+            child.class.attributes.key?(:id) && ids.include?(child.id)
         end
 
         # A rendered stem can include the source notation as well as
@@ -154,17 +155,17 @@ module Metanorma
           case node
           when TextElements::Asciiml, TextElements::LatexmathElement
             node.value
-          else
-            return node.text if node.respond_to?(:text)
+          when Lutaml::Model::Serializable
+            return node.text if node.class.attributes.key?(:text)
 
-            node.content if node.respond_to?(:content)
+            node.content if node.class.attributes.key?(:content)
           end
         end
 
         # A parsed stem can carry both MathML and the original source.
         def stem_content(node)
           encodings = [node.math, node.asciimath]
-          encodings << node.latexmath if node.respond_to?(:latexmath)
+          encodings << node.latexmath unless node.is_a?(Inline::SemxElement)
           encoding = encodings.find { |value| !Array(value).empty? }
           return encoding if encoding
 

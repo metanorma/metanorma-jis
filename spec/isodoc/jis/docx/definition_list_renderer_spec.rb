@@ -79,6 +79,20 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     expect(bodies.first.first.runs.last.properties.bold.value).to be(true)
   end
 
+  context "with a definition built without XML element order" do
+    let(:list) do
+      lists = Metanorma::Document::Components::Lists
+      paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+      term = lists::DtElement.new(content: ["r"])
+      body = lists::DdElement.new(p: [paragraph.new(text: ["radius"])])
+      lists::DefinitionList.new(dt: [term], dd: [body])
+    end
+
+    it "reads the term content and definition paragraphs" do
+      expect(table.rows.first.cells.map(&:text)).to eq(%w[r radius])
+    end
+  end
+
   context "with inline content and paragraphs in the same definition" do
     let(:list) do
       Metanorma::Document::Components::Lists::DefinitionList.from_xml(<<~XML)
