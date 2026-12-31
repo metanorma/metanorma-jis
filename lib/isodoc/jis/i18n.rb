@@ -21,7 +21,7 @@ module IsoDoc
       def japanese_date(date, japanese_numbering: false)
         branch = japanese_numbering ? "japanese_numbering" : "default"
         fmts = @labels.dig("date_format", branch) || {}
-        IsoDoc::ExtendedDateFormatter.format_iso_date(
+        Metanorma::I18n::ExtendedDateFormatter.format_iso_date(
           date,
           lang: "ja",
           year: fmts["year"],
