@@ -15,3 +15,7 @@ font_url: ''
 cover_template: cover.html.liquid
 intro_template: intro.html.liquid
 boilerplate_placement: intro
+# The cover title is an h1 inside .main-section, where the ISO stylesheet
+# colours headings with the page ink; on screen it takes the cover's colour
+# instead. Print keeps the ink: it may drop the cover background.
+extra_css: "@media screen { .title-section .cover-title { color: inherit; } }"
