@@ -93,6 +93,69 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     File.read(path).sub("</jis-standard>", "#{extra}</jis-standard>")
   end
 
+  def commentary_adoc(path)
+    <<~ADOC
+      = 試験規格
+      Author
+      :docfile: #{path}.adoc
+      :nodoc:
+      :novalid:
+      :no-isobib:
+      :language: ja
+      :docnumber: 1234
+      :partnumber: 1
+      :copyright-year: 2026
+
+      == 適用範囲
+
+      本文。
+
+      [appendix%commentary]
+      == 解説
+
+      解説の前文。
+
+      === 制定の趣旨
+
+      趣旨本文。
+
+      ==== 経緯
+
+      経緯本文。
+
+      === 改正点
+
+      改正本文。
+    ADOC
+  end
+
+  context "with commentary converted from AsciiDoc" do
+    attr_reader :lines
+
+    # Share the saved DOCX snapshot across the two pipeline assertions.
+    # rubocop:disable-next RSpec/BeforeAfterAll
+    before(:context) do
+      Dir.mktmpdir do |dir|
+        path = File.join(dir, "commentary")
+        semantic = Asciidoctor.convert(commentary_adoc(path), *OPTIONS)
+        xml = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
+          .convert(path, semantic, true)
+        @lines = paragraphs(render(xml))
+      end
+    end
+
+    it "prints the part and year with the JDT full-width separator" do
+      expect(lines.select { |_, style| style == "解説＿規格番号" })
+        .to eq([["JIS 1234-1：2026", "解説＿規格番号"]])
+    end
+
+    it "styles the displayed commentary headings at each clause depth" do
+      commentary = lines.drop_while { |text, _| text != "解説の前文。" }
+      expect(commentary.select { |_, style| style&.start_with?("箇条") })
+        .to match([[/制定の趣旨\z/, "箇条１"], [/経緯\z/, "箇条２"], [/改正点\z/, "箇条１"]])
+    end
+  end
+
   it "omits both forms of commentary and their section for amendments",
      :aggregate_failures do
     document = render(amendment_source)

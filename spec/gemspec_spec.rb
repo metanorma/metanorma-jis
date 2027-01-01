@@ -7,5 +7,6 @@ RSpec.describe "JIS gem contents", type: :feature do
     files = Gem::Specification.load(path).files
     expect(files).to include("data/jis/sections.zip")
     expect(files.grep(/\Atest\./)).to be_empty
+    expect(files).not_to include(".diagnostics.json")
   end
 end

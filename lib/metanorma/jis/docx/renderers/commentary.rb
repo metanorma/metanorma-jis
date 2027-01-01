@@ -23,7 +23,7 @@ module Metanorma
 
           def render_heading(node, cover)
             fields = Array(node.paragraphs).group_by { |p| title_field(p) }
-            number = fields[:commentary_number]&.first || standard_number(cover)
+            number = standard_number(fields[:commentary_number]&.first, cover)
             render_number(number, cover) if number
             render_titles(fields[:commentary_title], cover)
             doc << paragraph("解　説", :commentary_title)
@@ -39,11 +39,13 @@ module Metanorma
             doc << paragraph(cover&.alignment_marker, :commentary_idt)
           end
 
-          def standard_number(cover)
+          def standard_number(field, cover)
             number = cover&.docidentifier || cover&.docnumber
+            number = Metanorma::Document::PlainText.call(field) if field
             return if number.to_s.empty?
 
-            "JIS #{number.delete_prefix('JIS ')}".sub(/:(?=\d{4}\z)/, "：")
+            dated = number.sub(/\s*[:：]\s*(?=\d{4}\z)/, "：")
+            "JIS #{dated.delete_prefix('JIS ')}"
           end
 
           # Presentation XML already includes the standard number and name.
