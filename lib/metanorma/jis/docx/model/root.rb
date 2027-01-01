@@ -73,6 +73,16 @@ module Metanorma
           end
         end
 
+        class Bibliography < Metanorma::Standoc::Document::Sections::BibliographySection
+          attribute :references, Sections::JisReferencesSection,
+                    collection: true
+
+          xml do
+            element "bibliography"
+            ordered
+          end
+        end
+
         class Root < Lutaml::Model::Serializable
           attribute :cover, Cover
           attribute :boilerplate, Boilerplate
@@ -80,6 +90,7 @@ module Metanorma
           attribute :foreword, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :introduction, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :sections, Metanorma::Jis::Docx::Model::Sections::JisSections
+          attribute :bibliography, Bibliography
           attribute :annex, Metanorma::Jis::Docx::Model::Sections::JisAnnexSection,
                     collection: true
           attribute :commentary, Metanorma::Jis::Docx::Model::Sections::JisCommentarySection,
@@ -105,6 +116,10 @@ module Metanorma
             Array(annex).reject(&:commentary)
           end
 
+          def body_nodes
+            [sections, *body_annexes, *bibliography&.references].compact
+          end
+
           def commentary_sections
             Array(commentary) + Array(annex).select(&:commentary)
           end
@@ -125,6 +140,7 @@ module Metanorma
             map_element "foreword", to: :foreword
             map_element "introduction", to: :introduction
             map_element "sections", to: :sections
+            map_element "bibliography", to: :bibliography
             map_element "annex", to: :annex
             map_element "commentary", to: :commentary
             map_element "index", to: :index

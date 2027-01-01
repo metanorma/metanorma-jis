@@ -10,6 +10,8 @@ module Metanorma
           autoload :JisCommentarySection,
                    "#{__dir__}/sections/jis_commentary_section"
           autoload :JisIndexSection, "#{__dir__}/sections/jis_index_section"
+          autoload :JisReferencesSection,
+                   "#{__dir__}/sections/jis_references_section"
           autoload :JisSections, "#{__dir__}/sections/jis_sections"
         end
       end

@@ -119,7 +119,7 @@ module Metanorma
         end
 
         def walk_body(model, doc, walker, sections)
-          nodes = [model.sections, *model.body_annexes].compact
+          nodes = model.body_nodes
           amendment = model.cover&.amendment?
           return if nodes.empty? && !amendment
 
