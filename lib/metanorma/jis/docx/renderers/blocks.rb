@@ -10,28 +10,17 @@ module Metanorma
 
         class NoteRenderer
           include Base
-          def render(node)
-            para = build_paragraph("注記　#{text_of(node)}", style: note_style_id)
-            doc << para
-          end
-          def note_style_id = resolver.lookup(:note) || "af"
 
-          # NoteBlock carries its paragraphs under +content+, unlike
-          # Example/Admonition/Quote which use +paragraphs+.
-          def text_of(node)
-            Array(node.content).map { |p| Array(p.text).join }.join
+          def render(node)
+            doc << paragraph(["注記　", *node.content], :note)
           end
         end
 
         class ExampleRenderer
           include Base
+
           def render(node)
-            para = build_paragraph("例　#{text_of(node)}", style: example_style_id)
-            doc << para
-          end
-          def example_style_id = resolver.lookup(:example) || "af"
-          def text_of(node)
-            Array(node.paragraphs).map { |p| Array(p.text).join }.join
+            doc << paragraph(["例　", *node.paragraphs], :example)
           end
         end
 
@@ -102,14 +91,10 @@ module Metanorma
 
         class QuoteRenderer
           include Base
+
           def render(node)
-            Array(node.paragraphs).each do |p|
-              text = Array(p.text).join
-              para = build_paragraph(text, style: quote_style_id)
-              doc << para
-            end
+            node.paragraphs.each { |p| doc << paragraph(p, :quote) }
           end
-          def quote_style_id = resolver.lookup(:quote) || "af"
         end
 
         class DefinitionListRenderer

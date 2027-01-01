@@ -7,11 +7,15 @@ module Metanorma
         # Section renderers. Each handles one section model type and
         # dispatches its child blocks through the document's registry.
 
-        class SectionsContainerRenderer
-          include Base
-
+        class SectionsContainerRenderer < ClauseRenderer
           def render(node)
-            Array(node.clause).each { |clause| registry.render(clause) }
+            child_blocks(node).each do |section|
+              case section
+              when IsoDocument::Sections::IsoClauseSection,
+                   IsoDocument::Sections::IsoTermsSection
+                registry.render(section)
+              end
+            end
           end
         end
 
@@ -38,19 +42,30 @@ module Metanorma
           end
         end
 
-        class TermSectionRenderer
+        class TermRenderer
           include Base
-          def render(node)
-            Array(node.term).each do |term|
-              render_term(term)
-            end
+
+          # The presentation copies carry the index bookmarks. The source
+          # designations and definitions contain only their original IDs.
+          def render(term)
+            render_heading(term)
+            render_definition(term.fmt_definition)
+            term.term.each { |child| render(child) }
           end
-          def render_term(term)
-            preferred = term.preferred
-            text = preferred ? Array(preferred.text).join : ""
-            doc << build_paragraph(text, style: term_style_id)
+
+          private
+
+          def render_heading(term)
+            doc << paragraph(term.fmt_name, :term_num) if term.fmt_name
+            term.fmt_preferred.each { |name| doc << paragraph(name, :terms) }
           end
-          def term_style_id = resolver.lookup(:terms) || "af"
+
+          def render_definition(definition)
+            return unless definition
+
+            paragraphs = definition.p + definition.semx.flat_map(&:p)
+            paragraphs.each { |p| doc << paragraph(p, :term_definition) }
+          end
         end
 
         class DefinitionsRenderer

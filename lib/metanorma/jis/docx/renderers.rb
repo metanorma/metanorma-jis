@@ -35,7 +35,7 @@ module Metanorma
         autoload :SectionsContainerRenderer,
                  "metanorma/jis/docx/renderers/sections"
         autoload :SectionsRenderer, "metanorma/jis/docx/renderers/sections"
-        autoload :TermSectionRenderer, "metanorma/jis/docx/renderers/sections"
+        autoload :TermRenderer, "metanorma/jis/docx/renderers/sections"
       end
     end
   end

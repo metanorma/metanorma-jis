@@ -14,20 +14,8 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
     XML
   end
 
-  let(:package) do
-    Dir.mktmpdir do |dir|
-      output = File.join(dir, "index.docx")
-      Metanorma::Jis::Docx::Adapter.new.convert(source, output)
-      Zip::File.open(output) do |archive|
-        %w[document styles].to_h do |name|
-          [name, Moxml.new.parse(archive.read("word/#{name}.xml"))]
-        end
-      end
-    end
-  end
-
+  let(:package) { render_package(source) }
   let(:body) { package.fetch("document").at_xpath("//w:body") }
-
   let(:index) do
     <<~XML
       <index>
@@ -38,10 +26,21 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       </index>
     XML
   end
-
   let(:styles) do
     package.fetch("styles").xpath("//w:style[@w:type='paragraph']").to_h do |s|
       [s["w:styleId"], s.at_xpath("w:name")["w:val"]]
+    end
+  end
+
+  def render_package(xml)
+    Dir.mktmpdir do |dir|
+      output = File.join(dir, "index.docx")
+      Metanorma::Jis::Docx::Adapter.new.convert(xml, output)
+      Zip::File.open(output) do |archive|
+        %w[document styles].to_h do |name|
+          [name, Moxml.new.parse(archive.read("word/#{name}.xml"))]
+        end
+      end
     end
   end
 
@@ -238,6 +237,86 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       it "keeps a single separator before the see also label" do
         expect(entry_lines).to include("圧力, 追加参照 温度\tPAGEREF")
       end
+    end
+  end
+
+  def indexed_blocks
+    <<~ADOC
+      NOTE: ((Noteterm)) n
+
+      * ((Listterm)) x
+      ** ((Nestedterm)) y
+
+      NOTE: ((Listnote)) z
+
+      |===
+      |((Cellterm)) |b
+      |===
+
+      === ((Headterm)) title
+
+      ((Keyterm)):: ((Valterm)) d
+
+      [example]
+      ====
+      ((Exampleterm)) e
+      ====
+
+      [quote]
+      ____
+      ((Quoteterm)) q
+      ____
+
+      Callout footnote:[((Footterm)) f]
+
+      == Terms and definitions
+
+      === ((圧力))
+
+      ((Deftermx)) definition
+    ADOC
+  end
+
+  context "with indexed terms outside plain paragraphs" do
+    # Render once so every source shares the same bookmark ID space.
+    # rubocop:disable-next RSpec/BeforeAfterAll
+    before(:context) do
+      @indexed_package = render_package(presentation_index(indexed_blocks))
+    end
+
+    attr_reader :indexed_package
+
+    let(:package) { indexed_package }
+
+    def page_targets(term)
+      body.xpath("w:p[w:fldSimple]").filter_map do |para|
+        next unless para.xpath("w:r/w:t").map(&:text).join == term
+
+        para.at_xpath("w:fldSimple")["w:instr"].split
+      end
+    end
+
+    def bookmarked_text(target)
+      body.xpath(".//w:bookmarkStart[@w:name='#{target}']").map do |bookmark|
+        bookmark.parent.xpath("w:r/w:t").map(&:text).join
+      end
+    end
+
+    %w[Listterm Nestedterm Listnote Noteterm Cellterm Headterm Keyterm
+       Valterm Exampleterm Quoteterm Footterm 圧力 Deftermx].each do |term|
+      it "links #{term} to its source paragraph", :aggregate_failures do
+        fields = page_targets(term)
+        expect(fields).to match([["PAGEREF", a_kind_of(String)]])
+        source_text = term == "Footterm" ? "Callout" : term
+        expect(bookmarked_text(fields.dig(0, 1)))
+          .to contain_exactly(a_string_including(source_text))
+      end
+    end
+
+    it "pairs bookmark starts and ends with unique document IDs" do
+      starts = body.xpath(".//w:bookmarkStart").map { |b| b["w:id"] }
+      ends = body.xpath(".//w:bookmarkEnd").map { |b| b["w:id"] }
+      expect([starts.uniq.size, ends]).to eq([13, starts])
     end
   end
 

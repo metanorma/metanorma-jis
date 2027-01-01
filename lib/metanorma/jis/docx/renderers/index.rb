@@ -31,8 +31,7 @@ module Metanorma
           def index_title(node)
             return "用語索引" if node.unordered_lists.any?
 
-            title = extract_title(node).to_s.strip
-            title.empty? ? "用語索引" : title
+            node.fmt_title || node.title || "用語索引"
           end
 
           def render_blocks(node)

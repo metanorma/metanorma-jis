@@ -9,27 +9,37 @@ module Metanorma
         class UnorderedListRenderer
           include Base
 
+          Paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+
           def render(node)
             Array(node.listitem).each_with_index do |item, index|
-              label = item.fmt_name || marker(node, index)
-              item_content(item).each_with_index do |content, line|
-                doc << build_list_item(content, line.zero? ? label : nil)
-              end
+              render_item(item, item.fmt_name || marker(node, index))
             end
+            node.note.each { |note| registry.render(note) }
           end
 
           private
 
           def marker(_node, _index) = "・"
 
-          # An item without paragraphs still carries its text.
-          def item_content(item)
-            return [item.json_text] if Array(item.paragraphs).empty?
-
-            item.paragraphs
+          # A nested list or note can itself contain indexed paragraphs.
+          def render_item(item, label)
+            doc << list_item(item.json_text, label) if item.paragraphs.empty?
+            item_blocks(item).each do |block|
+              if block.instance_of?(Paragraph)
+                doc << list_item(block, label)
+                label = nil
+              else
+                registry.render(block)
+              end
+            end
           end
 
-          def build_list_item(item, marker)
+          def item_blocks(item)
+            item.element_order ? item.each_mixed_content : item.paragraphs
+          end
+
+          def list_item(item, marker)
             content = marker ? [marker, " ", item] : item
             paragraph(content, :list_paragraph)
               .indent(left: 720, hanging: marker ? 364 : 0)

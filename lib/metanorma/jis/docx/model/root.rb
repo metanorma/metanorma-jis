@@ -86,6 +86,8 @@ module Metanorma
                     collection: true
           attribute :index, Metanorma::Jis::Docx::Model::Sections::JisIndexSection
           attribute :indexsect, Sections::JisIndexSection, collection: true
+          attribute :fmt_footnote_container,
+                    Metanorma::Document::Components::Inline::FmtFootnoteContainerElement
 
           # Whether anything precedes the body besides the cover, which prints
           # its own boilerplate statements.
@@ -128,6 +130,7 @@ module Metanorma
             map_element "commentary", to: :commentary
             map_element "index", to: :index
             map_element "indexsect", to: :indexsect
+            map_element "fmt-footnote-container", to: :fmt_footnote_container
           end
         end
       end
