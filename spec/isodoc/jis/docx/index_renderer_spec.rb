@@ -55,7 +55,6 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
 
   def expected_index
     [
-      ["用語索引", "用語索引見出し"],
       ["用語索引（五十音順）", "用語索引見出し"],
       ["あつりょく", "索引用語（日本語）"],
       ["おんど", "索引用語（日本語）"],
@@ -65,7 +64,7 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
     ]
   end
 
-  it "styles the title, both headings and each entry in order" do
+  it "opens with the kana heading and styles both groups in order" do
     expect(index_paragraphs).to eq(expected_index)
   end
 
@@ -135,9 +134,9 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       end
     end
 
-    it "uses the JDT title and term styles without list markers" do
-      expected = expected_index.values_at(0, 1, 2, 4, 5)
-      expected[2] = ["圧力,あつりょく", "索引用語（日本語）"]
+    it "uses only the alphabet headings and styled terms without markers" do
+      expected = expected_index.values_at(0, 1, 3, 4)
+      expected[1] = ["圧力,あつりょく", "索引用語（日本語）"]
       expect(styled_terms).to eq(expected)
     end
 

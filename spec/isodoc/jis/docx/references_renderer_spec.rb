@@ -108,7 +108,7 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
         para.properties&.section_properties ? :break : para.text.strip
       end
       expect(order).to eq(["引用規格", "Smith, J. A book. 2001.", :break, "解説",
-                           :break, "用語索引", "用語索引（五十音順）", :break, "あ"])
+                           :break, "用語索引（五十音順）", :break, "あ"])
     end
   end
 

@@ -74,6 +74,13 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 
+  it "omits the standalone title like JDT_索引", :aggregate_failures do
+    title = /\A用語索引\z/
+    template = template_structure("JDT_索引")
+    expect(template.paragraph_styles(title).fetch(title)).to be_empty
+    expect(modified.paragraph_styles(title).fetch(title)).to be_empty
+  end
+
   it "matches the MOD body variant's comparison annex and table styles" do
     expected = reference_styles(template_structure("JDT_本文_MOD"),
                                 /JISと対応国際規格との対比表\z/, /\AJIS番号\z/)

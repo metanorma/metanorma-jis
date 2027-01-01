@@ -21,17 +21,20 @@ module Metanorma
 
           def render(node)
             registry.section_manager.index_heading
-            doc << paragraph(index_title(node), :index_heading)
+            render_standalone_title(node)
             render_blocks(node)
             render_terms(node.kana_index, node.latin_index)
           end
 
           private
 
-          def index_title(node)
-            return "用語索引" if node.unordered_lists.any?
+          # The alphabet headings serve as the titles in JDT_索引.
+          def render_standalone_title(node)
+            return if node.unordered_lists.any?
+            return if node.kana_index.any? || node.latin_index.any?
 
-            node.fmt_title || node.title || "用語索引"
+            title = node.fmt_title || node.title || "用語索引"
+            doc << paragraph(title, :index_heading)
           end
 
           def render_blocks(node)
