@@ -70,11 +70,15 @@ module Metanorma
               (item.respond_to?(:type) && item.type == "metanorma-ordinal")
           end
 
-          def number_run(bib, style)
+          def render_number(para, bib, style)
             item = standard_identifier(bib)
-            number = build_run(item.respond_to?(:id) ? item.id : item)
+            text = item.respond_to?(:id) ? item.id : item
+            return if text.to_s.strip.empty?
+
+            number = build_run(text)
             number.character_style(style) if style
-            number
+            para << number
+            para << "　"
           end
 
           def reference_text(bib)
@@ -88,8 +92,7 @@ module Metanorma
           def render_entry(bib, style)
             doc.paragraph do |para|
               para.style = biblio_entry_style_id
-              para << number_run(bib, style)
-              para << "　"
+              render_number(para, bib, style)
               para << reference_text(bib)
             end
           end

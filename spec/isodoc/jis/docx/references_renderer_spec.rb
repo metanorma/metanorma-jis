@@ -71,8 +71,44 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
 
   def entry_runs(identifier)
     entry = paragraphs.find { |para| para.text.start_with?(identifier) }
+    runs(entry)
+  end
+
+  def runs(entry)
     entry.runs.map do |run|
       [run.text_string, run.properties&.style&.value]
+    end
+  end
+
+  context "with a bibliography and no body clauses" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <bibliography>
+            <references normative="false">
+              <bibitem>
+                <docidentifier type="metanorma-ordinal">[1]</docidentifier>
+                <formattedref>Smith, J. <em>A book</em>. 2001.</formattedref>
+              </bibitem>
+            </references>
+          </bibliography>
+          <commentary><title>解説</title></commentary>
+          <index><kana-index>あ</kana-index></index>
+        </jis-standard>
+      XML
+    end
+
+    it "writes an ordinal-only entry as one plain run without a separator" do
+      entry = paragraphs.find { |para| para.text.include?("Smith") }
+      expect(runs(entry)).to eq([["Smith, J. A book. 2001.", nil]])
+    end
+
+    it "keeps the bibliography in the body before commentary and index" do
+      order = paragraphs.map do |para|
+        para.properties&.section_properties ? :break : para.text.strip
+      end
+      expect(order).to eq(["引用規格", "Smith, J. A book. 2001.", :break,
+                           "解説", :break, "索引"])
     end
   end
 
