@@ -23,6 +23,30 @@ RSpec.describe Metanorma::Jis::Docx::Model::Cover do # rubocop:disable RSpec/Spe
     XML
   end
 
+  it "reads the complete plain text of mixed titles in document order" do
+    data = bibdata("japanese-industrial-standard", <<~XML)
+      <title language="ja">H<sub>2</sub>Oの試験</title>
+      <title language="en"><em>E. coli</em> in water</title>
+    XML
+    expect([data.title_ja, data.title_en]).to eq(["H2Oの試験", "E. coli in water"])
+  end
+
+  it "prefers the JIS number even when a URN precedes it" do
+    cover = bibdata("japanese-industrial-standard", <<~XML)
+      <docidentifier type="URN">urn:x</docidentifier>
+      <docidentifier type="JIS">X 1</docidentifier>
+    XML
+    expect(cover.docidentifier).to eq("X 1")
+  end
+
+  it "uses the primary identifier when none has type JIS" do
+    cover = bibdata("japanese-industrial-standard", <<~XML)
+      <docidentifier type="ISBN">978-1</docidentifier>
+      <docidentifier primary="true">X 2</docidentifier>
+    XML
+    expect(cover.docidentifier).to eq("X 2")
+  end
+
   it "reads identical adoption" do
     cover = bibdata("japanese-industrial-standard",
                     adopted_from("ISO 1234", "identical adopted from"))
@@ -54,9 +78,16 @@ RSpec.describe Metanorma::Jis::Docx::Model::Cover do # rubocop:disable RSpec/Spe
                           international_direction?: false)
   end
 
+  it "reads non-equivalent adoption as NEQ" do
+    relation = adopted_from("ISO 1234", "non-equivalent adopted from")
+    expect(bibdata("amendment", relation))
+      .to have_attributes(intl_alignment: :neq, valid_alignment?: true,
+                          international_direction?: true)
+  end
+
   {
     "a missing" => "",
-    "an unknown" => "<description>non-equivalent adopted from</description>",
+    "an unknown" => "<description>unknown adoption degree</description>",
   }.each do |kind, description|
     it "leaves adoption degree unset for #{kind} description" do
       relation = %(<relation type="adoptedFrom">#{description}</relation>)

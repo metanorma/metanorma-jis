@@ -2,6 +2,10 @@ require "metanorma-iso"
 
 module Metanorma
   module Jis
+    def self.units_prefix(language)
+      %w[ja jp].include?(language.to_s) ? "単位　" : "Units "
+    end
+
     autoload :Converter, "metanorma/jis/converter"
     autoload :Cleanup, "metanorma/jis/cleanup"
     autoload :Validate, "metanorma/jis/validate"

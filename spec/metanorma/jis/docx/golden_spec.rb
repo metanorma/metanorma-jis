@@ -49,7 +49,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   it "matches cover styles" do
     expected = template_structure("JDT_表紙_JIS").style_names
-    pending "c3: implement cover"
     expect(actual.style_names).to include(*expected)
   end
 
@@ -85,7 +84,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expected = reference_styles(reference, /\Aまえがき\z/,
                                 /\Aこの規格は，産業標準化法に基づき/)
     rendered = actual.paragraph_styles(/\Aまえがき\z/, /\Aこの規格は，JIS X 0000/)
-    pending "c4: implement preface"
     expect(rendered.values).to eq(expected.values)
   end
 

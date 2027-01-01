@@ -1,6 +1,7 @@
-# JDT2026 layout keys. Use the base body when no variant matches.
+# JDT2019 and JDT2026 share cover keys. Body variants use JDT2026.
 japanese-industrial-standard: &standard
   cover: cover-jis
+  cover_title: 日本産業規格
   body: body
   by_alignment:
     mod: body-mod
@@ -9,13 +10,16 @@ japanese-industrial-standard: &standard
 technical-report:
   <<: *standard
   cover: cover-tr
+  cover_title: 技術報告書
 
 technical-specification:
   <<: *standard
   cover: cover-ts
+  cover_title: 標準仕様書
 
 amendment: &amendment
   cover: cover-amd
+  cover_title: 日本産業規格
   body: body-amd
   by_international_direction:
     false: body-amd-no-intl

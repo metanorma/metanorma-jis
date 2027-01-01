@@ -24,8 +24,29 @@ module Metanorma
 
           protected
 
+          def paragraph(node, style)
+            para = Uniword::Builder::ParagraphBuilder.new
+            para.style = resolver.paragraph_style(style)
+            @inline_renderer ||= InlineRenderer.new(resolver)
+            @inline_renderer.render(node, para)
+            para
+          end
+
           def registry
             @registry ||= Registry.new(doc: doc, resolver: resolver)
+          end
+
+          def units_notes(node)
+            Array(node.note).select { |note| note.type_attr == "units" }
+          end
+
+          def render_unit(note)
+            value = Metanorma::Document::PlainText.call(note.content)
+            prefix = Metanorma::Jis.units_prefix(registry.language)
+            para = build_paragraph("#{prefix}#{value}",
+                                   style: resolver.paragraph_style(:units))
+            para.align = :right
+            doc << para
           end
 
           def build_paragraph(text, style:)

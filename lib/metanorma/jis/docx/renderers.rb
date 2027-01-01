@@ -8,7 +8,10 @@ module Metanorma
         autoload :AmendmentOpeningRenderer,
                  "metanorma/jis/docx/renderers/amendment_opening"
         autoload :Registry, "metanorma/jis/docx/renderers/registry"
+        autoload :CoverNoticesRenderer,
+                 "metanorma/jis/docx/renderers/cover_notices"
         autoload :ParagraphRenderer, "metanorma/jis/docx/renderers/paragraph"
+        autoload :PrefaceRenderer, "metanorma/jis/docx/renderers/preface"
         autoload :ClauseRenderer, "metanorma/jis/docx/renderers/clause"
         autoload :AnnexRenderer, "metanorma/jis/docx/renderers/clause"
         autoload :OrderedListRenderer, "metanorma/jis/docx/renderers/order"
@@ -29,7 +32,8 @@ module Metanorma
         autoload :DefinitionsRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :IndexRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :ReferencesRenderer, "metanorma/jis/docx/renderers/sections"
-        autoload :SectionsContainerRenderer, "metanorma/jis/docx/renderers/sections"
+        autoload :SectionsContainerRenderer,
+                 "metanorma/jis/docx/renderers/sections"
         autoload :SectionsRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :TermSectionRenderer, "metanorma/jis/docx/renderers/sections"
       end

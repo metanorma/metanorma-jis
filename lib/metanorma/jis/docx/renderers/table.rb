@@ -13,20 +13,28 @@ module Metanorma
           def render(node)
             table = Uniword::Builder::TableBuilder.new
             table.width 5000, rule: "pct"
-            render_rows(table, node)
+            thead_rows(node).each { |row| render_header_row(table, row) }
+            tbody_rows(node).each { |row| render_row(table, row) }
             doc << table
           end
 
           private
 
-          def render_rows(table, node)
-            (thead_rows(node) + tbody_rows(node)).each_with_index do |row, i|
-              header = i < thead_rows(node).size
-              table.row do |row_builder|
-                cells(row).each do |cell|
-                  row_builder.cell do |cell_builder|
-                    render_cell_paragraph(cell, cell_builder, header: header)
-                  end
+          # Presentation XML puts units in a full-width header row. Word
+          # places them in a paragraph above the grid.
+          def render_header_row(table, row)
+            cell = row.td&.first
+            units = cell && cells(row).size == 1 ? units_notes(cell) : []
+            return render_row(table, row, header: true) if units.empty?
+
+            units.each { |note| render_unit(note) }
+          end
+
+          def render_row(table, row, header: false)
+            table.row do |row_builder|
+              cells(row).each do |cell|
+                row_builder.cell do |cell_builder|
+                  render_cell_paragraph(cell, cell_builder, header: header)
                 end
               end
             end

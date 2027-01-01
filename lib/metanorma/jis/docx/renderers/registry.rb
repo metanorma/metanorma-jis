@@ -19,6 +19,7 @@ module Metanorma
             "Metanorma::Document::Components::Lists::UnorderedList" => :UnorderedListRenderer,
             "Metanorma::Document::Components::Lists::DefinitionList" => :DefinitionListRenderer,
             "Metanorma::Document::Components::Blocks::NoteBlock" => :NoteRenderer,
+            "Metanorma::Jis::Docx::Model::Preface::Note" => :NoteRenderer,
             "Metanorma::Document::Components::AncillaryBlocks::ExampleBlock" => :ExampleRenderer,
             "Metanorma::Document::Components::MultiParagraph::AdmonitionBlock" => :AdmonitionRenderer,
             "Metanorma::Document::Components::MultiParagraph::QuoteBlock" => :QuoteRenderer,
@@ -48,22 +49,23 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          attr_reader :section_manager
+          attr_reader :section_manager, :language
 
-          def initialize(doc:, resolver:,
+          def initialize(doc:, resolver:, language: "ja",
                          section_manager: SectionManager.new(doc))
             @doc = doc
             @resolver = resolver
+            @language = language
             @section_manager = section_manager
             @instances = {}
           end
 
-          def render(node)
+          def render(node, **)
             renderer_symbol = lookup(node.class.name)
             return nil unless renderer_symbol
 
             @instances[renderer_symbol] ||= build_renderer(renderer_symbol)
-            @instances[renderer_symbol].render(node)
+            @instances[renderer_symbol].render(node, **)
           end
 
           private
