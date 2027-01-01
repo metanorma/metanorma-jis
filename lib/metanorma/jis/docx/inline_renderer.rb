@@ -14,7 +14,7 @@ module Metanorma
         TextElements = Metanorma::Document::Components::TextElements
         FORMATS = {
           Inline::EmRawElement => :italic,
-          Inline::StrongRawElement => :bold,
+          Inline::StrongRawElement => :emphasis,
           Inline::SubElement => :subscript,
           Inline::SupElement => :superscript,
           Inline::LinkElement => :hyperlink,
@@ -178,7 +178,12 @@ module Metanorma
 
           run = Uniword::Builder::RunBuilder.new
           run.text(text)
-          formats.each { |format| apply_format(run, format) }
+          formats.each do |format|
+            apply_format(run, format) unless format == :emphasis
+          end
+          # A Word run has one character style. 強調 takes precedence
+          # over links and inline code regardless of nesting order.
+          apply_emphasis(run) if formats.include?(:emphasis)
           append_run(para, run)
         end
 
@@ -192,6 +197,11 @@ module Metanorma
 
           para.model.runs << run.build
           order << Lutaml::Xml::Element.new("Element", "r")
+        end
+
+        def apply_emphasis(run)
+          style = resolver.lookup(:emphasis)
+          style ? run.character_style(style) : run.bold
         end
 
         def apply_format(run, format)

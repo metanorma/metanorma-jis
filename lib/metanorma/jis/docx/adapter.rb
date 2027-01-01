@@ -81,15 +81,34 @@ module Metanorma
         end
 
         def visit_root(model, doc, route, sections)
-          # The JDT cover layout brings its own section breaks.
-          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
+          render_cover(model, doc, route)
           walker = Walker.new(doc: doc, resolver: @resolver,
                               language: model.cover&.language,
                               section_manager: sections)
-          walk_group(model.preface_sections, :preface, walker, sections)
+          walk_preface(model, walker, doc, sections)
           walk_body(model, doc, walker, sections)
           walk_group(model.commentary_sections, :commentary, walker, sections)
           walk_group(model.index_sections, :index, walker, sections)
+        end
+
+        # The JDT cover layout brings its own section breaks.
+        def render_cover(model, doc, route)
+          return unless route
+
+          CoverRenderer.new(@resolver).render(
+            model.cover, doc, route, boilerplate: model.boilerplate
+          )
+        end
+
+        def walk_preface(model, walker, doc, sections)
+          return unless model.front_matter?
+
+          sections.start(:preface)
+          Renderers::PrefaceRenderer.new(
+            doc: doc, resolver: @resolver, registry: walker.registry,
+          ).render(model)
+          # PrefaceRenderer leaves a root-level introduction to the caller.
+          walker.walk(model.introduction) unless model.preface&.introduction
         end
 
         def walk_group(nodes, layout, walker, sections)
