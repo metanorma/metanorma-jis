@@ -1,8 +1,10 @@
 require "spec_helper"
 require "fileutils"
+require "json"
 
 RSpec.describe Metanorma::Jis do
   it "validates document against Metanorma XML schema" do
+    FileUtils.rm_f "test.diagnostics.json"
     Asciidoctor.convert(<<~"INPUT", *OPTIONS)
       = A
       X
@@ -14,7 +16,8 @@ RSpec.describe Metanorma::Jis do
     INPUT
     # leptris (unlike Jing) drops the attribute diagnostic when the element
     # is also position-invalid: leptris#1704
-    expect(File.read("test.err.html"))
-      .to include('element "p" not allowed anywhere')
+    report = JSON.parse(File.read("test.diagnostics.json", encoding: "utf-8"))
+    expect(report["diagnostics"].map { |d| d["message"] })
+      .to include(a_string_including('element "p" not allowed anywhere'))
   end
 end

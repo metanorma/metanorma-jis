@@ -38,8 +38,6 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
     ul: ["<ul><li><p>item</p></li></ul>", :list_paragraph, ["・ item"]],
     ol: ["<ol><li><p>first</p></li><li>second</li></ol>",
          :list_paragraph, ["1. first", "2. second"]],
-    dl: ["<dl><dt>key</dt><dd><p>value</p></dd></dl>",
-         :definition, ["key: value"]],
     sourcecode: ["<sourcecode><body>code\n  indented</body></sourcecode>",
                  :sourcecode, ["code", "  indented"]],
     formula: ["<formula><stem type='AsciiMath'>x+1</stem></formula>",
@@ -52,6 +50,24 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
       expected = lines.map { |line| [line, resolver.paragraph_style(style)] }
       expect(paragraphs).to eq(expected)
     end
+  end
+
+  it "renders dl in a body clause with its text and style",
+     :aggregate_failures do
+    expect(render("<dl><dt>key</dt><dd><p>value</p></dd></dl>")).to be_empty
+    expect(doc.model.body.tables.map { |table| table.rows.size }).to eq([1])
+    cells = doc.model.body.tables.first.rows.first.cells
+    expect(cells.map(&:text)).to eq(%w[key value])
+    expect(cell_styles(cells)).to eq(definition_styles)
+  end
+
+  def cell_styles(cells)
+    cells.map { |cell| cell.paragraphs.first.style.value }
+  end
+
+  def definition_styles
+    [resolver.paragraph_style(:definition_term),
+     resolver.paragraph_style(:definition_body)]
   end
 
   {
@@ -69,7 +85,7 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
   def processor_blocks(label)
     <<~XML
       <ul><li><p>#{label} list</p></li></ul>
-      <dl><dt>key</dt><dd><p>value</p></dd></dl>
+      <dl><dt>#{label} key</dt><dd><p>#{label} value</p></dd></dl>
       <sourcecode>#{label} code</sourcecode>
       <sourcecode><fmt-name>Listing</fmt-name>#{label} line 1
       #{label} line 2</sourcecode>
@@ -91,10 +107,10 @@ RSpec.describe Metanorma::Jis::Docx::Walker do
 
   def expect_blocks(output, label)
     styles = output.paragraph_styles(
-      /\A・ #{label} list\z/, /\Akey: value\z/,
+      /\A・ #{label} list\z/, /\A#{label} key\z/, /\A#{label} value\z/,
       /\A#{label} code\z/, /\A#{label} x\z/, /\A\[image: #{label}\.png\]\z/
     )
-    expect(styles.values).to eq(%w[細別符号１ 定義リスト 固定幅フォント段落 数式 図本体].zip)
+    expect(styles.values).to eq(%w[細別符号１ 定義リスト 定義リスト 固定幅フォント段落 数式 図本体].zip)
     listing = output.paragraph_styles(/\A#{label} line 1\z/,
                                       /\A#{label} line 2\z/)
     expect(listing.values).to eq([["固定幅フォント段落"], ["固定幅フォント段落"]])

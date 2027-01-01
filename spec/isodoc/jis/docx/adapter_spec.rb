@@ -299,6 +299,24 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     end
   end
 
+  context "when a preface block has no display order" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <preface>
+            <p displayorder="2">Before</p>
+            <sourcecode><body>code</body></sourcecode>
+            <p displayorder="1">After</p>
+          </preface>
+        </jis-standard>
+      XML
+    end
+
+    it "keeps all blocks in XML order" do
+      expect(document.body.paragraphs.map(&:text)).to eq(%w[Before code After])
+    end
+  end
+
   context "with an amendment foreword" do
     let(:xml) do
       presentation(<<~ADOC)

@@ -132,16 +132,29 @@ RSpec.describe Metanorma::Jis::Processor do
     expect(note.at_xpath(".//*[@class='note-label']").text).not_to be_empty
   end
 
+  # The cover also contains a table. Identify the grid by its column heading.
+  def dimensions_table
+    body.at_xpath("./tbl[.//t='長さ']")
+  end
+
+  def table_units
+    dimensions_table.previous_element
+  end
+
+  def figure_units
+    dimensions_table.next_element
+  end
+
   it "prints units above the DOCX table", :aggregate_failures do
-    row = body.at_xpath("./p[following-sibling::*[1][self::tbl]]")
+    row = table_units
     expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
     expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
     expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
-    expect(body.xpath("./tbl/tr").size).to eq(2)
+    expect(dimensions_table.xpath("./tr").size).to eq(2)
   end
 
   it "prints units before the DOCX figure", :aggregate_failures do
-    row = body.at_xpath("./tbl/following-sibling::*[1]")
+    row = figure_units
     expect(row.xpath(".//t").map(&:text).join).to eq("単位　mm")
     expect(row.at_xpath("pPr/jc")["val"]).to eq("right")
     expect(row.at_xpath("pPr/pStyle")["val"]).to eq("afe")
@@ -175,6 +188,14 @@ RSpec.describe Metanorma::Jis::Processor do
     it "labels the DOCX table and figure in English" do
       rows = body.xpath("./p[pPr/pStyle[@val='afe']]")
       expect(rows.map(&:text)).to eq(["Units mm", "Units mm"])
+    end
+
+    it "places the English units immediately above the dimensions table" do
+      expect(table_units.text).to eq("Units mm")
+    end
+
+    it "places English figure units right after the dimensions table" do
+      expect(figure_units.text).to eq("Units mm")
     end
 
     it "labels the PDF table and figure in English" do

@@ -45,6 +45,11 @@ RSpec.describe Metanorma::Jis, "cover metadata" do
   let(:output) { Asciidoctor.convert(input, *OPTIONS) }
   let(:bibdata) { Nokogiri::XML(output).at("//xmlns:bibdata") }
 
+  it "writes the plain-text drafter in the cover extension" do
+    expect(bibdata.xpath("./xmlns:ext/xmlns:drafter").map(&:text))
+      .to eq(["日本規格協会"])
+  end
+
   it "writes typed dates and the revised identifier" do
     dates = bibdata.xpath("./xmlns:date").map do |date|
       [date["type"], date.at("./xmlns:on").text]

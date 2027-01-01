@@ -24,7 +24,7 @@ module Metanorma
         super
         stripped = formattedstr_strip(doc.dup)
         # Newer Standoc converters defer the namespace until after content checks.
-        add_validation_namespace(stripped) if respond_to?(:add_validation_namespace)
+        add_validation_namespace(stripped)
         schema_validate(stripped, schema_location)
       end
 
