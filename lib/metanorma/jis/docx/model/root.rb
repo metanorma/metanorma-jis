@@ -85,7 +85,7 @@ module Metanorma
           attribute :commentary, Metanorma::Jis::Docx::Model::Sections::JisCommentarySection,
                     collection: true
           attribute :index, Metanorma::Jis::Docx::Model::Sections::JisIndexSection
-          attribute :indexsect, Sections::JisClauseSection, collection: true
+          attribute :indexsect, Sections::JisIndexSection, collection: true
 
           # Whether anything precedes the body besides the cover, which prints
           # its own boilerplate statements.
@@ -109,8 +109,7 @@ module Metanorma
             Array(commentary) + Array(annex).select(&:commentary)
           end
 
-          # Standard indexsect elements carry ordinary section titles and
-          # blocks. The dual-alphabet index has its own renderer.
+          # Presentation XML uses indexsect. Older inputs supply index groups.
           def index_sections
             Array(indexsect) + Array(index)
           end

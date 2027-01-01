@@ -56,7 +56,8 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
   end
 
   def expected_headers
-    ["Z 1234:2026", "Z 1234:2026", "Z 1234:2026  解説", "Z 1234:2026  索引"]
+    ["Z 1234:2026", "Z 1234:2026", "Z 1234:2026  解説",
+     "Z 1234:2026  索引", "Z 1234:2026  索引"]
   end
 
   attr_reader :sections, :body, :parts, :properties
@@ -113,9 +114,10 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
 
   it "closes the cover, preface, body and commentary before the final index",
      :aggregate_failures do
-    expect(sections.size).to eq(8)
+    expect(sections.size).to eq(9)
     expect(cover_order.map(&:first)).to match(cover_openings)
-    expect(content_order).to eq(%w[まえがき | Scope Annex | 解説 | 索引 用語索引（五十音順） あ |])
+    expect(content_order)
+      .to eq(%w[まえがき | Scope Annex | 解説 | 用語索引 用語索引（五十音順） | あ |])
     expect(body.xpath(".//w:br")).to be_empty
   end
 
@@ -124,7 +126,7 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
       size = section.at_xpath("w:pgSz")
       [size["w:w"], size["w:h"]]
     end
-    expect(sizes).to eq(([%w[11907 16840]] * 2) + ([%w[11906 16838]] * 2))
+    expect(sizes).to eq(([%w[11907 16840]] * 2) + ([%w[11906 16838]] * 3))
   end
 
   it "keeps the cover unnumbered and starts the body on an odd page",
@@ -134,10 +136,10 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
     expect(content_sections[1].at_xpath("w:type")["w:val"]).to eq("oddPage")
   end
 
-  it "starts each numbered section at one" do
+  it "starts each page sequence at one and continues into the entries" do
     numbers = content_sections.map { |s| s.at_xpath("w:pgNumType") }
-    formats = numbers.map { |n| [n["w:fmt"], n["w:start"]] }
-    expect(formats).to eq([%w[decimal 1]] * 4)
+    formats = numbers.map { |n| n && [n["w:fmt"], n["w:start"]] }
+    expect(formats).to eq(([%w[decimal 1]] * 4) + [nil])
   end
 
   %w[default even].each do |type|

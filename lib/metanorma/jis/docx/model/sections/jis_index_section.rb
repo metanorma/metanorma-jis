@@ -7,12 +7,9 @@ module Metanorma
     module Docx
       module Model
         module Sections
-          # JIS dual-alphabet index — かな (Japanese syllabary) + Latin.
-          # Two child groups, one per alphabet. The Adapter's IndexRenderer
-          # emits both groups with distinct headings.
-          #
-          # Validation: at most one of each group; either may be absent.
-          class JisIndexSection < Lutaml::Model::Serializable
+          # Presentation indexsect carries a clause's title and list blocks.
+          # The older index form supplies pre-grouped terms instead.
+          class JisIndexSection < JisClauseSection
             attribute :kana_index, :string, collection: true
             attribute :latin_index, :string, collection: true
 

@@ -12,6 +12,16 @@ module Metanorma
         ORIENTATIONS = %i[portrait landscape].freeze
         Wml = Uniword::Wordprocessingml
 
+        # Uniword's Columns maps "separate", while Word uses w:sep.
+        class IndexColumns < Wml::Columns
+          attribute :sep, :integer
+
+          xml do
+            element "cols"
+            map_attribute "sep", to: :sep
+          end
+        end
+
         PAGE_WIDTH_A4 = 11_906
         PAGE_HEIGHT_A4 = 16_838
         PAGE_MARGINS = {
@@ -39,6 +49,26 @@ module Metanorma
           @standalone_body = layout == :body && !@current && !@cover
           @current = properties(layout)
           @orientation = nil
+        end
+
+        # Each JDT alphabet opens on a new page. Its entries continue on
+        # that page in two columns, inheriting the running heads and folios.
+        def index_heading
+          return unless @current.columns.num == 2
+
+          append_break(@current)
+          @current = copy(@index_opening)
+          @current.page_numbering = nil
+        end
+
+        def index_entries
+          @index_opening = @current
+          append_break(@current)
+          @current = copy(@index_opening)
+          @current.type = Wml::SectionType.new(value: "continuous")
+          @current.page_numbering = nil
+          @current.title_pg = nil
+          @current.columns = IndexColumns.new(num: 2, sep: 1, space: 0)
         end
 
         def page_break(orientation)
