@@ -9,6 +9,7 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
   let(:xml) do
     <<~XML
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <bibdata><language>en</language></bibdata>
         <sections>
           <references normative="true">
             <bibitem>
@@ -19,6 +20,14 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
             <bibitem hidden="true">
               <docidentifier>JIS X 0001</docidentifier>
               <title>非表示の項目</title>
+            </bibitem>
+            <bibitem>
+              <docidentifier>IEEE 802<sup>TM</sup> x</docidentifier>
+              <title>T</title>
+            </bibitem>
+            <bibitem>
+              <docidentifier>JIS Z 8302</docidentifier>
+              <formattedref><em>Rules for the layout of standards</em></formattedref>
             </bibitem>
           </references>
         </sections>
@@ -33,6 +42,12 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
               <docidentifier type="metanorma-ordinal">[4]</docidentifier>
               <docidentifier type="ISO">ISO 14001</docidentifier>
               <title>環境管理</title>
+            </bibitem>
+            <bibitem>
+              <docidentifier>ISO 1234</docidentifier>
+              <title type="main" language="fr">Principal</title>
+              <title type="title-main" language="en">Main</title>
+              <title type="main" language="en">Main</title>
             </bibitem>
           </references>
           <references normative="false" hidden="true">
@@ -59,6 +74,20 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
     entry.runs.map do |run|
       [run.text_string, run.properties&.style&.value]
     end
+  end
+
+  it "uses the formatted reference for a hand-written entry without a title" do
+    expect(entry_runs("JIS Z 8302").last)
+      .to eq(["Rules for the layout of standards", nil])
+  end
+
+  it "keeps inline identifier text in order in one styled run" do
+    expect(entry_runs("IEEE 802"))
+      .to eq([["IEEE 802TM x", "afffd"], ["　", nil], ["T", nil]])
+  end
+
+  it "selects one main title in the document language" do
+    expect(entry_runs("ISO 1234").last).to eq(["Main", nil])
   end
 
   it "omits hidden items and entire hidden sections", :aggregate_failures do

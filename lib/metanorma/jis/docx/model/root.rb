@@ -66,6 +66,16 @@ module Metanorma
           end
         end
 
+        class Bibliography < Metanorma::Standoc::Document::Sections::BibliographySection
+          attribute :references, Sections::JisReferencesSection,
+                    collection: true
+
+          xml do
+            element "bibliography"
+            ordered
+          end
+        end
+
         class Root < Lutaml::Model::Serializable
           attribute :cover, Cover
           attribute :boilerplate, Boilerplate
@@ -73,8 +83,7 @@ module Metanorma
           attribute :foreword, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :introduction, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :sections, Metanorma::Jis::Docx::Model::Sections::JisSections
-          attribute :bibliography,
-                    Metanorma::Standoc::Document::Sections::BibliographySection
+          attribute :bibliography, Bibliography
           attribute :annex, Metanorma::Jis::Docx::Model::Sections::JisAnnexSection,
                     collection: true
           attribute :commentary, Metanorma::Jis::Docx::Model::Sections::JisCommentarySection,

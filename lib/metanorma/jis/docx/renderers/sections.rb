@@ -77,12 +77,20 @@ module Metanorma
             number
           end
 
+          def reference_text(bib)
+            titles = Array(bib.title)
+            language = registry.language || "ja"
+            title = Model::Cover::Title.for_language(titles, language) ||
+              Model::Cover::Title.for_language(titles, nil) || titles.first
+            Metanorma::Document::PlainText.call(title || bib.formatted_ref)
+          end
+
           def render_entry(bib, style)
             doc.paragraph do |para|
               para.style = biblio_entry_style_id
               para << number_run(bib, style)
               para << "　"
-              para << Metanorma::Document::PlainText.call(Array(bib.title))
+              para << reference_text(bib)
             end
           end
         end

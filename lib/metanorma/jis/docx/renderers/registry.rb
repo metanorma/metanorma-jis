@@ -37,6 +37,7 @@ module Metanorma
             "Metanorma::Jis::Docx::Model::Sections::JisIndexSection" => :IndexRenderer,
             "Metanorma::Document::Components::Sections::ReferencesSection" => :ReferencesRenderer,
             ReferencesSection.name => :ReferencesRenderer,
+            Model::Sections::JisReferencesSection.name => :ReferencesRenderer,
           }.freeze
 
           # IsoDocument can be an alias for Iso::Document. Use the same
