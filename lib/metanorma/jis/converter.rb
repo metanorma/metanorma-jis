@@ -25,6 +25,12 @@ module Metanorma
         @default_doctype = "japanese-industrial-standard"
       end
 
+      def init_processing(node)
+        super
+        @normalize_notation = node.attr("jis-normalize-notation") &&
+          node.attr("jis-normalize-notation") != "false"
+      end
+
       def inline_quoted(node)
         quoted = super
         return quoted unless node.role == "deviation"
