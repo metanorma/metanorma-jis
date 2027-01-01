@@ -71,7 +71,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   it "matches both kana and Latin index heading styles" do
     expected = reference_styles(template_structure("JDT_索引"),
                                 /用語索引（五十音順）\z/, /用語索引（アルファベット順）\z/)
-    pending "c8: implement index"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 

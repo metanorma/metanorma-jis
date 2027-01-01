@@ -115,7 +115,7 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
      :aggregate_failures do
     expect(sections.size).to eq(8)
     expect(cover_order.map(&:first)).to match(cover_openings)
-    expect(content_order).to eq(%w[まえがき | Scope Annex | 解説 | 索引 |])
+    expect(content_order).to eq(%w[まえがき | Scope Annex | 解説 | 索引 用語索引（五十音順） あ |])
     expect(body.xpath(".//w:br")).to be_empty
   end
 
