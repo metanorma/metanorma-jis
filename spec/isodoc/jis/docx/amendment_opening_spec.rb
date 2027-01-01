@@ -21,8 +21,8 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
 
   def body_opening(document)
     paragraphs = document.body.paragraphs
-    cover_end = paragraphs.rindex { |p| p.properties&.section_properties }
-    paragraphs.drop(cover_end + 1).first(4)
+    last_break = paragraphs.rindex { |p| p.properties&.section_properties }
+    paragraphs.drop(last_break + 1).first(4)
   end
 
   let(:expected_opening) do
@@ -102,20 +102,45 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
   context "with an ordinary standard" do
     let(:document) { document_for(fixture("jis_sample.xml")) }
 
-    def styled_opening
-      opening.map { |p| [p.text, p.style.value] }
+    def section_break?(paragraph)
+      paragraph.text.empty? && paragraph.properties&.section_properties
+    end
+
+    # The four cover faces each end a section. Keep both the foreword and
+    # the body, omitting only the empty paragraph that separates them.
+    def styled_content_after_cover
+      sections = document.body.paragraphs.slice_after { |p| section_break?(p) }
+      sections.drop(4).flatten.filter_map do |paragraph|
+        next if section_break?(paragraph)
+
+        [paragraph.text, paragraph.style.value]
+      end
     end
 
     it "opens with the sample's foreword" do
-      expect(styled_opening.first(2)).to eq(
+      expect(styled_content_after_cover.first(2)).to eq(
         [["まえがき", "afff6"], ["この規格は，JIS X 0000:2026 について規定する。", "afff7"]],
       )
     end
 
     it "follows the foreword with Scope and no amendment preamble" do
-      expect(styled_opening.drop(2)).to eq(
+      expect(styled_content_after_cover.drop(2)).to eq(
         [["Scope", "affffffffa"], ["This is a JIS sample document.", "af5"]],
       )
+    end
+
+    context "with a longer foreword" do
+      let(:document) do
+        sample = File.read(fixture("jis_sample.xml"), encoding: "UTF-8")
+        document_for(sample.sub("</foreword>", "<p>More text</p></foreword>"))
+      end
+
+      it "keeps the end of the foreword immediately before Scope" do
+        expect(styled_content_after_cover.last(3)).to eq(
+          [["More text", "afff7"], ["Scope", "affffffffa"],
+           ["This is a JIS sample document.", "af5"]],
+        )
+      end
     end
   end
 end
