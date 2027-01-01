@@ -133,6 +133,38 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
   end
 
+  context "with a plain-text drafter" do
+    def item
+      described_class.from_xml(
+        '<bibdata type="standard"><ext><drafter>Old</drafter></ext></bibdata>',
+      )
+    end
+
+    it "writes only the public drafter field in JSON" do
+      expect(JSON.parse(item.to_json).fetch("ext")).to eq("drafter" => ["Old"])
+    end
+
+    it "writes only the public drafter field in YAML" do
+      expect(YAML.safe_load(item.to_yaml).fetch("ext"))
+        .to eq("drafter" => ["Old"])
+    end
+
+    it "keeps the edited YAML drafter when writing XML" do
+      data = YAML.safe_load(item.to_yaml)
+      data["ext"]["drafter_elements"] = [{ "text" => "Old" }]
+      data["ext"]["drafter"] = ["New"]
+      expect(described_class.from_yaml(data.to_yaml).to_xml)
+        .to be_xml_equivalent_to(item.to_xml.sub("Old", "New"))
+    end
+  end
+
+  it "round-trips a drafter with only an address" do
+    xml = <<~XML
+      <bibdata><ext><drafter><address>A</address></drafter></ext></bibdata>
+    XML
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
   it "writes single plain-text values set on the model" do
     ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
     expect(ext.to_xml).to be_xml_equivalent_to(

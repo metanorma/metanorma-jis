@@ -26,6 +26,12 @@ module Metanorma
         attribute :investigative_committee_chair, :string
         attribute :same_year_revision, :boolean
 
+        key_value do
+          JisBibDataExtensionType.attributes.each_key do |field|
+            map field.to_s, to: field unless field == :drafter_elements
+          end
+        end
+
         xml do
           element "ext"
           ordered
@@ -71,7 +77,7 @@ module Metanorma
           return if values.nil?
 
           self.drafter = Array(values).map do |entry|
-            entry.name ? entry : entry.text
+            entry.name || entry.address || entry.phone ? entry : entry.text
           end
         end
 
