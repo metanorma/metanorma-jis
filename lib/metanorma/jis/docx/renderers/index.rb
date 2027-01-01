@@ -54,8 +54,17 @@ module Metanorma
           def entry(item)
             refs = item.semx.flat_map(&:fmt_xref)
             targets = (refs.empty? ? item.xref : refs).map(&:target)
+            targets.select! { |target| bookmark_names.include?(target) }
             children = item.unordered_lists.flat_map(&:listitem)
             Entry.new(term_content(item), targets, children)
+          end
+
+          # The index follows the body and annexes. Only the displayed
+          # copies of titles and other content have bookmarks in Word.
+          # Include table cells, which DocumentRoot#bookmarks skips.
+          def bookmark_names
+            @bookmark_names ||= doc.model.all_paragraphs
+              .flat_map(&:bookmark_starts).to_set(&:name)
           end
 
           # Each page xref has its own leading separator. Leave commas in

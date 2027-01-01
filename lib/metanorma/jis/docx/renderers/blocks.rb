@@ -26,15 +26,10 @@ module Metanorma
 
         class AdmonitionRenderer
           include Base
+
           def render(node)
             label = node.type ? "#{node.type.upcase}　" : ""
-            para = build_paragraph("#{label}#{text_of(node)}",
-                                   style: admonition_style_id)
-            doc << para
-          end
-          def admonition_style_id = resolver.lookup(:admonition) || "af"
-          def text_of(node)
-            Array(node.paragraphs).map { |p| Array(p.text).join }.join
+            doc << paragraph([label, *node.paragraphs], :admonition)
           end
         end
 

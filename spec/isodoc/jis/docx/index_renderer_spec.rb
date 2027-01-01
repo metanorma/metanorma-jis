@@ -238,10 +238,109 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
         expect(entry_lines).to include("圧力, 追加参照 温度\tPAGEREF")
       end
     end
+
+    context "with an indexed annex title" do
+      let(:source) do
+        presentation_index("[appendix]\n== Annex ((Annextitle))\n\nText")
+      end
+
+      it "references only the rendered heading", :aggregate_failures do
+        expect(entry_lines).to eq(["Annextitle\tPAGEREF"])
+        target = body.at_xpath("w:p/w:fldSimple")["w:instr"].split.last
+        expect(bookmarked_text(target)).to contain_exactly(/Annex Annextitle/)
+      end
+    end
+
+    context "with index targets in content omitted from the document" do
+      let(:source) { presentation_index(omitted_blocks) }
+
+      it "retains entries and emits only resolvable page fields",
+         :aggregate_failures do
+        expect(styled_terms.map(&:first)).to include(*omitted_terms)
+        names = body.xpath(".//w:bookmarkStart").map { |b| b["w:name"] }
+        expect(index_targets - names).to be_empty
+        expect(entry_lines).to include("Captionterm")
+      end
+
+      def index_targets
+        styled_paragraphs.flat_map do |para, _|
+          para.xpath("w:fldSimple").map { |field| field["w:instr"].split.last }
+        end
+      end
+
+      def omitted_terms
+        %w[Captionterm Figterm Tblfn Notelist Exlist Qlist Altterm Termnote
+           Termex Deflist Refterm Bibterm]
+      end
+    end
+  end
+
+  def omitted_blocks
+    <<~ADOC
+      .Title ((Captionterm))
+      |===
+      |Cell footnote:[((Tblfn)) f] |b
+      |===
+
+      [NOTE]
+      ====
+      * ((Notelist)) two
+      ====
+
+      .Example ((Figterm))
+      [example]
+      ====
+      * ((Exlist)) three
+      ====
+
+      [quote]
+      ____
+      * ((Qlist)) four
+      ____
+
+      [bibliography]
+      == Normative references
+
+      ((Refterm)) r
+
+      == Terms and definitions
+
+      === Pressure
+      alt:[((Altterm))]
+
+      Definition
+
+      * ((Deflist)) five
+
+      NOTE: ((Termnote)) n
+
+      [example]
+      ====
+      ((Termex)) e
+      ====
+
+      [bibliography]
+      == Bibliography
+
+      ((Bibterm)) r
+    ADOC
+  end
+
+  def bookmarked_text(target)
+    body.xpath(".//w:bookmarkStart[@w:name='#{target}']").map do |bookmark|
+      bookmark.parent.xpath("w:r/w:t").map(&:text).join
+    end
   end
 
   def indexed_blocks
     <<~ADOC
+      WARNING: ((Warnterm)) w
+
+      [IMPORTANT]
+      ====
+      ((Impterm)) i
+      ====
+
       NOTE: ((Noteterm)) n
 
       * ((Listterm)) x
@@ -296,14 +395,9 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       end
     end
 
-    def bookmarked_text(target)
-      body.xpath(".//w:bookmarkStart[@w:name='#{target}']").map do |bookmark|
-        bookmark.parent.xpath("w:r/w:t").map(&:text).join
-      end
-    end
-
-    %w[Listterm Nestedterm Listnote Noteterm Cellterm Headterm Keyterm
-       Valterm Exampleterm Quoteterm Footterm 圧力 Deftermx].each do |term|
+    %w[Warnterm Impterm Listterm Nestedterm Listnote Noteterm Cellterm
+       Headterm Keyterm Valterm Exampleterm Quoteterm Footterm 圧力
+       Deftermx].each do |term|
       it "links #{term} to its source paragraph", :aggregate_failures do
         fields = page_targets(term)
         expect(fields).to match([["PAGEREF", a_kind_of(String)]])
@@ -316,7 +410,7 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
     it "pairs bookmark starts and ends with unique document IDs" do
       starts = body.xpath(".//w:bookmarkStart").map { |b| b["w:id"] }
       ends = body.xpath(".//w:bookmarkEnd").map { |b| b["w:id"] }
-      expect([starts.uniq.size, ends]).to eq([13, starts])
+      expect([starts.uniq.size, ends]).to eq([15, starts])
     end
   end
 
