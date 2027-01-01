@@ -39,11 +39,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       .to_h { |style| [style.styleId, style.name.val] }
   end
 
-  let(:rendered_paragraphs) do
-    document.body.paragraphs.map do |para|
-      [para.text, styles.fetch(para.style.value)]
-    end
-  end
+  let(:rendered_paragraphs) { styled(document.body.paragraphs) }
 
   let(:expected) do
     [
@@ -54,9 +50,23 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       %w[改正の経緯 まえがき段落],
       ["目　次", "目次見出し"],
       %w[ページ 目次ページ],
+      :section_break,
       ["1 適用範囲", "序文"],
       %w[本文 段落],
     ]
+  end
+
+  # An empty, unstyled paragraph carries each section break.
+  def styled(paragraphs)
+    paragraphs.map do |para|
+      next :section_break if section_break?(para)
+
+      [para.text, styles.fetch(para.style.value)]
+    end
+  end
+
+  def section_break?(para)
+    para.text.empty? && !para.properties&.section_properties.nil?
   end
 
   it "styles the boilerplate, foreword and contents before clause 1" do
@@ -84,9 +94,12 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       .convert("test", semantic, true)
   end
 
+  # Each of the four cover faces closes its own section. A later break
+  # separates the preface from the body.
   def body_paragraphs
     paragraphs = document.body.paragraphs
-    cover_end = paragraphs.rindex { |p| p.properties&.section_properties }
+    breaks = paragraphs.select { |para| section_break?(para) }
+    cover_end = paragraphs.index { |para| para.equal?(breaks.fetch(3)) }
     paragraphs.drop(cover_end + 1)
   end
 
@@ -95,7 +108,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
   end
 
   def styled_body
-    body_paragraphs.map { |p| [p.text, styles.fetch(p.style.value)] }
+    styled(body_paragraphs)
   end
 
   context "with an executive summary" do
@@ -171,7 +184,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       expect(rendered_paragraphs).to eq(
         [["IMPORTANT　Direct", "注記１（番号付き）"], %w[まえがき まえがき見出し],
          %w[Intro まえがき段落], ["IMPORTANT　Foreword", "注記１（番号付き）"],
-         ["IMPORTANT　Body", "注記１（番号付き）"]],
+         :section_break, ["IMPORTANT　Body", "注記１（番号付き）"]],
       )
     end
   end
@@ -184,7 +197,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     it "uses the body quote style in both positions" do
       expect(rendered_paragraphs).to eq(
         [%w[Direct Quote], %w[まえがき まえがき見出し], %w[Intro まえがき段落],
-         %w[Foreword Quote], %w[Body Quote]],
+         %w[Foreword Quote], :section_break, %w[Body Quote]],
       )
     end
   end

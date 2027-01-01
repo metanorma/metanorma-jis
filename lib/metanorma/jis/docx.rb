@@ -15,6 +15,7 @@ module Metanorma
       autoload :CoverRenderer, "metanorma/jis/docx/cover_renderer"
       autoload :BodyRenderer, "metanorma/jis/docx/body_renderer"
       autoload :InlineRenderer, "metanorma/jis/docx/inline_renderer"
+      autoload :SectionParts, "metanorma/jis/docx/section_parts"
       autoload :SectionManager, "metanorma/jis/docx/section_manager"
       autoload :Walker, "metanorma/jis/docx/walker"
       autoload :Renderers, "metanorma/jis/docx/renderers"
