@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+  <sections>
+    <clause id="dimensions">
+      <p type="group-heading">寸法</p>
+      <p type="noindent">記号の意味は，次のとおりとする。</p>
+      <p class="spacer"/>
+      <dl>
+        <dt>r</dt>
+        <dd><p>半径</p></dd>
+        <dt>d</dt>
+        <dd><p>直径</p></dd>
+      </dl>
+    </clause>
+  </sections>
+</jis-standard>
