@@ -48,6 +48,8 @@ module Metanorma
 
           close_before_rotation
           @current = oriented_properties(target, @current)
+          # A rotation continues the same content past its opening page.
+          @current.title_pg = nil
           @orientation = target
         end
 

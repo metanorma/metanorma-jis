@@ -235,4 +235,21 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
     expect(content_settings("w:type/@w:val")).to eq(["oddPage", nil, nil])
     expect(content_settings("w:pgNumType/@w:start")).to eq(["1", nil, nil])
   end
+
+  def check_running_heads(section)
+    %w[default even].each do |type|
+      header = part(section, :header, type)
+      expect(text(header)).to include("Z 1234:2026")
+      fields = header.xpath("//w:instrText").map(&:text).join
+      expect(fields).to match(/\bPAGE\b/)
+    end
+  end
+
+  it "uses the numbered running heads after rotating to landscape and back",
+     :aggregate_failures do
+    render(landscape_source)
+    title_pages = content_sections.map { |s| s.xpath("w:titlePg").size }
+    expect(title_pages).to eq([1, 0, 0])
+    content_sections.drop(1).each { |section| check_running_heads(section) }
+  end
 end
