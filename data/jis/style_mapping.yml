@@ -99,7 +99,13 @@ paragraph_styles:
   cover_docname: affffffffffffffffd  # 表紙１＿規格名称
   cover_docname_en: affffffffffffffffff  # 表紙４＿規格名称（英語）
 
+character_style_names:
+  emphasis: 強調
+  standard_number: 引用規格番号
+
 character_styles:
+  emphasis: afffff6  # 強調
+  standard_number: affff1  # 引用規格番号
   hyperlink: afffffffffffffffffffffffffffa  # Hyperlink
   footnote_reference: affffffffffffffffffffffffffffd  # footnote reference
   inline_code: afffffffffffffffffffffffffffffd  # 書式なし (文字)
