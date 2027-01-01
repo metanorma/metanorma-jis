@@ -36,7 +36,9 @@ module Metanorma
 
           def render_number(number, cover)
             doc << paragraph(number, :commentary_number)
-            doc << paragraph(cover&.alignment_marker, :commentary_idt)
+            identifier = cover&.identical_standard_identifier.to_s.strip
+            idt = "（#{format_year(identifier)}）" unless identifier.empty?
+            doc << paragraph(idt, :commentary_idt)
           end
 
           def standard_number(field, cover)
@@ -44,8 +46,11 @@ module Metanorma
             number = Metanorma::Document::PlainText.call(field) if field
             return if number.to_s.empty?
 
-            dated = number.sub(/\s*[:：]\s*(?=\d{4}\z)/, "：")
-            "JIS #{dated.delete_prefix('JIS ')}"
+            "JIS #{format_year(number).delete_prefix('JIS ')}"
+          end
+
+          def format_year(number)
+            number.sub(/\s*[:：]\s*(?=\d{4}\z)/, "：")
           end
 
           # Presentation XML already includes the standard number and name.

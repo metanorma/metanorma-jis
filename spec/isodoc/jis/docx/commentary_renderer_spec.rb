@@ -45,9 +45,9 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     XML
   end
 
-  def expected_commentary(title = "試験規格", marker = "")
+  def expected_commentary(title = "試験規格", idt_number = "")
     [
-      ["JIS X 0002：2026", "解説＿規格番号"], [marker, "解説＿IDT番号"],
+      ["JIS X 0002：2026", "解説＿規格番号"], [idt_number, "解説＿IDT番号"],
       [title, "解説＿規格名称"], ["解　説", "解説＿規格名称"],
       ["解説本文", "段落"], ["制定の趣旨", "箇条１"], ["目的", "段落"], ["経緯", "箇条２"]
     ]
@@ -73,18 +73,39 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     XML
   end
 
-  def adopted_source
-    xml = source.sub("<title>解説", "#{fields}<title>解説")
+  def adopted_source(degree, bibitem = "")
     adoption = <<~XML
-      <relation type="adoptedFrom"><description>identical</description></relation>
+      <relation type="adoptedFrom">
+        <description>#{degree}</description>#{bibitem}
+      </relation>
     XML
-    xml.sub("</bibdata>", "#{adoption}</bibdata>")
+    source.sub("</bibdata>", "#{adoption}</bibdata>")
+  end
+
+  def iso_standard
+    <<~XML
+      <bibitem>
+        <docidentifier type="ISO">ISO 60707:2001</docidentifier>
+      </bibitem>
+    XML
+  end
+
+  it "prints the identical international standard number in 解説＿IDT番号" do
+    document = render(adopted_source("identical", iso_standard))
+    expect(paragraphs(document).last(8))
+      .to eq(expected_commentary("試験規格", "（ISO 60707：2001）"))
+  end
+
+  it "leaves 解説＿IDT番号 blank for a modified adoption" do
+    document = render(adopted_source("modified", iso_standard))
+    expect(paragraphs(document).last(8)).to eq(expected_commentary)
   end
 
   it "uses the presentation title paragraphs once when supplied" do
-    document = render(adopted_source)
+    xml = adopted_source("identical").sub("<title>解説", "#{fields}<title>解説")
+    document = render(xml)
     expect(paragraphs(document).last(8))
-      .to eq(expected_commentary("表示名称", "(IDT)"))
+      .to eq(expected_commentary("表示名称"))
   end
 
   def amendment_source

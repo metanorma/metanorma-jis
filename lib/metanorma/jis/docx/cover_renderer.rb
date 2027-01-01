@@ -95,7 +95,8 @@ module Metanorma
 
         def identifiers(cover)
           number = cover.docidentifier || cover.docnumber
-          marker = cover.alignment_marker
+          degree = cover.intl_alignment
+          marker = "(#{degree.upcase})" if %i[idt mod neq].include?(degree)
           fields = { "表紙３＿規格番号" => number }
           %w[表紙１ 表紙４].each do |face|
             fields["#{face}＿規格番号"] = number
