@@ -12,7 +12,8 @@ module Metanorma
             child_blocks(node).each do |section|
               case section
               when IsoDocument::Sections::IsoClauseSection,
-                   IsoDocument::Sections::IsoTermsSection
+                   IsoDocument::Sections::IsoTermsSection,
+                   Registry::ReferencesSection
                 registry.render(section)
               end
             end
@@ -25,20 +26,73 @@ module Metanorma
 
         class ReferencesRenderer
           include Base
+
           def render(node)
+            return if hidden?(node)
+
             title = build_paragraph("引用規格", style: bibliography_style_id)
             doc << title
-            Array(node.bibitem).each do |bib|
-              doc << build_paragraph(bib_text(bib),
-                                     style: biblio_entry_style_id)
+            style = identifier_style(node)
+            items = node.respond_to?(:bibitem) ? node.bibitem : node.references
+            Array(items).each do |bib|
+              render_entry(bib, style) unless hidden?(bib)
             end
           end
+
+          private
+
           def bibliography_style_id = resolver.lookup(:bibliography) || "aff1"
           def biblio_entry_style_id = resolver.lookup(:biblio_entry) || "af"
-          def bib_text(bib)
-            id = Array(bib.docidentifier).join
-            title = Array(bib.title).join
-            "#{id}　#{title}".strip
+
+          def hidden?(node)
+            node.respond_to?(:hidden) && node.hidden
+          end
+
+          def identifier_style(node)
+            normative = node.respond_to?(:normative) && node.normative
+            key = normative.to_s == "true" ? :standard_number : :emphasis
+            resolver.lookup(key)
+          end
+
+          def standard_identifier(bib)
+            identifiers = Array(bib.docidentifier).reject do |item|
+              presentation_identifier?(item)
+            end
+            identifiers.find do |item|
+              item.respond_to?(:primary) && item.primary
+            end || identifiers.first
+          end
+
+          def presentation_identifier?(item)
+            (item.respond_to?(:scope) && item.scope == "biblio-tag") ||
+              (item.respond_to?(:type) && item.type == "metanorma-ordinal")
+          end
+
+          def render_number(para, bib, style)
+            item = standard_identifier(bib)
+            text = item.respond_to?(:id) ? item.id : item
+            return if text.to_s.strip.empty?
+
+            number = build_run(text)
+            number.character_style(style) if style
+            para << number
+            para << "　"
+          end
+
+          def reference_text(bib)
+            titles = Array(bib.title)
+            language = registry.language || "ja"
+            title = Model::Cover::Title.for_language(titles, language) ||
+              Model::Cover::Title.for_language(titles, nil) || titles.first
+            Metanorma::Document::PlainText.call(title || bib.formatted_ref)
+          end
+
+          def render_entry(bib, style)
+            doc.paragraph do |para|
+              para.style = biblio_entry_style_id
+              render_number(para, bib, style)
+              para << reference_text(bib)
+            end
           end
         end
 
