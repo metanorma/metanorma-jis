@@ -158,6 +158,45 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     end
   end
 
+  context "with an indented structured drafter" do
+    let(:bibdata) do
+      <<~XML
+        <bibdata type="standard">
+          <ext>
+            <drafter>
+              <name>D</name>
+              <address>A</address>
+            </drafter>
+          </ext>
+        </bibdata>
+      XML
+    end
+
+    def item
+      described_class.from_xml(bibdata)
+    end
+
+    it "keeps indentation out of JSON" do
+      expect(JSON.parse(item.to_json).dig("ext", "drafter"))
+        .to eq([{ "name" => "D", "address" => "A" }])
+    end
+
+    it "keeps indentation out of YAML" do
+      expect(YAML.safe_load(item.to_yaml).dig("ext", "drafter"))
+        .to eq([{ "name" => "D", "address" => "A" }])
+    end
+
+    it "keeps indentation out of the hash" do
+      expect(item.to_hash.dig("ext", "drafter"))
+        .to eq([{ "name" => "D", "address" => "A" }])
+    end
+
+    it "round-trips XML through YAML without adding text to the drafter" do
+      expect(described_class.from_yaml(item.to_yaml).to_xml)
+        .to be_xml_equivalent_to(bibdata)
+    end
+  end
+
   it "round-trips a drafter with only an address" do
     xml = <<~XML
       <bibdata><ext><drafter><address>A</address></drafter></ext></bibdata>

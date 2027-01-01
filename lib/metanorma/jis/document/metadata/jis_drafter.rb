@@ -17,6 +17,12 @@ module Metanorma
           map_element "address", to: :address
           map_element "phone", to: :phone
         end
+
+        # In a structured drafter, map_content captures the indentation
+        # between child elements. Only plain-text drafters use that value.
+        def text
+          @text unless name || address || phone
+        end
       end
     end
   end

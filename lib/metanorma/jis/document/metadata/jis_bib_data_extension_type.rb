@@ -77,7 +77,7 @@ module Metanorma
           return if values.nil?
 
           self.drafter = Array(values).map do |entry|
-            entry.name || entry.address || entry.phone ? entry : entry.text
+            entry.text || entry
           end
         end
 
