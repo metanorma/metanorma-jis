@@ -1,8 +1,10 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "rexml/document"
 require "tmpdir"
 require "uniword"
+require "zip"
 
 # rubocop:disable-next RSpec/SpecFilePathFormat
 RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
@@ -10,6 +12,7 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     Dir.mktmpdir do |dir|
       output = File.join(dir, "commentary.docx")
       Metanorma::Jis::Docx::Adapter.new.convert(xml, output)
+      yield output if block_given?
       Uniword::DocumentFactory.from_file(output)
     end
   end
@@ -110,6 +113,13 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
 
       本文。
 
+      [appendix]
+      == 附属書の例
+
+      === 附属箇条
+
+      附属書の本文。
+
       [appendix%commentary]
       == 解説
 
@@ -129,10 +139,20 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     ADOC
   end
 
-  context "with commentary converted from AsciiDoc" do
-    attr_reader :lines
+  def saved_headings(path)
+    xml = Zip::File.open(path) { |zip| zip.read("word/document.xml") }
+    body = REXML::Document.new(xml).root.elements["w:body"]
+    body.get_elements("w:p[w:r/w:tab]").map do |para|
+      para.get_elements("w:r/w:t | w:r/w:tab").map do |element|
+        element.name == "tab" ? "\t" : element.text
+      end.join
+    end
+  end
 
-    # Share the saved DOCX snapshot across the two pipeline assertions.
+  context "with commentary converted from AsciiDoc" do
+    attr_reader :lines, :headings
+
+    # Share the saved DOCX snapshot across the pipeline assertions.
     # rubocop:disable-next RSpec/BeforeAfterAll
     before(:context) do
       Dir.mktmpdir do |dir|
@@ -140,13 +160,19 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
         semantic = Asciidoctor.convert(commentary_adoc(path), *OPTIONS)
         xml = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
           .convert(path, semantic, true)
-        @lines = paragraphs(render(xml))
+        document = render(xml) { |output| @headings = saved_headings(output) }
+        @lines = paragraphs(document)
       end
     end
 
     it "prints the part and year with the JDT full-width separator" do
       expect(lines.select { |_, style| style == "解説＿規格番号" })
         .to eq([["JIS 1234-1：2026", "解説＿規格番号"]])
+    end
+
+    it "separates body, annex and commentary clause numbers with Word tabs" do
+      expect(headings).to include("1\t適用範囲", "A.1\t附属箇条", "1\t制定の趣旨",
+                                  "1.1\t経緯", "2\t改正点")
     end
 
     it "styles the displayed commentary headings at each clause depth" do
