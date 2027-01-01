@@ -15,6 +15,10 @@ module Metanorma
         # Name, address and phone, or the plain text of the :drafter:
         # document attribute.
         attribute :drafter, [JisDrafter, :string], collection: true
+        # Nested XML serialization skips union collections. Map both
+        # forms through a single element type and keep the public values.
+        attribute :drafter_elements, JisDrafter, collection: true,
+                                                 initialize_empty: false
         attribute :patent, JisPatent, collection: true
         attribute :parts, JisParts
         attribute :classification, :string
@@ -32,7 +36,7 @@ module Metanorma
           map_element "proposer", to: :proposer
           map_element "tr-ts-type", to: :tr_ts_type
           map_element "competent-minister", to: :competent_minister
-          map_element "drafter", to: :drafter
+          map_element "drafter", to: :drafter_elements
           map_element "patent", to: :patent
           map_element "parts", to: :parts
           map_element "classification", to: :classification
@@ -55,6 +59,20 @@ module Metanorma
 
         def drafter
           text_or_list(@drafter)
+        end
+
+        def drafter_elements
+          Array(drafter).map do |value|
+            value.is_a?(String) ? JisDrafter.new(text: value) : value
+          end
+        end
+
+        def drafter_elements=(values)
+          return if values.nil?
+
+          self.drafter = Array(values).map do |entry|
+            entry.name ? entry : entry.text
+          end
         end
 
         private

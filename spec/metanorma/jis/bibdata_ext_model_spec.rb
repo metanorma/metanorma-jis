@@ -27,29 +27,35 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
         <drafter>
           <name>Second drafter</name>
         </drafter>
-        <patent state="confirmed">
-          <holder-name>First holder</holder-name>
-          <holder-address>東京都港区三田3-13-12</holder-address>
-        </patent>
-        <patent state="unconfirmed">
-          <holder-name>Second holder</holder-name>
-          <holder-address>Second address</holder-address>
-        </patent>
-        <parts>
-          <part number="1">
-            <title-ja>第1部：一般事項</title-ja>
-            <title-en>Part 1: General</title-en>
-          </part>
-          <part number="2">
-            <title-ja>第2部：試験方法</title-ja>
-            <title-en>Part 2: Test methods</title-en>
-          </part>
-          <part number="3">
-            <title-ja>第3部：要求事項</title-ja>
-            <title-en>Part 3: Requirements</title-en>
-          </part>
-        </parts>
+        #{patents_and_parts}
       </ext>
+    XML
+  end
+
+  let(:patents_and_parts) do
+    <<~XML
+      <patent state="confirmed">
+        <holder-name>First holder</holder-name>
+        <holder-address>東京都港区三田3-13-12</holder-address>
+      </patent>
+      <patent state="unconfirmed">
+        <holder-name>Second holder</holder-name>
+        <holder-address>Second address</holder-address>
+      </patent>
+      <parts>
+        <part number="1">
+          <title-ja>第1部：一般事項</title-ja>
+          <title-en>Part 1: General</title-en>
+        </part>
+        <part number="2">
+          <title-ja>第2部：試験方法</title-ja>
+          <title-en>Part 2: Test methods</title-en>
+        </part>
+        <part number="3">
+          <title-ja>第3部：要求事項</title-ja>
+          <title-en>Part 3: Requirements</title-en>
+        </part>
+      </parts>
     XML
   end
 
@@ -122,6 +128,11 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(output).to be_xml_equivalent_to(bibdata)
   end
 
+  it "keeps plain and structured drafters together before patent notices" do
+    xml = bibdata.sub("<drafter>", "<drafter>Plain text</drafter><drafter>")
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
   it "writes single plain-text values set on the model" do
     ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
     expect(ext.to_xml).to be_xml_equivalent_to(
@@ -134,23 +145,38 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(schema_errors(document)).to be_empty
   end
 
-  it "types the patent notices" do
-    patents = described_class.from_xml(bibdata).ext.patent
-    expect(patents.map(&:state)).to eq(%w(confirmed unconfirmed))
-    expect(patents.map(&:holder_name))
+  it "types the patent notices with their states" do
+    expect(parsed.patent.map(&:state)).to eq(%w(confirmed unconfirmed))
+  end
+
+  it "types the patent holders' names" do
+    expect(parsed.patent.map(&:holder_name))
       .to eq(["First holder", "Second holder"])
-    expect(patents.map(&:holder_address))
+  end
+
+  it "types the patent holders' addresses" do
+    expect(parsed.patent.map(&:holder_address))
       .to eq(["東京都港区三田3-13-12", "Second address"])
   end
 
-  it "types the part list" do
-    parts = described_class.from_xml(bibdata).ext.parts.part
-    expect(parts.map(&:number)).to eq(%w(1 2 3))
-    expect(parts.map(&:title_ja))
+  it "types the part list with its numbers in order" do
+    expect(parsed.parts.part.map(&:number)).to eq(%w(1 2 3))
+  end
+
+  it "types the Japanese part titles" do
+    expect(parsed.parts.part.map(&:title_ja))
       .to eq(%w(第1部：一般事項 第2部：試験方法 第3部：要求事項))
-    expect(parts.map(&:title_en))
+  end
+
+  it "types the English part titles" do
+    expect(parsed.parts.part.map(&:title_en))
       .to eq(["Part 1: General", "Part 2: Test methods",
               "Part 3: Requirements"])
+  end
+
+  it "round-trips both patent notices and the three-part list" do
+    xml = bibdata.sub(ext, "<ext>#{patents_and_parts}</ext>\n")
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
   end
 
   it "round-trips a patent notice stating there is no patent" do
