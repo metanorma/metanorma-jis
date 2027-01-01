@@ -87,7 +87,7 @@ module Metanorma
                               section_manager: sections)
           walk_preface(model, walker, doc, sections)
           walk_body(model, doc, walker, sections)
-          walk_group(model.commentary_sections, :commentary, walker, sections)
+          walk_commentary(model, route, walker, sections)
           walk_group(model.index_sections, :index, walker, sections)
         end
 
@@ -109,6 +109,17 @@ module Metanorma
           ).render(model)
           # PrefaceRenderer leaves a root-level introduction to the caller.
           walker.walk(model.introduction) unless model.preface&.introduction
+        end
+
+        def walk_commentary(model, route, walker, sections)
+          layout = StyleMapping.template_path(:commentary)
+          return if route && !route.companions.include?(layout)
+
+          nodes = model.commentary_sections
+          return if nodes.empty?
+
+          sections.start(:commentary)
+          nodes.each { |node| walker.registry.render(node, cover: model.cover) }
         end
 
         def walk_group(nodes, layout, walker, sections)

@@ -203,6 +203,11 @@ module Metanorma
             adoption_relations.filter_map(&:adoption_degree).first
           end
 
+          def alignment_marker
+            degree = intl_alignment
+            "(#{degree.upcase})" if %i[idt mod neq].include?(degree)
+          end
+
           def parent_docidentifier
             return @parent_docidentifier if @parent_docidentifier
 

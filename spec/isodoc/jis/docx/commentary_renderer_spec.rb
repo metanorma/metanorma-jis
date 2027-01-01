@@ -1,0 +1,103 @@
+# frozen_string_literal: true
+
+require "spec_helper"
+require "tmpdir"
+require "uniword"
+
+# rubocop:disable-next RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
+  def render(xml)
+    Dir.mktmpdir do |dir|
+      output = File.join(dir, "commentary.docx")
+      Metanorma::Jis::Docx::Adapter.new.convert(xml, output)
+      Uniword::DocumentFactory.from_file(output)
+    end
+  end
+
+  def paragraphs(document)
+    styles = document.styles_configuration.styles.to_h do |style|
+      [style.styleId, style.name&.val]
+    end
+    document.body.paragraphs.map do |para|
+      [para.text, styles[para.style&.value]]
+    end
+  end
+
+  def source
+    <<~XML
+      <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+        <bibdata>
+          <title language="ja">試験規格</title>
+          <docidentifier type="JIS">X 0002:2026</docidentifier>
+        </bibdata>
+        <annex commentary="true">
+          <title>解説</title>
+          <p>解説本文</p>
+          <clause><title>制定の趣旨</title><p>目的</p>
+            <clause><title>経緯</title></clause>
+          </clause>
+        </annex>
+        <annex><title>通常の附属書</title></annex>
+      </jis-standard>
+    XML
+  end
+
+  def expected_commentary(title = "試験規格", marker = "")
+    [
+      ["JIS X 0002：2026", "解説＿規格番号"], [marker, "解説＿IDT番号"],
+      [title, "解説＿規格名称"], ["解　説", "解説＿規格名称"],
+      ["解説本文", "段落"], ["制定の趣旨", "箇条１"], ["目的", "段落"], ["経緯", "箇条２"]
+    ]
+  end
+
+  it "starts a separate 解説 section after the ordinary annex",
+     :aggregate_failures do
+    document = render(source)
+    before = [["通常の附属書", "附属書見出し"], ["", nil]]
+    expect(paragraphs(document).last(10)).to eq(before + expected_commentary)
+    expect(break_count(document)).to eq(5)
+    expect(document.body.section_properties.page_numbering.start).to eq(1)
+  end
+
+  def break_count(document)
+    document.body.paragraphs.count { |p| p.properties&.section_properties }
+  end
+
+  def fields
+    <<~XML
+      <p class="CommentaryStandardNumber">JIS X 0002：2026</p>
+      <p class="CommentaryStandardName">表示名称</p>
+    XML
+  end
+
+  def adopted_source
+    xml = source.sub("<title>解説", "#{fields}<title>解説")
+    adoption = <<~XML
+      <relation type="adoptedFrom"><description>identical</description></relation>
+    XML
+    xml.sub("</bibdata>", "#{adoption}</bibdata>")
+  end
+
+  it "uses the presentation title paragraphs once when supplied" do
+    document = render(adopted_source)
+    expect(paragraphs(document).last(8))
+      .to eq(expected_commentary("表示名称", "(IDT)"))
+  end
+
+  def amendment_source
+    path = File.expand_path("../../../fixtures/jis_amendment.xml", __dir__)
+    extra = <<~XML
+      <annex commentary="true"><p>Annex text</p></annex>
+      <commentary><clause><title>Purpose</title></clause></commentary>
+    XML
+    File.read(path).sub("</jis-standard>", "#{extra}</jis-standard>")
+  end
+
+  it "omits both forms of commentary and their section for amendments",
+     :aggregate_failures do
+    document = render(amendment_source)
+    expect(paragraphs(document).map(&:first))
+      .not_to include("解　説", "Annex text", "Purpose")
+    expect(break_count(document)).to eq(4)
+  end
+end

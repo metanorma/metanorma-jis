@@ -14,6 +14,10 @@ paragraph_style_names:
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
   layout_spacer: レイアウト調整用
+  commentary_number: 解説＿規格番号
+  commentary_idt: 解説＿IDT番号
+  commentary_title: 解説＿規格名称
+  annex_clause1: 箇条１
   # jis_sample uses 序文 for the scope and other top-level headings.
   heading1: 序文
   heading2: 箇条２
