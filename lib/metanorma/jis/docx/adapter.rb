@@ -82,13 +82,9 @@ module Metanorma
         end
 
         def visit_root(model, doc, route)
-          CoverRenderer.new(@resolver).render(model.cover, doc, route) if route
-          if model.cover&.amendment?
-            opening = Renderers::AmendmentOpeningRenderer.new(
-              doc: doc, resolver: @resolver,
-            )
-            opening.render(model.cover)
-          end
+          CoverRenderer.new(@resolver).render(
+            model.cover, doc, route, boilerplate: model.boilerplate
+          )
           render_body(model, doc)
         end
 
@@ -97,8 +93,17 @@ module Metanorma
           walker = Walker.new(doc: doc, resolver: @resolver,
                               language: model.cover&.language,
                               section_manager: sections)
+          walk_preface(model, walker, doc)
+          render_amendment_opening(model.cover, doc) if model.cover&.amendment?
           walk_sections(model, walker)
           sections.finish
+        end
+
+        def render_amendment_opening(cover, doc)
+          opening = Renderers::AmendmentOpeningRenderer.new(
+            doc: doc, resolver: @resolver,
+          )
+          opening.render(cover)
         end
 
         def walk_sections(model, walker)
@@ -106,17 +111,11 @@ module Metanorma
           walk_annexes(model, walker)
         end
 
-        def walk_preface(model, walker)
-          preface = model.preface
-          return unless preface
-
-          registry = Renderers::Registry.new(doc: walker.registry,
-                                             resolver: @resolver)
-          begin
-            registry.render(preface)
-          rescue StandardError
-            nil
-          end
+        def walk_preface(model, walker, doc)
+          renderer = Renderers::PrefaceRenderer.new(
+            doc: doc, resolver: @resolver, registry: walker.registry,
+          )
+          renderer.render(model)
         end
 
         def walk_sections_container(model, walker)

@@ -114,7 +114,7 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     expect(lines).to include(["TRロゴ", "TR"], ["表紙１＿IDT番号", ""])
   end
 
-  def cover_from_asciidoc(attributes)
+  def layout_from_asciidoc(attributes)
     semantic = Asciidoctor.convert(<<~ADOC, *OPTIONS)
       = Document title
       Author
@@ -128,7 +128,134 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     ADOC
     presentation = IsoDoc::Jis::PresentationXMLConvert.new(presxml_options)
       .convert("test", semantic, true)
-    styled_text(*render(presentation))
+    render(presentation)
+  end
+
+  def cover_from_asciidoc(attributes)
+    styled_text(*layout_from_asciidoc(attributes))
+  end
+
+  it "prints each JIS notice once in the cover before the foreword",
+     :aggregate_failures do
+    body, names = layout_from_asciidoc(standard_with_foreword)
+    check_notices(styled_text(body, names))
+    expect(body_start(body)).to eq("まえがき")
+  end
+
+  def check_notices(lines)
+    ["主 務 大 臣", "意見又は質問", "少なくとも"].each do |phrase|
+      expect(lines.filter_map { |style, text| style if text.include?(phrase) })
+        .to eq(["記事欄＿段落"])
+    end
+  end
+
+  {
+    "technical-report" => "標準報告書(TR)は，有効期限が5年です。",
+    "technical-specification" => "標準仕様書(TS)は，有効期限が3年です。",
+  }.each do |doctype, validity|
+    it "prints only the #{doctype} validity notice", :aggregate_failures do
+      lines = cover_from_asciidoc(":language: ja\n:doctype: #{doctype}")
+      texts = lines.map(&:last)
+      expect(texts.grep(/有効期限が/)).to contain_exactly(include(validity))
+      expect(texts.grep(/なお，日本産業規格は/)).to be_empty
+      expect(texts.grep(/意見又は質問/).size).to eq(1)
+    end
+
+    it "keeps only the applicable notice on English #{doctype} covers",
+       :aggregate_failures do
+      lines = cover_from_asciidoc(":language: en\n:doctype: #{doctype}")
+      texts = lines.map(&:last)
+      expect(texts.grep(/有効期限が/)).to contain_exactly(include(validity))
+      check_english_contact(texts)
+      expect(texts.grep(/shall be reviewed|five years/)).to be_empty
+    end
+  end
+
+  def check_english_contact(texts)
+    expect(texts.grep(/Any comments or questions/)).to contain_exactly(
+      end_with("Please contact 1-3-1 Kasumigaseki, Chiyoda-ku, Tokyo."),
+    )
+  end
+
+  it "retains the English review notice for a Japanese Industrial Standard" do
+    attributes = ":language: en\n:doctype: japanese-industrial-standard"
+    lines = cover_from_asciidoc(attributes)
+    expect(lines.map(&:last).grep(/at least five years/).size).to eq(1)
+  end
+
+  def mixed_notices
+    <<~XML
+      <boilerplate>
+        <copyright-statement><clause>
+          <p>原案作成者 甲</p>
+          <ul><li><p>箇条書き連絡先</p></li></ul>
+          <clause><p>担当部署</p></clause>
+          <p>原案作成者 乙</p>
+        </clause></copyright-statement>
+        <feedback-statement>
+          <table><tbody><tr><td>表の連絡先</td></tr></tbody></table>
+          <p>問い合わせ先</p>
+        </feedback-statement>
+      </boilerplate>
+      <sections>
+    XML
+  end
+
+  def mixed_notice_blocks
+    xml = source("japanese-industrial-standard", "unknown")
+      .sub("<sections>", mixed_notices)
+    body, = render(xml)
+    body.xpath("w:p | w:tbl").filter_map do |block|
+      next unless block.text.match?(/原案作成者 |連絡先|担当部署|問い合わせ先|少なくとも5年/)
+
+      [block.name, block.text]
+    end
+  end
+
+  it "keeps lists and tables in order with their cover notices" do
+    expect(mixed_notice_blocks).to match(
+      [["p", "原案作成者 甲"], ["p", "・ 箇条書き連絡先"], ["p", "担当部署"],
+       ["p", "原案作成者 乙"], ["tbl", "表の連絡先"], ["p", "問い合わせ先"],
+       ["p", /少なくとも5年/]],
+    )
+  end
+
+  it "keeps additional notice paragraphs ahead of the printed closing line" do
+    xml = source("japanese-industrial-standard", "unknown")
+      .sub("<sections>", extended_notices)
+    lines = styled_text(*render(xml))
+    notices = lines.filter_map { |style, text| text if style == "記事欄＿段落" }
+    expect(notices.reject(&:empty?)).to match([*notice_texts, /少なくとも5年/])
+  end
+
+  def notice_texts
+    (1..8).map { |index| "追加の連絡先 #{index}" }
+  end
+
+  def extended_notices
+    <<~XML
+      <boilerplate><feedback-statement>
+        #{notice_texts.map { |text| "<p>#{text}</p>" }.join}
+      </feedback-statement></boilerplate>
+      <sections>
+    XML
+  end
+
+  def standard_with_foreword
+    <<~ADOC
+      :language: ja
+      :doctype: japanese-industrial-standard
+      :title-main-ja: 試験方法
+
+      [preface]
+      == まえがき
+
+      この規格は，試験方法を規定する。
+
+      == 適用範囲
+
+      本文
+    ADOC
   end
 
   it "keeps subscript text in both cover titles" do

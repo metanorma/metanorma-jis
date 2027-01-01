@@ -19,6 +19,7 @@ module Metanorma
             "Metanorma::Document::Components::Lists::UnorderedList" => :UnorderedListRenderer,
             "Metanorma::Document::Components::Lists::DefinitionList" => :DefinitionListRenderer,
             "Metanorma::Document::Components::Blocks::NoteBlock" => :NoteRenderer,
+            "Metanorma::Jis::Docx::Model::Preface::Note" => :NoteRenderer,
             "Metanorma::Document::Components::AncillaryBlocks::ExampleBlock" => :ExampleRenderer,
             "Metanorma::Document::Components::MultiParagraph::AdmonitionBlock" => :AdmonitionRenderer,
             "Metanorma::Document::Components::MultiParagraph::QuoteBlock" => :QuoteRenderer,
@@ -59,12 +60,12 @@ module Metanorma
             @instances = {}
           end
 
-          def render(node)
+          def render(node, **)
             renderer_symbol = lookup(node.class.name)
             return nil unless renderer_symbol
 
             @instances[renderer_symbol] ||= build_renderer(renderer_symbol)
-            @instances[renderer_symbol].render(node)
+            @instances[renderer_symbol].render(node, **)
           end
 
           private
