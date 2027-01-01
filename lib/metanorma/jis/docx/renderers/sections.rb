@@ -58,11 +58,16 @@ module Metanorma
 
           def standard_identifier(bib)
             identifiers = Array(bib.docidentifier).reject do |item|
-              item.respond_to?(:scope) && item.scope == "biblio-tag"
+              presentation_identifier?(item)
             end
             identifiers.find do |item|
               item.respond_to?(:primary) && item.primary
             end || identifiers.first
+          end
+
+          def presentation_identifier?(item)
+            (item.respond_to?(:scope) && item.scope == "biblio-tag") ||
+              (item.respond_to?(:type) && item.type == "metanorma-ordinal")
           end
 
           def number_run(bib, style)

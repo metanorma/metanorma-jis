@@ -29,6 +29,11 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
               <docidentifier type="ISO">ISO 9000</docidentifier>
               <title>用語</title>
             </bibitem>
+            <bibitem>
+              <docidentifier type="metanorma-ordinal">[4]</docidentifier>
+              <docidentifier type="ISO">ISO 14001</docidentifier>
+              <title>環境管理</title>
+            </bibitem>
           </references>
           <references normative="false" hidden="true">
             <bibitem>
@@ -60,6 +65,11 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
     texts = paragraphs.map(&:text)
     expect(texts.count("引用規格")).to eq(2)
     expect(texts.join).not_to match(/JIS X 0001|ISO 9001|非表示/)
+  end
+
+  it "skips a leading ordinal when no identifier is marked primary" do
+    expect(entry_runs("ISO 14001"))
+      .to eq([["ISO 14001", "afffff2"], ["　", nil], ["環境管理", nil]])
   end
 
   it "styles each standard number once even with a biblio-tag identifier",
