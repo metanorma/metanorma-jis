@@ -7,11 +7,18 @@ module Metanorma
         # Section renderers. Each handles one section model type and
         # dispatches its child blocks through the document's registry.
 
-        class SectionsContainerRenderer
-          include Base
+        class SectionsContainerRenderer < ClauseRenderer
+          CHILDREN = { "clause" => :clause,
+                       "references" => :references }.freeze
 
           def render(node)
-            Array(node.clause).each { |clause| registry.render(clause) }
+            order = Array(node.element_order)
+            blocks = if order.empty?
+                       unordered_blocks(node, CHILDREN)
+                     else
+                       ordered_blocks(node, order, CHILDREN)
+                     end
+            blocks.each { |block| registry.render(block) }
           end
         end
 
@@ -21,20 +28,42 @@ module Metanorma
 
         class ReferencesRenderer
           include Base
+
           def render(node)
             title = build_paragraph("引用規格", style: bibliography_style_id)
             doc << title
-            Array(node.bibitem).each do |bib|
-              doc << build_paragraph(bib_text(bib),
-                                     style: biblio_entry_style_id)
-            end
+            style = identifier_style(node)
+            items = node.respond_to?(:bibitem) ? node.bibitem : node.references
+            Array(items).each { |bib| render_entry(bib, style) }
           end
+
+          private
+
           def bibliography_style_id = resolver.lookup(:bibliography) || "aff1"
           def biblio_entry_style_id = resolver.lookup(:biblio_entry) || "af"
-          def bib_text(bib)
-            id = Array(bib.docidentifier).join
-            title = Array(bib.title).join
-            "#{id}　#{title}".strip
+
+          def identifier_style(node)
+            normative = node.respond_to?(:normative) && node.normative
+            key = normative.to_s == "true" ? :standard_number : :emphasis
+            resolver.lookup(key)
+          end
+
+          def number_run(bib, style)
+            identifiers = Array(bib.docidentifier).map do |item|
+              item.respond_to?(:id) ? item.id : item
+            end
+            number = build_run(identifiers.join)
+            number.character_style(style) if style
+            number
+          end
+
+          def render_entry(bib, style)
+            doc.paragraph do |para|
+              para.style = biblio_entry_style_id
+              para << number_run(bib, style)
+              para << "　"
+              para << Metanorma::Document::PlainText.call(Array(bib.title))
+            end
           end
         end
 

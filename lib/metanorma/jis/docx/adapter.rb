@@ -109,6 +109,9 @@ module Metanorma
         def walk_sections(model, walker)
           walk_sections_container(model, walker)
           walk_annexes(model, walker)
+          Array(model.bibliography&.references).each do |section|
+            walker.walk(section)
+          end
         end
 
         def walk_preface(model, walker, doc)

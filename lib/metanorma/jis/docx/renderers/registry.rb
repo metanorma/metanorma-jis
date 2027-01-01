@@ -28,11 +28,15 @@ module Metanorma
             "Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock" => :SourcecodeRenderer,
           }.freeze
 
+          ReferencesSection =
+            Metanorma::Standoc::Document::Sections::StandardReferencesSection
+
           SECTION_RENDERERS = {
             "Metanorma::Jis::Docx::Model::Sections::JisSections" => :SectionsRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisCommentarySection" => :CommentaryRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisIndexSection" => :IndexRenderer,
             "Metanorma::Document::Components::Sections::ReferencesSection" => :ReferencesRenderer,
+            ReferencesSection.name => :ReferencesRenderer,
           }.freeze
 
           # IsoDocument can be an alias for Iso::Document. Use the same

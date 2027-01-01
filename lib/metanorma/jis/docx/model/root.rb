@@ -73,6 +73,8 @@ module Metanorma
           attribute :foreword, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :introduction, Metanorma::Jis::Docx::Model::Sections::JisClauseSection
           attribute :sections, Metanorma::Jis::Docx::Model::Sections::JisSections
+          attribute :bibliography,
+                    Metanorma::Standoc::Document::Sections::BibliographySection
           attribute :annex, Metanorma::Jis::Docx::Model::Sections::JisAnnexSection,
                     collection: true
           attribute :commentary, Metanorma::Jis::Docx::Model::Sections::JisCommentarySection,
@@ -89,6 +91,7 @@ module Metanorma
             map_element "foreword", to: :foreword
             map_element "introduction", to: :introduction
             map_element "sections", to: :sections
+            map_element "bibliography", to: :bibliography
             map_element "annex", to: :annex
             map_element "commentary", to: :commentary
             map_element "index", to: :index
