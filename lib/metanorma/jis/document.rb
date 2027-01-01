@@ -14,6 +14,7 @@ module Metanorma
   module Jis::Document
     autoload :Root, "metanorma/jis/document/root"
     autoload :Sections, "metanorma/jis/document/sections"
+    autoload :Builder, "metanorma/jis/document/builder"
   end
 
   module Jis

@@ -42,7 +42,7 @@ module Metanorma
 
       def set_encoded(name, field)
         field or return
-        field = field.text if field.is_a?(Nokogiri::XML::Node)
+        field = field.text if field.is_a?(Moxml::Node)
         set(name, @c.encode(field, :hexadecimal))
       end
 
@@ -55,7 +55,7 @@ module Metanorma
 
       def bibdate(isoxml, _out)
         isoxml.xpath(ns("//bibdata/date")).each do |d|
-          val = Common::date_range(d)
+          val = Metanorma::Presentation::Common::date_range(d)
           @lang == "ja" && /^\d+[0-9-]+$/.match?(val) and
             val = @i18n.japanese_date(val)
           set(:"#{d['type'].tr('-', '_')}date", val)
