@@ -35,10 +35,10 @@ module Metanorma
           end
 
           def render_number(number, cover)
-            doc << paragraph(number, :commentary_number)
+            doc << number_paragraph(number, :commentary_number)
             identifier = cover&.identical_standard_identifier.to_s.strip
-            idt = "（#{format_year(identifier)}）" unless identifier.empty?
-            doc << paragraph(idt, :commentary_idt)
+            idt = "（#{identifier}）" unless identifier.empty?
+            doc << number_paragraph(idt, :commentary_idt)
           end
 
           def standard_number(field, cover)
@@ -46,11 +46,25 @@ module Metanorma
             number = Metanorma::Document::PlainText.call(field) if field
             return if number.to_s.empty?
 
-            "JIS #{format_year(number).delete_prefix('JIS ')}"
+            "JIS #{number.delete_prefix('JIS ')}"
           end
 
-          def format_year(number)
-            number.sub(/\s*[:：]\s*(?=\d{4}\z)/, "：")
+          # JDT raises the separator and year but keeps IDT parentheses plain.
+          def number_paragraph(number, style)
+            year = number&.match(/\s*[:：]\s*(\d{4})(?=）?\z)/)
+            return paragraph(number, style) unless year
+
+            para = paragraph(year.pre_match, style)
+            para << effective_year(year[1])
+            para << build_run(year.post_match) unless year.post_match.empty?
+            para
+          end
+
+          def effective_year(year)
+            run = build_run("：#{year}")
+            style = resolver.lookup(:commentary_effective_year)
+            run.character_style(style) if style
+            run
           end
 
           # Presentation XML already includes the standard number and name.

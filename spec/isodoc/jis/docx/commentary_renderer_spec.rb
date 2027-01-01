@@ -17,13 +17,30 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     end
   end
 
-  def paragraphs(document)
-    styles = document.styles_configuration.styles.to_h do |style|
+  def style_names(document)
+    document.styles_configuration.styles.to_h do |style|
       [style.styleId, style.name&.val]
     end
+  end
+
+  def paragraphs(document)
+    styles = style_names(document)
     document.body.paragraphs.map do |para|
       [para.text, styles[para.style&.value]]
     end
+  end
+
+  def number_runs(document, paragraph_style)
+    styles = style_names(document)
+    number = document.body.paragraphs.find do |para|
+      styles[para.style&.value] == paragraph_style
+    end
+    number.runs.map { |run| [run.text_string, run_style(run, styles)] }
+  end
+
+  def run_style(run, styles)
+    id = run.properties&.style&.value
+    styles.fetch(id) if id
   end
 
   def source
@@ -94,6 +111,12 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
     document = render(adopted_source("identical", iso_standard))
     expect(paragraphs(document).last(8))
       .to eq(expected_commentary("試験規格", "（ISO 60707：2001）"))
+  end
+
+  it "styles only the colon and year inside the IDT parentheses" do
+    document = render(adopted_source("identical", iso_standard))
+    expect(number_runs(document, "解説＿IDT番号"))
+      .to eq([["（ISO 60707", nil], ["：2001", "解説＿発効年"], ["）", nil]])
   end
 
   it "leaves 解説＿IDT番号 blank for a modified adoption" do
@@ -171,7 +194,7 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
   end
 
   context "with commentary converted from AsciiDoc" do
-    attr_reader :lines, :headings
+    attr_reader :lines, :headings, :standard_number_runs
 
     # Share the saved DOCX snapshot across the pipeline assertions.
     # rubocop:disable-next RSpec/BeforeAfterAll
@@ -183,12 +206,18 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::CommentaryRenderer do
           .convert(path, semantic, true)
         document = render(xml) { |output| @headings = saved_headings(output) }
         @lines = paragraphs(document)
+        @standard_number_runs = number_runs(document, "解説＿規格番号")
       end
     end
 
     it "prints the part and year with the JDT full-width separator" do
       expect(lines.select { |_, style| style == "解説＿規格番号" })
         .to eq([["JIS 1234-1：2026", "解説＿規格番号"]])
+    end
+
+    it "styles the effective year separately from the JIS number and part" do
+      expect(standard_number_runs)
+        .to eq([["JIS 1234-1", nil], ["：2026", "解説＿発効年"]])
     end
 
     it "separates body, annex and commentary clause numbers with Word tabs" do

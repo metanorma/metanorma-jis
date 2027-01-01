@@ -116,7 +116,7 @@ RSpec.describe "JDT2019 DOCX sections", type: :feature do
     expect(sections.size).to eq(8)
     expect(cover_order.map(&:first)).to match(cover_openings)
     expect(content_order).to eq(["まえがき", "|", "Scope", "Annex", "|",
-                                 "JIS Z 1234：2026", "解　説", "|", "索引", "|"])
+                                 "JIS Z 1234", "：2026", "解　説", "|", "索引", "|"])
     expect(body.xpath(".//w:br")).to be_empty
   end
 
