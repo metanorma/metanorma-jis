@@ -122,6 +122,20 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       end
     end
 
+    def entry_lines
+      styled_paragraphs.filter_map do |para, name|
+        next unless name.start_with?("索引用語")
+
+        para.xpath("w:r/w:t | w:r/w:tab | w:fldSimple").map do |node|
+          case node.name
+          when "tab" then "\t"
+          when "fldSimple" then node["w:instr"].split.first
+          else node.text
+          end
+        end.join
+      end
+    end
+
     it "uses the JDT title and term styles without list markers" do
       expected = expected_index.values_at(0, 1, 2, 4, 5)
       expected[2] = ["圧力,あつりょく", "索引用語（日本語）"]
@@ -134,6 +148,19 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       expect(targets.size).to eq(2)
       expect(fields.select { |f| f.first == "PAGEREF" })
         .to match_array(targets.map { |name| ["PAGEREF", name] })
+    end
+
+    context "with repeated primary and secondary terms" do
+      let(:source) do
+        terms = "((圧力)) (((圧力,絶対))) ((Pressure))"
+        presentation_index("#{terms}\n\n== B\n\n#{terms}\n\n== C\n\n#{terms}")
+      end
+
+      it "puts separators only between the page fields after the tab" do
+        expect(entry_lines).to eq(%w[圧力 絶対 Pressure].map do |term|
+          "#{term}\tPAGEREF, PAGEREF, PAGEREF"
+        end)
+      end
     end
 
     context "with secondary and tertiary terms" do
@@ -202,6 +229,14 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
           ["Alpha, 参照 Beta", "索引用語（英語）"],
           ["Gamma, 追加参照 Delta", "索引用語（英語）"],
         )
+      end
+    end
+
+    context "with a page reference and a see also reference" do
+      let(:source) { presentation_index("((圧力)) index:also[圧力,温度] ((温度))") }
+
+      it "keeps a single separator before the see also label" do
+        expect(entry_lines).to include("圧力, 追加参照 温度\tPAGEREF")
       end
     end
   end

@@ -50,27 +50,34 @@ module Metanorma
             render_terms(*terms.partition(&:japanese?))
           end
 
-          # Presentation XML appends a comma and a page xref to the term.
-          # Its semx copy contains the clause label, not a paginated locator.
+          # The semx copy of a page xref displays a clause label. Word
+          # calculates the page number from its target instead.
           def entry(item)
             refs = item.semx.flat_map(&:fmt_xref)
             targets = (refs.empty? ? item.xref : refs).map(&:target)
             children = item.unordered_lists.flat_map(&:listitem)
-            Entry.new(term_content(item, targets), targets, children)
+            Entry.new(term_content(item), targets, children)
           end
 
-          def term_content(item, targets)
-            term = item.each_mixed_content.reject { |part| non_term?(part) }
-            if targets.any? && term.last.is_a?(String)
-              term[-1] = term.last.sub(/[,，[:space:]]+\z/, "")
+          # Each page xref has its own leading separator. Leave commas in
+          # the headword and before a following see-also label intact.
+          def term_content(item)
+            item.each_mixed_content.with_object([]) do |part, term|
+              next if part.is_a?(Inline::FmtNameElement)
+              next if part.is_a?(Lists::UnorderedList)
+
+              if page_reference?(part)
+                next unless term.last.is_a?(String)
+
+                term[-1] = term.last.sub(/[,，][[:space:]]*\z/, "")
+              else
+                term << part
+              end
             end
-            term
           end
 
-          def non_term?(part)
-            part.is_a?(Inline::FmtNameElement) ||
-              part.is_a?(Lists::UnorderedList) ||
-              part.is_a?(Inline::XrefElement) ||
+          def page_reference?(part)
+            part.is_a?(Inline::XrefElement) ||
               (part.is_a?(Inline::SemxElement) && part.element_attr == "xref")
           end
 
