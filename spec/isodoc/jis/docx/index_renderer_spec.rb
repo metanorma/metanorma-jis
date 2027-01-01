@@ -90,12 +90,12 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
     expect(column_layout).to eq([heading, entries, heading, entries])
   end
 
-  def presentation_index
+  def presentation_index(terms)
     semantic = Asciidoctor.convert(<<~ADOC, *OPTIONS)
       #{ASCIIDOC_BLANK_HDR}
       == 適用範囲
 
-      ((圧力,あつりょく)) ((Pressure))
+      #{terms}
 
       [index]
       == Index
@@ -105,13 +105,19 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
   end
 
   context "with the AsciiDoc presentation index" do
-    let(:source) { presentation_index }
+    let(:source) { presentation_index("((圧力,あつりょく)) ((Pressure))") }
 
-    def styled_terms
+    def styled_paragraphs
       body.xpath("w:p").filter_map do |para|
         name = styles[para.at_xpath("w:pPr/w:pStyle")&.[]("w:val")]
         next unless name&.start_with?("索引用語", "用語索引見出し")
 
+        [para, name]
+      end
+    end
+
+    def styled_terms
+      styled_paragraphs.map do |para, name|
         [para.xpath("w:r/w:t").map(&:text).join.strip, name]
       end
     end
@@ -128,6 +134,75 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       expect(targets.size).to eq(2)
       expect(fields.select { |f| f.first == "PAGEREF" })
         .to match_array(targets.map { |name| ["PAGEREF", name] })
+    end
+
+    context "with secondary and tertiary terms" do
+      let(:source) do
+        presentation_index(<<~ADOC)
+          本文 (((圧力,絶対圧力))) (((圧力,ゲージ圧力))) (((Pressure, absolute, detail)))
+        ADOC
+      end
+
+      def nested_entries
+        styled_paragraphs.filter_map do |para, name|
+          next unless name.start_with?("索引用語")
+
+          fields = para.xpath("w:fldSimple").map { |f| f["w:instr"].split }
+          [para.xpath("w:r/w:t").map(&:text).join.strip, fields]
+        end
+      end
+
+      def expected_entries
+        refs = body.xpath(".//w:bookmarkStart").map do |bookmark|
+          ["PAGEREF", bookmark["w:name"]]
+        end
+        [
+          ["圧力", []],
+          ["ゲージ圧力", [refs.fetch(1)]],
+          ["絶対圧力", [refs.fetch(0)]],
+          ["Pressure", []],
+          ["absolute", []],
+          ["detail", [refs.fetch(2)]],
+        ]
+      end
+
+      it "keeps each child under its parent with its own page reference" do
+        expect(nested_entries).to eq(expected_entries)
+      end
+    end
+
+    context "with formatted terms" do
+      let(:source) do
+        presentation_index("((_italic term_)) ((H~2~O)) ((m^2^))")
+      end
+
+      def formatted_text(path)
+        styled_paragraphs.flat_map do |para, _|
+          para.xpath("w:r[w:rPr/#{path}]/w:t").map(&:text)
+        end
+      end
+
+      it "keeps italics, subscripts and superscripts", :aggregate_failures do
+        expect(styled_terms.map(&:first)).to include("italic term", "H2O", "m2")
+        expect(formatted_text("w:i")).to eq(["italic term"])
+        expect(formatted_text("w:vertAlign[@w:val='subscript']")).to eq(["2"])
+        expect(formatted_text("w:vertAlign[@w:val='superscript']")).to eq(["2"])
+      end
+    end
+
+    context "with see and see also references" do
+      let(:source) do
+        presentation_index(<<~ADOC)
+          Alpha index:see[Alpha,Beta] and index:also[Gamma,Delta] text ((Beta))
+        ADOC
+      end
+
+      it "keeps the Japanese reference labels between the English terms" do
+        expect(styled_terms).to include(
+          ["Alpha, 参照 Beta", "索引用語（英語）"],
+          ["Gamma, 追加参照 Delta", "索引用語（英語）"],
+        )
+      end
     end
   end
 

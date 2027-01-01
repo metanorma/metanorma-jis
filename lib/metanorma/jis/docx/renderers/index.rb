@@ -7,9 +7,15 @@ module Metanorma
         class IndexRenderer < ClauseRenderer
           Wml = Uniword::Wordprocessingml
 
-          Entry = Data.define(:term, :targets) do
+          Inline = Metanorma::Document::Components::Inline
+          Lists = Metanorma::Document::Components::Lists
+
+          Entry = Data.define(:term, :targets, :children) do
             def japanese?
-              term.match?(/[\p{Hiragana}\p{Katakana}\p{Han}]/)
+              # A Japanese see/see-also label can follow a Latin headword.
+              text = Metanorma::Document::PlainText.call(term)
+              headword = text.partition(/[,，]\s/).first
+              headword.match?(/[\p{Hiragana}\p{Katakana}\p{Han}]/)
             end
           end
 
@@ -31,7 +37,7 @@ module Metanorma
 
           def render_blocks(node)
             child_blocks(node).each do |block|
-              if block.is_a?(Metanorma::Document::Components::Lists::UnorderedList)
+              if block.is_a?(Lists::UnorderedList)
                 render_list(block)
               else
                 registry.render(block)
@@ -47,11 +53,25 @@ module Metanorma
           # Presentation XML appends a comma and a page xref to the term.
           # Its semx copy contains the clause label, not a paginated locator.
           def entry(item)
-            term = item.each_mixed_content.grep(String).join.strip
             refs = item.semx.flat_map(&:fmt_xref)
             targets = (refs.empty? ? item.xref : refs).map(&:target)
-            term = term.sub(/[,，[:space:]]+\z/, "") if targets.any?
-            Entry.new(term, targets)
+            children = item.unordered_lists.flat_map(&:listitem)
+            Entry.new(term_content(item, targets), targets, children)
+          end
+
+          def term_content(item, targets)
+            term = item.each_mixed_content.reject { |part| non_term?(part) }
+            if targets.any? && term.last.is_a?(String)
+              term[-1] = term.last.sub(/[,，[:space:]]+\z/, "")
+            end
+            term
+          end
+
+          def non_term?(part)
+            part.is_a?(Inline::FmtNameElement) ||
+              part.is_a?(Lists::UnorderedList) ||
+              part.is_a?(Inline::XrefElement) ||
+              (part.is_a?(Inline::SemxElement) && part.element_attr == "xref")
           end
 
           def render_terms(kana, latin)
@@ -68,12 +88,20 @@ module Metanorma
             entries.each { |term| render_entry(term, style) }
           end
 
-          def render_entry(entry, style)
-            return doc << paragraph(entry, style) if entry.is_a?(String)
+          def render_entry(term, style, depth = 0)
+            return doc << paragraph(term, style) if term.is_a?(String)
 
+            doc << entry_paragraph(term, style, depth)
+            term.children.each do |child|
+              render_entry(entry(child), style, depth + 1)
+            end
+          end
+
+          def entry_paragraph(entry, style, depth)
             para = paragraph(entry.term, style)
+            para.indent(left: depth * 360) if depth.positive?
             page_references(para, entry.targets) if entry.targets.any?
-            doc << para
+            para
           end
 
           def page_references(para, targets)
