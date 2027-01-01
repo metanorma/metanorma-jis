@@ -11,12 +11,30 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
       <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
         <sections>
           <references normative="true">
-            <bibitem><docidentifier>JIS Z 8301</docidentifier><title>規格票の様式</title></bibitem>
+            <bibitem>
+              <docidentifier type="JIS">JIS Z 8301</docidentifier>
+              <docidentifier scope="biblio-tag">JIS Z 8301</docidentifier>
+              <title>規格票の様式</title>
+            </bibitem>
+            <bibitem hidden="true">
+              <docidentifier>JIS X 0001</docidentifier>
+              <title>非表示の項目</title>
+            </bibitem>
           </references>
         </sections>
         <bibliography>
           <references normative="false">
-            <bibitem><docidentifier>ISO 9000</docidentifier><title>用語</title></bibitem>
+            <bibitem>
+              <docidentifier scope="biblio-tag">[1] ISO 9000</docidentifier>
+              <docidentifier type="ISO">ISO 9000</docidentifier>
+              <title>用語</title>
+            </bibitem>
+          </references>
+          <references normative="false" hidden="true">
+            <bibitem>
+              <docidentifier>ISO 9001</docidentifier>
+              <title>非表示の節</title>
+            </bibitem>
           </references>
         </bibliography>
       </jis-standard>
@@ -38,7 +56,13 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ReferencesRenderer do
     end
   end
 
-  it "uses 引用規格番号 and 強調 only on the respective standard numbers",
+  it "omits hidden items and entire hidden sections", :aggregate_failures do
+    texts = paragraphs.map(&:text)
+    expect(texts.count("引用規格")).to eq(2)
+    expect(texts.join).not_to match(/JIS X 0001|ISO 9001|非表示/)
+  end
+
+  it "styles each standard number once even with a biblio-tag identifier",
      :aggregate_failures do
     expect(entry_runs("JIS Z 8301"))
       .to eq([["JIS Z 8301", "afffd"], ["　", nil], ["規格票の様式", nil]])

@@ -30,11 +30,15 @@ module Metanorma
           include Base
 
           def render(node)
+            return if hidden?(node)
+
             title = build_paragraph("引用規格", style: bibliography_style_id)
             doc << title
             style = identifier_style(node)
             items = node.respond_to?(:bibitem) ? node.bibitem : node.references
-            Array(items).each { |bib| render_entry(bib, style) }
+            Array(items).each do |bib|
+              render_entry(bib, style) unless hidden?(bib)
+            end
           end
 
           private
@@ -42,17 +46,28 @@ module Metanorma
           def bibliography_style_id = resolver.lookup(:bibliography) || "aff1"
           def biblio_entry_style_id = resolver.lookup(:biblio_entry) || "af"
 
+          def hidden?(node)
+            node.respond_to?(:hidden) && node.hidden
+          end
+
           def identifier_style(node)
             normative = node.respond_to?(:normative) && node.normative
             key = normative.to_s == "true" ? :standard_number : :emphasis
             resolver.lookup(key)
           end
 
-          def number_run(bib, style)
-            identifiers = Array(bib.docidentifier).map do |item|
-              item.respond_to?(:id) ? item.id : item
+          def standard_identifier(bib)
+            identifiers = Array(bib.docidentifier).reject do |item|
+              item.respond_to?(:scope) && item.scope == "biblio-tag"
             end
-            number = build_run(identifiers.join)
+            identifiers.find do |item|
+              item.respond_to?(:primary) && item.primary
+            end || identifiers.first
+          end
+
+          def number_run(bib, style)
+            item = standard_identifier(bib)
+            number = build_run(item.respond_to?(:id) ? item.id : item)
             number.character_style(style) if style
             number
           end
