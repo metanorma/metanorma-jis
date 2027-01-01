@@ -99,11 +99,23 @@ RSpec.describe Metanorma::Jis::Docx::Adapter do
     expect(statement.text).to eq("Z 1000-1:1980を，次のように改正する。")
   end
 
-  # The JDT2019 sample also uses 序文 for its scope heading.
-  it "opens an ordinary standard with Scope and no amendment preamble" do
-    sample = body_opening(document_for(fixture("jis_sample.xml")))
-    expected = [["Scope", "affffffffa"],
-                ["This is a JIS sample document.", "af5"]]
-    expect(sample.map { |p| [p.text, p.style.value] }).to eq(expected)
+  context "with an ordinary standard" do
+    let(:document) { document_for(fixture("jis_sample.xml")) }
+
+    def styled_opening
+      opening.map { |p| [p.text, p.style.value] }
+    end
+
+    it "opens with the sample's foreword" do
+      expect(styled_opening.first(2)).to eq(
+        [["まえがき", "afff6"], ["この規格は，JIS X 0000:2026 について規定する。", "afff7"]],
+      )
+    end
+
+    it "follows the foreword with Scope and no amendment preamble" do
+      expect(styled_opening.drop(2)).to eq(
+        [["Scope", "affffffffa"], ["This is a JIS sample document.", "af5"]],
+      )
+    end
   end
 end
