@@ -78,7 +78,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
   it "matches the MOD body variant's comparison annex and table styles" do
     expected = reference_styles(template_structure("JDT_本文_MOD"),
                                 /JISと対応国際規格との対比表\z/, /\AJIS番号\z/)
-    pending "c10: implement body variants"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 

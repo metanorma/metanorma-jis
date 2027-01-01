@@ -89,8 +89,8 @@ module Metanorma
 
           # Whether anything precedes the body besides the cover, which prints
           # its own boilerplate statements.
-          def front_matter?
-            return true if foreword || introduction || preface_content?
+          def front_matter?(preface_content: preface_content?)
+            return true if foreword || introduction || preface_content
 
             !!boilerplate&.body_content?(cover: !cover.nil?)
           end

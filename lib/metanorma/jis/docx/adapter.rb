@@ -17,7 +17,7 @@ module Metanorma
         attr_reader :resolver, :template_path
 
         def initialize(template: :jis, template_path: nil)
-          @route_amendments = template_path.nil? && template == :jis
+          @auto_route = template_path.nil? && template == :jis
           @template_path = template_path || StyleMapping.template_path(template)
           @resolver = StyleResolver.new
         end
@@ -43,10 +43,9 @@ module Metanorma
               cover, fallback: "japanese-industrial-standard"
             )
           end
-          return route unless @route_amendments
+          return route unless @auto_route
 
-          @template_path =
-            cover&.amendment? ? route.body : StyleMapping.template_path
+          @template_path = BodyVariant.template_path(route&.body)
           route
         end
 
@@ -65,17 +64,19 @@ module Metanorma
         end
 
         def create_document
-          root = load_template
+          @variant = BodyVariant.new(@template_path)
+          root = load_template(@variant.base_path)
           Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
         end
 
-        def load_template
-          unless @template_path && File.exist?(@template_path)
+        def load_template(path)
+          unless path && File.exist?(path)
             raise Errors::MissingTemplateError,
-                  "template not found at #{@template_path.inspect}"
+                  "template not found at #{path.inspect}"
           end
           # Section parts and document properties belong to one conversion.
-          Uniword.load(@template_path).tap do |template|
+          Uniword.load(path).tap do |template|
+            @variant.apply_styles(template.styles_configuration)
             @resolver = resolver.for_template(template)
           end
         end
@@ -101,12 +102,15 @@ module Metanorma
         end
 
         def walk_preface(model, walker, doc, sections)
-          return unless model.front_matter?
+          renderer = Renderers::PrefaceRenderer.new(
+            doc: doc, resolver: @resolver, registry: walker.registry,
+          )
+          blocks = renderer.preface_blocks(model.preface,
+                                           contents: @variant.contents?)
+          return unless model.front_matter?(preface_content: blocks.any?)
 
           sections.start(:preface)
-          Renderers::PrefaceRenderer.new(
-            doc: doc, resolver: @resolver, registry: walker.registry,
-          ).render(model)
+          renderer.render(model, blocks: blocks)
           # PrefaceRenderer leaves a root-level introduction to the caller.
           walker.walk(model.introduction) unless model.preface&.introduction
         end
