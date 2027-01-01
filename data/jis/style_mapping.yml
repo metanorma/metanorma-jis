@@ -5,6 +5,11 @@
 # the names in the selected document's paragraph styles. The IDs below
 # in paragraph_styles use the JDT2019 body template as the reference.
 paragraph_style_names:
+  foreword: まえがき見出し
+  foreword_text: まえがき段落
+  toc_heading: 目次見出し
+  toc_page: 目次ページ
+  toc1: 目次
   body_text: 段落
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
@@ -79,6 +84,7 @@ paragraph_styles:
   toc2: a7  # 目次
   toc3: a7  # 目次
   toc_heading: ab  # 目次見出し
+  toc_page: a9  # 目次ページ
   term_num: afffffffffffffffffffffffffffffffff4  # 用語及び定義＿用語（番号）
   terms: afffffffffffffffffffffff  # 用語項目
   alt_terms: afffffffffffffffffffffff1  # 用語対応英語
@@ -99,7 +105,13 @@ paragraph_styles:
   cover_docname: affffffffffffffffd  # 表紙１＿規格名称
   cover_docname_en: affffffffffffffffff  # 表紙４＿規格名称（英語）
 
+character_style_names:
+  emphasis: 強調
+  standard_number: 引用規格番号
+
 character_styles:
+  emphasis: afffff6  # 強調
+  standard_number: affff1  # 引用規格番号
   hyperlink: afffffffffffffffffffffffffffa  # Hyperlink
   footnote_reference: affffffffffffffffffffffffffffd  # footnote reference
   inline_code: afffffffffffffffffffffffffffffd  # 書式なし (文字)

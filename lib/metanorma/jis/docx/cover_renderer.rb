@@ -15,20 +15,34 @@ module Metanorma
           @inline = InlineRenderer.new(resolver)
         end
 
-        def render(cover, doc, route = nil)
+        def render(cover, doc, route = nil, boilerplate: nil)
           return unless cover
 
           route ||= TemplateRouter.route(cover)
           render_heading(doc, route.cover_title)
           layout = load_layout(route.cover_layout)
-          fields = cover_fields(cover)
-          paragraphs(layout).each do |paragraph|
-            fill_paragraph(paragraph, fields, doc.allocator)
-          end
-          layout.elements.each { |block| doc << block }
+          fill_fields(layout, cover_fields(cover), doc.allocator)
+          render_layout(doc, layout.elements, boilerplate, cover)
         end
 
         private
+
+        def render_layout(doc, blocks, boilerplate, cover)
+          return blocks.each { |block| doc << block } unless boilerplate
+
+          registry = Renderers::Registry.new(doc: doc, resolver: resolver,
+                                             language: cover.language)
+          notices = Renderers::CoverNoticesRenderer.new(
+            doc: doc, resolver: resolver, registry: registry, context: cover,
+          )
+          notices.render(boilerplate, blocks)
+        end
+
+        def fill_fields(layout, fields, allocator)
+          paragraphs(layout).each do |paragraph|
+            fill_paragraph(paragraph, fields, allocator)
+          end
+        end
 
         def load_layout(path)
           xml = File.read(path, encoding: "UTF-8")

@@ -84,7 +84,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
     expected = reference_styles(reference, /\Aまえがき\z/,
                                 /\Aこの規格は，産業標準化法に基づき/)
     rendered = actual.paragraph_styles(/\Aまえがき\z/, /\Aこの規格は，JIS X 0000/)
-    pending "c4: implement preface"
     expect(rendered.values).to eq(expected.values)
   end
 
