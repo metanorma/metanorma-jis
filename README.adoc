@@ -196,6 +196,29 @@ equivalence markers IDT/MOD/NEQ, committee metadata) are documented
 inline in the model classes
 (`lib/metanorma/jis/document/`).
 
+=== Editorial metadata attributes
+
+These document attributes populate `bibdata/ext`. All are optional.
+
+`:revision-type:`:: `establishment` (制定) or `revision` (改正)
+`:legal-route:`:: `article-11`, `article-12`, `article-14` or `article-15`
+`:association-standard:`:: association standard the JIS is based on, as
+`identifier, name`; the name is optional
+`:proposer:`:: proposer
+`:tr-ts-type:`:: `TR`, `TS type-1` or `TS type-2`
+`:competent-minister:`:: competent minister
+`:drafter:`, `:drafter-address:`, `:drafter-phone:`:: drafter of the original
+proposal
+`:patent-state:`:: `confirmed`, `unconfirmed` or `none`
+`:patent-holder:`, `:patent-holder-address:`:: patent holder; requires
+`:patent-state:`, otherwise no patent notice is written
+`:part-title-N:`, `:part-title-N-en:`:: Japanese and English titles of part _N_
+(部編成)
+
+Proposers, competent ministers, drafters and patent holders are repeated with
+the suffixes `_2`, `_3`, and so on. A further patent holder takes
+`:patent-state:`, unless it has its own `:patent-state_2:` etc.
+
 * Metanorma documentation: https://www.metanorma.com
 * JIS samples: https://github.com/metanorma/mn-samples-jis
 * JIS templates: https://github.com/metanorma/mn-templates-jis
