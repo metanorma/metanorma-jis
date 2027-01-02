@@ -48,6 +48,15 @@ module Metanorma
             end
           end
 
+          class EditionEntry < CodeEntry
+            xml do
+              element "edition"
+              namespace Namespace
+              map_attribute "language", to: :language
+              map_content to: :value
+            end
+          end
+
           class StageEntry < CodeEntry
             xml do
               element "stage"
@@ -79,11 +88,17 @@ module Metanorma
 
           class ProjectNumber < Lutaml::Model::Serializable
             attribute :amendment, :string
+            attribute :corrigendum, :string
+
+            def amendment_number
+              corrigendum || amendment
+            end
 
             xml do
               element "project-number"
               namespace Namespace
               map_attribute "amendment", to: :amendment
+              map_attribute "corrigendum", to: :corrigendum
             end
           end
 
@@ -202,6 +217,7 @@ module Metanorma
           attribute :year, :string
           attribute :copyright, Copyright
           attribute :edition, :string
+          attribute :editions, EditionEntry, collection: true
           attribute :status, Status
           attribute :stage, :string
           attribute :committee, :string
@@ -225,6 +241,10 @@ module Metanorma
 
           def year
             @year || copyright&.from
+          end
+
+          def edition
+            @edition || EditionEntry.code(editions)
           end
 
           def stage
@@ -257,7 +277,8 @@ module Metanorma
 
           def amendment_number
             project = ext&.structuredidentifier&.project_number
-            @amendment_number || project&.amendment || amendment_part(:number)
+            @amendment_number || project&.amendment_number ||
+              amendment_part(:number)
           end
 
           def valid_doctype?
@@ -298,7 +319,7 @@ module Metanorma
             map_element "docidentifier", to: :docidentifier_entries
             map_element "docnumber", to: :docnumber
             map_element "copyright", to: :copyright
-            map_element "edition", to: :edition
+            map_element "edition", to: :editions
             map_element "status", to: :status
             map_element "language", to: :language
           end

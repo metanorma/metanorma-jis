@@ -4,11 +4,11 @@ require "spec_helper"
 
 # rubocop:disable-next RSpec/SpecFilePathFormat
 RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
-  def cover_for(doctype, metadata)
+  def cover_for(doctype, metadata, extension = "")
     Metanorma::Jis::Docx::Model::Cover.from_xml(<<~XML)
       <bibdata xmlns="https://www.metanorma.org/ns/jis">
         #{metadata}
-        <ext><doctype>#{doctype}</doctype></ext>
+        <ext><doctype>#{doctype}</doctype>#{extension}</ext>
       </bibdata>
     XML
   end
@@ -44,11 +44,42 @@ RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
     XML
   end
 
+  let(:undated_base) do
+    cover_for("amendment", <<~XML)
+      <docidentifier type="JIS">X 0001/AMD 1:2031</docidentifier>
+      <copyright><from>2031</from></copyright>
+      <relation type="updates">
+        <bibitem><docidentifier type="JIS">JIS X 0001</docidentifier></bibitem>
+      </relation>
+    XML
+  end
+
+  let(:corrigendum) do
+    identifier = <<~XML
+      <structuredidentifier>
+        <project-number corrigendum="3">X 0001</project-number>
+      </structuredidentifier>
+    XML
+    cover_for("technical-corrigendum", <<~XML, identifier)
+      <docidentifier type="JIS">X 0001:2020/AMD 1:2026</docidentifier>
+    XML
+  end
+
   it "reads the main titles and publication metadata" do
     expect(standard).to have_attributes(
       title_ja: "試験方法", title_en: "Test methods", year: "2026",
       edition: "2", stage: "60", doctype: "japanese-industrial-standard"
     )
+  end
+
+  { "ja" => "第3版", "en" => "third edition" }.each do |language, label|
+    it "reads the edition number alongside its #{language} label" do
+      cover = cover_for("japanese-industrial-standard", <<~XML)
+        <edition>3</edition><edition language="#{language}">#{label}</edition>
+        <edition language="">3</edition>
+      XML
+      expect(cover.edition).to eq("3")
+    end
   end
 
   def expected_properties(code, number, year, amendment = nil)
@@ -95,6 +126,17 @@ RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
   it "recovers the base year from the amendment ID for an undated update" do
     expect(described_class.new(undated_update).to_a)
       .to eq(expected_properties("2", "X 0001", "2020", "1"))
+  end
+
+  it "omits the dated number when only the amendment has a year" do
+    properties = described_class.new(undated_base).to_a.to_h
+    expect(properties.slice("JIS_規格番号", "規格番号"))
+      .to eq("JIS_規格番号" => "JIS X 0001")
+  end
+
+  it "prefers the structured corrigendum number over the AMD suffix" do
+    expect(described_class.new(corrigendum).to_a)
+      .to eq(expected_properties("2", "X 0001", "2020", "3"))
   end
 
   { "technical-report" => %w[TR 3],

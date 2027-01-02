@@ -44,7 +44,8 @@ module IsoDoc
           return [] unless identifier
 
           number, year = identifier.delete_prefix("JIS ").split(/[:：]/, 2)
-          year = year&.delete_suffix("(E)") || @cover.year
+          year = year&.delete_suffix("(E)")
+          year ||= @cover.year unless @cover.amendment?
           properties = [["JIS_規格番号", "JIS #{number}"]]
           properties << ["規格番号", "#{number}：#{year}"] if year
           properties
