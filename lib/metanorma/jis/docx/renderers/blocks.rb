@@ -11,16 +11,12 @@ module Metanorma
         class NoteRenderer
           include Base
           def render(node)
-            para = build_paragraph("注記　#{text_of(node)}", style: note_style_id)
+            para = build_paragraph("注記　", style: note_style_id)
+            InlineRenderer.new(resolver).render(node.content, para)
             doc << para
           end
-          def note_style_id = resolver.lookup(:note) || "af"
 
-          # NoteBlock carries its paragraphs under +content+, unlike
-          # Example/Admonition/Quote which use +paragraphs+.
-          def text_of(node)
-            Array(node.content).map { |p| Array(p.text).join }.join
-          end
+          def note_style_id = resolver.lookup(:note) || "af"
         end
 
         class ExampleRenderer
