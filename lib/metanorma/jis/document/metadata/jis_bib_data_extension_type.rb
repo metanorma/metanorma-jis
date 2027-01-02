@@ -15,6 +15,8 @@ module Metanorma
         # Name, address and phone, or the plain text of the :drafter:
         # document attribute.
         attribute :drafter, [JisDrafter, :string], collection: true
+        attribute :patent, JisPatent, collection: true
+        attribute :parts, JisParts
         attribute :classification, :string
         attribute :investigative_organization_chair, :string
         attribute :investigative_committee_chair, :string
@@ -39,6 +41,8 @@ module Metanorma
           map_element "tr-ts-type", to: :tr_ts_type
           map_element "competent-minister", to: :competent_minister
           map_element "drafter", to: :drafter_elements
+          map_element "patent", to: :patent
+          map_element "parts", to: :parts
           map_element "classification", to: :classification
           map_element "investigative-organization-chair",
                       to: :investigative_organization_chair

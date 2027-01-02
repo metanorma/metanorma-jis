@@ -2,7 +2,6 @@ require "spec_helper"
 
 RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rubocop:disable RSpec/SpecFilePathFormat
   let(:parsed) { described_class.from_xml(bibdata).ext }
-  let(:extension) { Metanorma::Jis::Document::Metadata::JisBibDataExtensionType }
 
   let(:ext) do
     <<~XML
@@ -28,7 +27,35 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
         <drafter>
           <name>Second drafter</name>
         </drafter>
+        #{patents_and_parts}
       </ext>
+    XML
+  end
+
+  let(:patents_and_parts) do
+    <<~XML
+      <patent state="confirmed">
+        <holder-name>First holder</holder-name>
+        <holder-address>東京都港区三田3-13-12</holder-address>
+      </patent>
+      <patent state="unconfirmed">
+        <holder-name>Second holder</holder-name>
+        <holder-address>Second address</holder-address>
+      </patent>
+      <parts>
+        <part number="1">
+          <title-ja>第1部：一般事項</title-ja>
+          <title-en>Part 1: General</title-en>
+        </part>
+        <part number="2">
+          <title-ja>第2部：試験方法</title-ja>
+          <title-en>Part 2: Test methods</title-en>
+        </part>
+        <part number="3">
+          <title-ja>第3部：要求事項</title-ja>
+          <title-en>Part 3: Requirements</title-en>
+        </part>
+      </parts>
     XML
   end
 
@@ -53,6 +80,10 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
         </sections>
       </metanorma>
     XML
+  end
+
+  def extension
+    Metanorma::Jis::Document::Metadata::JisBibDataExtensionType
   end
 
   def grammar
@@ -99,6 +130,11 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
   it "round-trips the JIS ext elements" do
     output = described_class.from_xml(bibdata).to_xml
     expect(output).to be_xml_equivalent_to(bibdata)
+  end
+
+  it "keeps plain and structured drafters together before patent notices" do
+    xml = bibdata.sub("<drafter>", "<drafter>Plain text</drafter><drafter>")
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
   end
 
   it "keeps structured and plain-text drafters in order inside bibdata" do
@@ -153,6 +189,59 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
 
   it "accepts the JIS ext elements in jis.rng" do
     expect(schema_errors(document)).to be_empty
+  end
+
+  it "types the patent notices with their states" do
+    expect(parsed.patent.map(&:state)).to eq(%w(confirmed unconfirmed))
+  end
+
+  it "types the patent holders' names" do
+    expect(parsed.patent.map(&:holder_name))
+      .to eq(["First holder", "Second holder"])
+  end
+
+  it "types the patent holders' addresses" do
+    expect(parsed.patent.map(&:holder_address))
+      .to eq(["東京都港区三田3-13-12", "Second address"])
+  end
+
+  it "types the part list with its numbers in order" do
+    expect(parsed.parts.part.map(&:number)).to eq(%w(1 2 3))
+  end
+
+  it "types the Japanese part titles" do
+    expect(parsed.parts.part.map(&:title_ja))
+      .to eq(%w(第1部：一般事項 第2部：試験方法 第3部：要求事項))
+  end
+
+  it "types the English part titles" do
+    expect(parsed.parts.part.map(&:title_en))
+      .to eq(["Part 1: General", "Part 2: Test methods",
+              "Part 3: Requirements"])
+  end
+
+  it "round-trips both patent notices and the three-part list" do
+    xml = bibdata.sub(ext, "<ext>#{patents_and_parts}</ext>\n")
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
+  it "round-trips a patent notice stating there is no patent" do
+    xml = bibdata.sub(ext, %(<ext><patent state="none"/></ext>\n))
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
+  it "rejects a part with a missing or empty number in jis.rng" do
+    ["", %( number="")].each do |number|
+      xml = document.sub(%( number="2"), number)
+      expect(schema_errors(xml)).not_to be_empty
+    end
+  end
+
+  it "enumerates the patent states in the grammar" do
+    path = "//r:element[@name='patent']/r:attribute/r:choice/r:value"
+    declared = grammar.xpath(path,
+                             "r" => "http://relaxng.org/ns/structure/1.0")
+    expect(declared.map(&:text)).to eq(%w(confirmed unconfirmed none))
   end
 
   # leptris does not enforce RELAX NG <value> choices, so check the

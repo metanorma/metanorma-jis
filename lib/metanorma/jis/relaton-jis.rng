@@ -51,6 +51,12 @@
       <zeroOrMore>
         <ref name="drafter"/>
       </zeroOrMore>
+      <zeroOrMore>
+        <ref name="patent"/>
+      </zeroOrMore>
+      <optional>
+        <ref name="parts"/>
+      </optional>
       <optional>
         <element name="classification"><text/></element>
       </optional>
@@ -138,6 +144,55 @@
           </optional>
         </group>
       </choice>
+    </element>
+  </define>
+  <define name="patent">
+    <element name="patent">
+      <a:documentation>Patent notice of the JIS; no holder is given if the state is none</a:documentation>
+      <attribute name="state">
+        <choice>
+          <value>confirmed</value>
+          <value>unconfirmed</value>
+          <value>none</value>
+        </choice>
+      </attribute>
+      <optional>
+        <element name="holder-name">
+          <text/>
+        </element>
+      </optional>
+      <optional>
+        <element name="holder-address">
+          <text/>
+        </element>
+      </optional>
+    </element>
+  </define>
+  <define name="parts">
+    <element name="parts">
+      <a:documentation>Part list (部編成) of a multi-part JIS</a:documentation>
+      <oneOrMore>
+        <ref name="part"/>
+      </oneOrMore>
+    </element>
+  </define>
+  <define name="part">
+    <element name="part">
+      <attribute name="number">
+        <data type="token">
+          <param name="minLength">1</param>
+        </data>
+      </attribute>
+      <optional>
+        <element name="title-ja">
+          <text/>
+        </element>
+      </optional>
+      <optional>
+        <element name="title-en">
+          <text/>
+        </element>
+      </optional>
     </element>
   </define>
   <define name="documentnumber">
