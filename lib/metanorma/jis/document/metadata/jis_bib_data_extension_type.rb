@@ -20,6 +20,14 @@ module Metanorma
         attribute :investigative_committee_chair, :string
         attribute :same_year_revision, :boolean
 
+        # Lutaml omits nested union collections when writing bibdata XML.
+        # Only XML needs the typed view of the public drafter collection.
+        attribute :drafter_elements, JisDrafter, collection: true
+        fields = attributes.keys - [:drafter_elements]
+        key_value do
+          fields.each { |field| map field.to_s, to: field }
+        end
+
         xml do
           element "ext"
           ordered
@@ -30,7 +38,7 @@ module Metanorma
           map_element "proposer", to: :proposer
           map_element "tr-ts-type", to: :tr_ts_type
           map_element "competent-minister", to: :competent_minister
-          map_element "drafter", to: :drafter
+          map_element "drafter", to: :drafter_elements
           map_element "classification", to: :classification
           map_element "investigative-organization-chair",
                       to: :investigative_organization_chair
@@ -51,6 +59,14 @@ module Metanorma
 
         def drafter
           text_or_list(@drafter)
+        end
+
+        def drafter_elements
+          @drafter&.map { |value| JisDrafter.cast(value) }
+        end
+
+        def drafter_elements=(values)
+          self.drafter = values.map(&:value) if values
         end
 
         private

@@ -31,7 +31,8 @@ module Metanorma
 
           def display_order(blocks)
             ordered = blocks.all? do |block|
-              block.respond_to?(:displayorder) && block.displayorder
+              block.is_a?(Lutaml::Model::Serializable) &&
+                block.class.attributes.key?(:displayorder) && block.displayorder
             end
 
             ordered ? blocks.sort_by(&:displayorder) : blocks

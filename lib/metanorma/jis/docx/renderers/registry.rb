@@ -28,11 +28,16 @@ module Metanorma
             "Metanorma::Document::Components::AncillaryBlocks::SourcecodeBlock" => :SourcecodeRenderer,
           }.freeze
 
+          ReferencesSection =
+            Metanorma::Standoc::Document::Sections::StandardReferencesSection
+
           SECTION_RENDERERS = {
             "Metanorma::Jis::Docx::Model::Sections::JisSections" => :SectionsRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisCommentarySection" => :CommentaryRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisIndexSection" => :IndexRenderer,
             "Metanorma::Document::Components::Sections::ReferencesSection" => :ReferencesRenderer,
+            ReferencesSection.name => :ReferencesRenderer,
+            Model::Sections::JisReferencesSection.name => :ReferencesRenderer,
           }.freeze
 
           # IsoDocument can be an alias for Iso::Document. Use the same
@@ -61,7 +66,7 @@ module Metanorma
           end
 
           def render(node, **)
-            renderer_symbol = lookup(node.class.name)
+            renderer_symbol = lookup(node)
             return nil unless renderer_symbol
 
             @instances[renderer_symbol] ||= build_renderer(renderer_symbol)
@@ -70,7 +75,12 @@ module Metanorma
 
           private
 
-          def lookup(class_name)
+          def lookup(node)
+            if node.is_a?(Model::Sections::JisAnnexSection) && node.commentary
+              return :CommentaryRenderer
+            end
+
+            class_name = node.class.name
             BLOCK_RENDERERS[class_name] ||
               SECTION_RENDERERS[class_name] ||
               CLAUSE_RENDERERS[class_name] ||

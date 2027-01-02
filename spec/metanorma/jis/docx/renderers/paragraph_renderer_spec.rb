@@ -25,6 +25,14 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
     expect(render("<p><strong><tt>x</tt></strong></p>").text).to eq("x")
   end
 
+  it "renders LaTeX and displayed stems between words" do
+    para = render(<<~XML.delete("\n"))
+      <p>Let <stem><latexmath>x^2</latexmath></stem>
+       equal <fmt-stem><semx element="stem">y</semx></fmt-stem>.</p>
+    XML
+    expect(para.text).to eq("Let x^2 equal y.")
+  end
+
   def references_xml
     <<~XML.delete("\n")
       <p>See <xref target="c1" id="x">this clause</xref>

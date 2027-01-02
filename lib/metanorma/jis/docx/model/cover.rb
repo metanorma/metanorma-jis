@@ -203,6 +203,13 @@ module Metanorma
             adoption_relations.filter_map(&:adoption_degree).first
           end
 
+          def identical_standard_identifier
+            relation = adoption_relations.find do |rel|
+              rel.adoption_degree == :idt
+            end
+            relation&.bibitem&.docidentifier
+          end
+
           def parent_docidentifier
             return @parent_docidentifier if @parent_docidentifier
 

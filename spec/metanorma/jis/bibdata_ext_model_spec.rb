@@ -2,6 +2,7 @@ require "spec_helper"
 
 RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rubocop:disable RSpec/SpecFilePathFormat
   let(:parsed) { described_class.from_xml(bibdata).ext }
+  let(:extension) { Metanorma::Jis::Document::Metadata::JisBibDataExtensionType }
 
   let(:ext) do
     <<~XML
@@ -100,12 +101,54 @@ RSpec.describe Metanorma::Jis::Document::Metadata::JisBibliographicItem do # rub
     expect(output).to be_xml_equivalent_to(bibdata)
   end
 
+  it "keeps structured and plain-text drafters in order inside bibdata" do
+    xml = '<bibdata type="standard"><ext>' \
+          "<drafter><name>Committee</name><phone>123</phone></drafter>" \
+          "<drafter>Secretariat</drafter></ext></bibdata>"
+    expect(described_class.from_xml(xml).to_xml).to be_xml_equivalent_to(xml)
+  end
+
   it "writes single plain-text values set on the model" do
     ext = parsed.class.new(proposer: "P", competent_minister: "M", drafter: "D")
     expect(ext.to_xml).to be_xml_equivalent_to(
       "<ext><proposer>P</proposer>" \
       "<competent-minister>M</competent-minister><drafter>D</drafter></ext>",
     )
+  end
+
+  it "leaves absent editorial fields nil for cover fallbacks" do
+    empty = extension.from_xml("<ext/>")
+    expect(empty).to have_attributes(drafter: nil, proposer: nil,
+                                     competent_minister: nil)
+  end
+
+  it "discards indentation around drafter details", :aggregate_failures do
+    xml = "<ext>\n  <drafter>\n    <name>C</name>\n  </drafter>\n</ext>"
+    model = extension.from_xml(xml)
+    expect(model.to_hash).to eq("drafter" => [{ "name" => "C" }])
+    expect(extension.from_yaml(model.to_yaml).to_xml)
+      .to be_xml_equivalent_to("<ext><drafter><name>C</name></drafter></ext>")
+  end
+
+  it "retains a drafter's contact details without a name" do
+    xml = "<ext><drafter><address>A</address><phone>1</phone></drafter></ext>"
+    expect(extension.from_xml(xml).drafter)
+      .to match([have_attributes(address: "A", phone: "1")])
+  end
+
+  it "reads and writes the singular drafter key", :aggregate_failures do
+    model = extension.from_yaml("drafter:\n- name: N\n")
+    expect(model.to_xml)
+      .to be_xml_equivalent_to("<ext><drafter><name>N</name></drafter></ext>")
+    expect(model.to_hash).to eq("drafter" => [{ "name" => "N" }])
+  end
+
+  it "preserves a plain-text drafter in YAML and hashes", :aggregate_failures do
+    model = extension.from_yaml("drafter: D\n")
+    expect(model.drafter).to eq("D")
+    expect(model.to_hash).to eq("drafter" => ["D"])
+    expect(model.to_xml)
+      .to be_xml_equivalent_to("<ext><drafter>D</drafter></ext>")
   end
 
   it "accepts the JIS ext elements in jis.rng" do

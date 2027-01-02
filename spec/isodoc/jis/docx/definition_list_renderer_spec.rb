@@ -75,8 +75,28 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
     expect(terms.first.runs.last.properties.italic.value).to be(true)
   end
 
-  it "preserves strong text in the definition" do
-    expect(bodies.first.first.runs.last.properties.bold.value).to be(true)
+  it "applies 強調 only to the strong text in the definition" do
+    runs = bodies.first.first.runs
+    expect(runs.map { |run| [run.text_string, run.properties&.style&.value] })
+      .to eq([["Half the ", nil], ["diameter", resolver.lookup(:emphasis)]])
+  end
+
+  it "leaves the weight of strong text to the character style" do
+    expect(bodies.first.first.runs.last.properties.bold).to be_nil
+  end
+
+  context "with a definition built without XML element order" do
+    let(:list) do
+      lists = Metanorma::Document::Components::Lists
+      paragraph = Metanorma::Document::Components::Paragraphs::ParagraphBlock
+      term = lists::DtElement.new(content: ["r"])
+      body = lists::DdElement.new(p: [paragraph.new(text: ["radius"])])
+      lists::DefinitionList.new(dt: [term], dd: [body])
+    end
+
+    it "reads the term content and definition paragraphs" do
+      expect(table.rows.first.cells.map(&:text)).to eq(%w[r radius])
+    end
   end
 
   context "with inline content and paragraphs in the same definition" do
@@ -415,10 +435,11 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::DefinitionListRenderer do # rubo
       expect(terms.first.text).to eq("bold-italic")
     end
 
-    it "keeps both bold and italic on the term" do
-      style = terms.first.runs.first.properties
-      expect(style).to have_attributes(bold: have_attributes(value: true),
-                                       italic: have_attributes(value: true))
+    it "keeps both 強調 and italic on the term" do
+      expect(terms.first.runs.first.properties).to have_attributes(
+        style: have_attributes(value: resolver.lookup(:emphasis)),
+        italic: have_attributes(value: true), bold: nil
+      )
     end
 
     it "preserves the subscript inside emphasis" do

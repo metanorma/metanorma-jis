@@ -12,6 +12,7 @@ module Metanorma
           # clauses so DOCX child mappings apply throughout the body.
           class JisSections < Metanorma::IsoDocument::Sections::IsoSections
             attribute :clause, JisClauseSection, collection: true
+            attribute :references, JisReferencesSection, collection: true
 
             xml do
               element "sections"
