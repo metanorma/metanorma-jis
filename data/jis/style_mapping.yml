@@ -14,6 +14,10 @@ paragraph_style_names:
   body_text_noindent: 字下げなし段落
   group_heading: くくり見出し
   layout_spacer: レイアウト調整用
+  commentary_number: 解説＿規格番号
+  commentary_idt: 解説＿IDT番号
+  commentary_title: 解説＿規格名称
+  annex_clause1: 箇条１
   # jis_sample uses 序文 for the scope and other top-level headings.
   heading1: 序文
   heading2: 箇条２
@@ -108,10 +112,12 @@ paragraph_styles:
 character_style_names:
   emphasis: 強調
   standard_number: 引用規格番号
+  commentary_effective_year: 解説＿発効年
 
 character_styles:
   emphasis: afffff6  # 強調
   standard_number: affff1  # 引用規格番号
+  commentary_effective_year: affffc  # 解説＿発効年
   hyperlink: afffffffffffffffffffffffffffa  # Hyperlink
   footnote_reference: affffffffffffffffffffffffffffd  # footnote reference
   inline_code: afffffffffffffffffffffffffffffd  # 書式なし (文字)

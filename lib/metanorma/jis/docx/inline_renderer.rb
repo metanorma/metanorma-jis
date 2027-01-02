@@ -41,6 +41,7 @@ module Metanorma
           case node
           when String then add_text_run(para, node, formats)
           when Array then render_children(node, para, formats)
+          when Inline::TabElement then para << tab_run
           when Metanorma::Document::Components::IdElements::Bookmark
             add_bookmark(para, node)
           else
@@ -49,6 +50,12 @@ module Metanorma
         end
 
         private
+
+        def tab_run
+          Uniword::Wordprocessingml::Run.new(
+            tab: Uniword::Wordprocessingml::Tab.new,
+          )
+        end
 
         def add_bookmark(para, bookmark)
           # Only document-backed paragraphs can allocate unique bookmark IDs.

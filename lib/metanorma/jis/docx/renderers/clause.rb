@@ -16,10 +16,11 @@ module Metanorma
           end
 
           def render_title(node, level)
-            title_text = extract_title(node)
-            return if title_text.nil? || title_text.empty?
+            title = node.fmt_title || node.title
+            return unless title
 
-            doc << build_paragraph(title_text, style: heading_style_id(level))
+            heading = paragraph(title, heading_style(level))
+            doc << heading unless heading.model.text.empty?
           end
 
           def render_children(node, level)
@@ -64,25 +65,17 @@ module Metanorma
             end
           end
 
-          def extract_title(node)
-            fmt_title = node.fmt_title
-            return Array(fmt_title.text).join if fmt_title
-
-            title = node.title
-            title ? Array(title.text).join : nil
-          end
-
-          def heading_style_id(level)
-            resolver.paragraph_style("heading#{[level, 9].min}")
+          def heading_style(level)
+            "heading#{[level, 9].min}"
           end
         end
 
         # JisAnnexSection reuses ClauseRenderer logic but uses
         # the annex heading style for top-level annexes.
         class AnnexRenderer < ClauseRenderer
-          def heading_style_id(level)
-            return resolver.paragraph_style(:annex) if level == 1
-            return resolver.paragraph_style(:annex_clause1) if level == 2
+          def heading_style(level)
+            return :annex if level == 1
+            return :annex_clause1 if level == 2
 
             super(level - 1)
           end

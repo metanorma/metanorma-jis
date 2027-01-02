@@ -4,6 +4,7 @@ SimpleCov.start do
 end
 
 require "bundler/setup"
+require "tmpdir"
 
 # Keep Moxml on Leptris (leptris#1559). Specs also use Nokogiri directly
 # to inspect generated XML and HTML.
@@ -23,6 +24,13 @@ Canon::Config.instance.profile = :metanorma
 require "isodoc/spec_helpers/canon_html_input_guard"
 
 RSpec.configure do |config|
+  # These conversions write test.* and validation diagnostics relative to
+  # the working directory. Keep both out of the gem's source tree.
+  conversion_specs = %r{spec/metanorma/(?:base|processor)_spec\.rb\z}
+  config.around(:example, file_path: conversion_specs) do |example|
+    Dir.mktmpdir { |dir| Dir.chdir(dir) { example.run } }
+  end
+
   # Enable flags like --only-failures and --next-failure
   config.example_status_persistence_file_path = ".rspec_status"
 
