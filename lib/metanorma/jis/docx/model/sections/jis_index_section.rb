@@ -7,12 +7,46 @@ module Metanorma
     module Docx
       module Model
         module Sections
-          # JIS dual-alphabet index — かな (Japanese syllabary) + Latin.
-          # Two child groups, one per alphabet. The Adapter's IndexRenderer
-          # emits both groups with distinct headings.
-          #
-          # Validation: at most one of each group; either may be absent.
-          class JisIndexSection < Lutaml::Model::Serializable
+          # Presentation indexsect carries a clause's title and list blocks.
+          # The older index form supplies pre-grouped terms instead.
+          class JisIndexSection < JisClauseSection
+            # Index xrefs carry a range endpoint that ordinary xrefs omit.
+            class PageReference < Metanorma::Document::Components::Inline::XrefElement
+              attribute :to, :string
+
+              xml do
+                element "xref"
+                map_attribute "to", to: :to
+              end
+            end
+
+            class IndexList < Metanorma::Document::Components::Lists::UnorderedList
+              class Item < Metanorma::Document::Components::Lists::ListItem
+                attribute :xref, PageReference, collection: true
+                attribute :unordered_lists, IndexList, collection: true
+
+                xml do
+                  element "li"
+                  mixed_content
+                  map_element "xref", to: :xref
+                end
+
+                def page_targets
+                  return xref.map { |ref| [ref.target, ref.to] } if xref.any?
+
+                  semx.flat_map(&:fmt_xref).map { |ref| [ref.target] }
+                end
+              end
+
+              attribute :listitem, Item, collection: true
+
+              xml do
+                element "ul"
+                ordered
+              end
+            end
+
+            attribute :unordered_lists, IndexList, collection: true
             attribute :kana_index, :string, collection: true
             attribute :latin_index, :string, collection: true
 

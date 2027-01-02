@@ -11,6 +11,7 @@ module Metanorma
       # down to each text run, including text inside presentation wrappers.
       class InlineRenderer
         Inline = Metanorma::Document::Components::Inline
+        Wml = Uniword::Wordprocessingml
         TextElements = Metanorma::Document::Components::TextElements
         FORMATS = {
           Inline::EmRawElement => :italic,
@@ -31,8 +32,9 @@ module Metanorma
 
         attr_reader :resolver
 
-        def initialize(resolver)
+        def initialize(resolver, footnotes: nil)
           @resolver = resolver
+          @footnotes = Array(footnotes&.fmt_fn_body).to_h { |fn| [fn.id, fn] }
         end
 
         def render(node, para, formats = [])
@@ -44,8 +46,8 @@ module Metanorma
           when Inline::TabElement then para << tab_run
           when Metanorma::Document::Components::IdElements::Bookmark
             add_bookmark(para, node)
-          else
-            render_element(node, para, formats)
+          when Inline::FnElement then footnote_bookmarks(para, node)
+          else render_element(node, para, formats)
           end
         end
 
@@ -57,6 +59,14 @@ module Metanorma
           )
         end
 
+        # Presentation XML assigns index targets to the formatted footnote
+        # body. Anchor them at the callout in the main Word document.
+        def footnote_bookmarks(para, node)
+          body = @footnotes.delete(node.target)
+          paragraphs = body&.semx&.p || node.p
+          paragraphs.flat_map(&:bookmark).each { |b| add_bookmark(para, b) }
+        end
+
         def add_bookmark(para, bookmark)
           # Only document-backed paragraphs can allocate unique bookmark IDs.
           return unless para.allocator
@@ -65,10 +75,8 @@ module Metanorma
           return if name.to_s.empty?
 
           id = para.allocator.alloc_bookmark_id
-          para << Uniword::Wordprocessingml::BookmarkStart.new(
-            id: id, name: name,
-          )
-          para << Uniword::Wordprocessingml::BookmarkEnd.new(id: id)
+          para << Wml::BookmarkStart.new(id: id, name: name)
+          para << Wml::BookmarkEnd.new(id: id)
         end
 
         def render_children(children, para, formats)

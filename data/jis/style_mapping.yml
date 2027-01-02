@@ -33,6 +33,9 @@ paragraph_style_names:
   amendment_text: 段落
   ruled_paragraph: 罫線段落
   units: 単位
+  index_heading: 用語索引見出し
+  index_kana_term: 索引用語（日本語）
+  index_latin_term: 索引用語（英語）
 
 paragraph_styles:
   title: af3  # 規格名称

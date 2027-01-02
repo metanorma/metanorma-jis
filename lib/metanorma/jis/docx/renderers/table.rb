@@ -31,33 +31,17 @@ module Metanorma
           end
 
           def render_row(table, row, header: false)
+            style = header ? :table_header : :table_body
             table.row do |row_builder|
               cells(row).each do |cell|
-                row_builder.cell do |cell_builder|
-                  render_cell_paragraph(cell, cell_builder, header: header)
-                end
+                row_builder.cell { |builder| builder << paragraph(cell, style) }
               end
             end
-          end
-
-          def render_cell_paragraph(cell, cell_builder, header:)
-            para = Uniword::Builder::ParagraphBuilder.new
-            para.style = header ? header_style_id : body_style_id
-            run = Uniword::Builder::RunBuilder.new
-            run.text(cell_text(cell))
-            para << run
-            cell_builder << para
-          end
-
-          def cell_text(cell)
-            cell.is_a?(String) ? cell : Array(cell.text).join
           end
 
           def thead_rows(node) = Array(node.thead&.tr)
           def tbody_rows(node) = Array(node.tbody&.tr)
           def cells(row) = Array(row.td) + Array(row.th)
-          def header_style_id = resolver.lookup(:table_header) || "a"
-          def body_style_id = resolver.lookup(:table_body) || "a"
         end
       end
     end

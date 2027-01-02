@@ -32,6 +32,8 @@ module Metanorma
             Metanorma::Standoc::Document::Sections::StandardReferencesSection
 
           SECTION_RENDERERS = {
+            IsoDocument::Sections::IsoTermsSection.name => :ClauseRenderer,
+            IsoDocument::Terms::IsoTerm.name => :TermRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisSections" => :SectionsRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisCommentarySection" => :CommentaryRenderer,
             "Metanorma::Jis::Docx::Model::Sections::JisIndexSection" => :IndexRenderer,
@@ -54,12 +56,15 @@ module Metanorma
             "Metanorma::Document::Components::EmptyElements::HorizontalRuleElement" => :HorizontalRuleRenderer,
           }.freeze
 
-          attr_reader :section_manager, :language
+          attr_reader :section_manager, :language, :allocator, :inline_renderer
 
-          def initialize(doc:, resolver:, language: "ja",
+          def initialize(doc:, resolver:, language: "ja", footnotes: nil,
                          section_manager: SectionManager.new(doc))
             @doc = doc
             @resolver = resolver
+            @allocator = doc.allocator
+            @inline_renderer = InlineRenderer.new(resolver,
+                                                  footnotes: footnotes)
             @language = language
             @section_manager = section_manager
             @instances = {}

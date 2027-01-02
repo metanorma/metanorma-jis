@@ -24,7 +24,7 @@ module Metanorma
             key = style_key(node, default_style)
             doc.paragraph do |para|
               para.style = resolver.paragraph_style(key)
-              inline_renderer.render(node, para)
+              registry.inline_renderer.render(node, para)
               protect_spacer(para) if key == :layout_spacer
             end
           end
@@ -43,10 +43,6 @@ module Metanorma
           def style_key(node, default_style)
             ROLE_STYLES[node.type_attr] ||
               ROLE_STYLES.fetch(node.class_attr, default_style)
-          end
-
-          def inline_renderer
-            @inline_renderer ||= InlineRenderer.new(resolver)
           end
         end
       end

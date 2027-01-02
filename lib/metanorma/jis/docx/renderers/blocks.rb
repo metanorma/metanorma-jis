@@ -10,38 +10,26 @@ module Metanorma
 
         class NoteRenderer
           include Base
-          def render(node)
-            para = build_paragraph("注記　", style: note_style_id)
-            InlineRenderer.new(resolver).render(node.content, para)
-            doc << para
-          end
 
-          def note_style_id = resolver.lookup(:note) || "af"
+          def render(node)
+            doc << paragraph(["注記　", *node.content], :note)
+          end
         end
 
         class ExampleRenderer
           include Base
+
           def render(node)
-            para = build_paragraph("例　#{text_of(node)}", style: example_style_id)
-            doc << para
-          end
-          def example_style_id = resolver.lookup(:example) || "af"
-          def text_of(node)
-            Array(node.paragraphs).map { |p| Array(p.text).join }.join
+            doc << paragraph(["例　", *node.paragraphs], :example)
           end
         end
 
         class AdmonitionRenderer
           include Base
+
           def render(node)
             label = node.type ? "#{node.type.upcase}　" : ""
-            para = build_paragraph("#{label}#{text_of(node)}",
-                                   style: admonition_style_id)
-            doc << para
-          end
-          def admonition_style_id = resolver.lookup(:admonition) || "af"
-          def text_of(node)
-            Array(node.paragraphs).map { |p| Array(p.text).join }.join
+            doc << paragraph([label, *node.paragraphs], :admonition)
           end
         end
 
@@ -98,14 +86,10 @@ module Metanorma
 
         class QuoteRenderer
           include Base
+
           def render(node)
-            Array(node.paragraphs).each do |p|
-              text = Array(p.text).join
-              para = build_paragraph(text, style: quote_style_id)
-              doc << para
-            end
+            node.paragraphs.each { |p| doc << paragraph(p, :quote) }
           end
-          def quote_style_id = resolver.lookup(:quote) || "af"
         end
 
         class DefinitionListRenderer

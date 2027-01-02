@@ -84,6 +84,7 @@ module Metanorma
           render_cover(model, doc, route)
           walker = Walker.new(doc: doc, resolver: @resolver,
                               language: model.cover&.language,
+                              footnotes: model.fmt_footnote_container,
                               section_manager: sections)
           walk_preface(model, walker, doc, sections)
           walk_body(model, doc, walker, sections)

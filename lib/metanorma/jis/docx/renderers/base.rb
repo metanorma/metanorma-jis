@@ -25,10 +25,11 @@ module Metanorma
           protected
 
           def paragraph(node, style)
-            para = Uniword::Builder::ParagraphBuilder.new
+            para = Uniword::Builder::ParagraphBuilder.new(
+              allocator: registry.allocator,
+            )
             para.style = resolver.paragraph_style(style)
-            @inline_renderer ||= InlineRenderer.new(resolver)
-            @inline_renderer.render(node, para)
+            registry.inline_renderer.render(node, para)
             para
           end
 

@@ -8,17 +8,15 @@ module Metanorma
         # dispatches its child blocks through the document's registry.
 
         class SectionsContainerRenderer < ClauseRenderer
-          CHILDREN = { "clause" => :clause,
-                       "references" => :references }.freeze
-
           def render(node)
-            order = Array(node.element_order)
-            blocks = if order.empty?
-                       unordered_blocks(node, CHILDREN)
-                     else
-                       ordered_blocks(node, order, CHILDREN)
-                     end
-            blocks.each { |block| registry.render(block) }
+            child_blocks(node).each do |section|
+              case section
+              when IsoDocument::Sections::IsoClauseSection,
+                   IsoDocument::Sections::IsoTermsSection,
+                   Registry::ReferencesSection
+                registry.render(section)
+              end
+            end
           end
         end
 
@@ -98,34 +96,36 @@ module Metanorma
           end
         end
 
-        class TermSectionRenderer
+        class TermRenderer
           include Base
-          def render(node)
-            Array(node.term).each do |term|
-              render_term(term)
-            end
+
+          # The presentation copies carry the index bookmarks. The source
+          # designations and definitions contain only their original IDs.
+          def render(term)
+            render_heading(term)
+            render_definition(term.fmt_definition)
+            term.term.each { |child| render(child) }
           end
-          def render_term(term)
-            preferred = term.preferred
-            text = preferred ? Array(preferred.text).join : ""
-            doc << build_paragraph(text, style: term_style_id)
+
+          private
+
+          def render_heading(term)
+            doc << paragraph(term.fmt_name, :term_num) if term.fmt_name
+            term.fmt_preferred.each { |name| doc << paragraph(name, :terms) }
           end
-          def term_style_id = resolver.lookup(:terms) || "af"
+
+          def render_definition(definition)
+            return unless definition
+
+            paragraphs = definition.p + definition.semx.flat_map(&:p)
+            paragraphs.each { |p| doc << paragraph(p, :term_definition) }
+          end
         end
 
         class DefinitionsRenderer
           include Base
           def render(node)
             title = build_paragraph("定義", style: heading_style_id(1))
-            doc << title
-          end
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
-        end
-
-        class IndexRenderer
-          include Base
-          def render(node)
-            title = build_paragraph("索引", style: heading_style_id(1))
             doc << title
           end
           def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"

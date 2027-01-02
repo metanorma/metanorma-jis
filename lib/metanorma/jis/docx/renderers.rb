@@ -30,12 +30,12 @@ module Metanorma
         autoload :AmendRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :CommentaryRenderer, "metanorma/jis/docx/renderers/commentary"
         autoload :DefinitionsRenderer, "metanorma/jis/docx/renderers/sections"
-        autoload :IndexRenderer, "metanorma/jis/docx/renderers/sections"
+        autoload :IndexRenderer, "metanorma/jis/docx/renderers/index"
         autoload :ReferencesRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :SectionsContainerRenderer,
                  "metanorma/jis/docx/renderers/sections"
         autoload :SectionsRenderer, "metanorma/jis/docx/renderers/sections"
-        autoload :TermSectionRenderer, "metanorma/jis/docx/renderers/sections"
+        autoload :TermRenderer, "metanorma/jis/docx/renderers/sections"
       end
     end
   end
