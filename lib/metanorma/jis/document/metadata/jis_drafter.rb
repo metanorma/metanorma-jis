@@ -10,18 +10,26 @@ module Metanorma
         attribute :address, :string
         attribute :phone, :string
 
-        xml do
-          element "drafter"
-          map_content to: :text
-          map_element "name", to: :name
-          map_element "address", to: :address
-          map_element "phone", to: :phone
+        def self.cast(value)
+          value.is_a?(String) ? new(text: value) : super
+        end
+
+        def value
+          text || self
         end
 
         # In a structured drafter, map_content captures the indentation
         # between child elements. Only plain-text drafters use that value.
         def text
           @text unless name || address || phone
+        end
+
+        xml do
+          element "drafter"
+          map_content to: :text
+          map_element "name", to: :name
+          map_element "address", to: :address
+          map_element "phone", to: :phone
         end
       end
     end

@@ -50,10 +50,11 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   end
 
   context "with the adapter's JIS template" do
+    let(:spacer) { '<p class="spacer"/>' }
     let(:xml) do
       <<~XML
         <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
-          <sections><clause><p>Before</p><p class="spacer"/><p>After</p></clause></sections>
+          <sections><clause><p>Before</p>#{spacer}<p>After</p></clause></sections>
         </jis-standard>
       XML
     end
@@ -81,6 +82,24 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
       expect(paragraphs.map(&:text)).to eq(["Before", "\u00A0", "After"])
       expect(paragraph_style_name(paragraphs[1], styles)).to eq("レイアウト調整用")
     end
+
+    context "with strong text in the spacer" do
+      let(:spacer) { '<p type="layout-spacer"><strong>Title</strong></p>' }
+
+      def character_style_name(properties, styles)
+        id = properties.at_xpath("w:rStyle/@w:val").value
+        styles.at_xpath(
+          "//w:style[@w:type='character'][@w:styleId='#{id}']/w:name/@w:val",
+        ).value
+      end
+
+      it "saves 強調 without direct bold", :aggregate_failures do
+        document, styles = saved_parts
+        properties = document.at_xpath("//w:r[w:t='Title']/w:rPr")
+        expect(character_style_name(properties, styles)).to eq("強調")
+        expect(properties.xpath("w:b")).to be_empty
+      end
+    end
   end
 
   it "keeps a protected layout spacer between body paragraphs" do
@@ -106,8 +125,8 @@ RSpec.describe Metanorma::Jis::Docx::Renderers::ParagraphRenderer do
   it "keeps inline-only content and its formatting in a layout spacer" do
     xml = '<p type="layout-spacer"><strong>Title</strong></p>'
     runs = rendered_paragraph(xml).runs
-    expect(runs.map { |run| [run.text_string, run.properties&.bold&.value] })
-      .to eq([["Title", true]])
+    expect(runs.map { |run| [run.text_string, run.properties.style.value] })
+      .to eq([["Title", resolver.lookup(:emphasis)]])
   end
 
   it "preserves a point bookmark in a spacer" do

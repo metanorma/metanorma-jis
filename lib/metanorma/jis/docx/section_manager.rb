@@ -1,5 +1,7 @@
 # frozen_string_literal: true
 
+require "uniword"
+
 module Metanorma
   module Jis
     module Docx
@@ -7,21 +9,11 @@ module Metanorma
       # sectPr closes the preceding content, and the body's sectPr describes
       # the final section.
       class SectionManager
-        SECTION_LAYOUTS = {
-          portrait: { orientation: :portrait, headers: true, footers: true },
-          landscape: { orientation: :landscape, headers: true, footers: true },
-          cover: { page_numbering: nil, headers: false, footers: false },
-          front_matter: { page_numbering: :lower_letter, headers: true,
-                          footers: true },
-          body: { page_numbering: :decimal, headers: true, footers: true },
-          commentary: { page_numbering: :decimal_restart, headers: true,
-                        footers: true },
-        }.freeze
+        ORIENTATIONS = %i[portrait landscape].freeze
+        Wml = Uniword::Wordprocessingml
 
         PAGE_WIDTH_A4 = 11_906
         PAGE_HEIGHT_A4 = 16_838
-        TEMPLATE_PROPERTIES = %i[header_references footer_references title_pg
-                                 columns doc_grid footnote_columns].freeze
         PAGE_MARGINS = {
           # JDT2023/ひな形/A4縦 blanks and data/jis/template.docx, in twips.
           portrait: { top: 1644, bottom: 1588, left: 1247, right: 1247,
@@ -31,93 +23,122 @@ module Metanorma
                        header: 0, footer: 0, gutter: 0 },
         }.freeze
 
-        def initialize(doc)
+        def initialize(doc, cover: nil)
           @doc = doc
-          @template = doc.model.body.section_properties
+          @cover = cover
+          body = doc.model.body
+          @template = body.section_properties
+          @preface = body.paragraphs.lazy.filter_map do |paragraph|
+            paragraph.properties&.section_properties
+          end.first || @template
+          @parts = SectionParts.new(doc.model, cover)
+        end
+
+        def start(layout)
+          append_break(@current) if @current
+          @standalone_body = layout == :body && !@current && !@cover
+          @current = properties(layout)
+          @orientation = nil
         end
 
         def page_break(orientation)
-          current = @orientation || :portrait
           target = orientation&.to_sym
-          return @doc.page_break unless %i[portrait landscape].include?(target)
-          return @doc.page_break if target == current
+          return @doc.page_break unless ORIENTATIONS.include?(target)
+          return @doc.page_break if target == (@orientation || :portrait)
 
-          insert_section_break(current)
+          close_before_rotation
+          @current = oriented_properties(target, @current)
+          # A rotation continues the same content past its opening page.
+          @current.title_pg = nil
           @orientation = target
         end
 
         def finish
-          return unless @orientation
-
-          layout = SECTION_LAYOUTS.fetch(@orientation)
-          @doc.model.body.section_properties = build_sect_pr(layout)
+          @doc.model.body.section_properties = @current if @current
+          @parts.fill_headers
         end
 
-        # Inserts a section break with the given layout.
-        # Binds headers/footers from the template when configured.
-        def insert_section_break(layout_key)
-          layout = SECTION_LAYOUTS[layout_key]
-          return unless layout
+        def insert_section_break(layout)
+          return append_break(cover_break_properties) if layout == :cover
 
-          para = Uniword::Builder::ParagraphBuilder.new
-          para.model.properties = Uniword::Wordprocessingml::ParagraphProperties.new(
-            section_properties: build_sect_pr(layout),
-          )
-          @doc << para
+          section = properties(layout)
+          append_break(section) if section
         end
 
         private
 
-        def build_sect_pr(layout)
-          props = template_properties
-          props.header_references.clear unless layout[:headers]
-          props.footer_references.clear unless layout[:footers]
-          props.page_numbering = page_numbering(layout[:page_numbering])
-          apply_page_setup(props, layout[:orientation])
+        # Direct callers can close a single cover. The adapter's four cover
+        # faces already include their breaks in CoverRenderer.
+        def cover_break_properties
+          props = oriented_properties(:portrait)
+          props.header_references.clear
+          props.footer_references.clear
+          props.page_margins = Wml::PageMargins.new(
+            top: 1797, bottom: 1797, left: 1440, right: 1440,
+            header: 851, footer: 992
+          )
           props
         end
 
-        def apply_page_setup(props, orientation)
-          props.page_size = page_size(orientation || :portrait)
-          props.page_margins = Uniword::Wordprocessingml::PageMargins.new(
-            **margins(orientation),
-          )
+        # A standalone landscape document uses the continuous JDT A4 blank.
+        # After front matter, retain the body's odd-page start and restart.
+        def close_before_rotation
+          if @standalone_body || !@current
+            @current = oriented_properties(:portrait)
+            @standalone_body = false
+          end
+          append_break(@current)
         end
 
-        def margins(orientation)
-          return PAGE_MARGINS.fetch(orientation) if orientation
-
-          { top: 1797, bottom: 1797, left: 1440, right: 1440,
-            header: 851, footer: 992 }
+        def append_break(section)
+          para = Uniword::Builder::ParagraphBuilder.new
+          para.model.properties = Wml::ParagraphProperties.new(
+            section_properties: section,
+          )
+          @doc << para
         end
 
-        def page_numbering(numbering)
-          return unless numbering
+        def properties(layout)
+          case layout
+          when *ORIENTATIONS then oriented_properties(layout)
+          when :preface, :front_matter then numbered(copy(@preface))
+          when :body then numbered(copy(@template))
+          when :commentary, :index then numbered(@parts.load(layout))
+          end
+        end
 
-          Uniword::Wordprocessingml::PageNumbering.new(
-            fmt: numbering == :lower_letter ? "lowerLetter" : "decimal",
-            start: numbering == :decimal_restart ? 1 : nil,
-          )
+        # The two sections of JDT_本文 use decimal page numbers. Start each
+        # sequence at one even when a separate cover precedes the preface.
+        def numbered(props)
+          props.page_numbering = Wml::PageNumbering.new(fmt: "decimal",
+                                                        start: 1)
+          props.element_order = nil
+          props
+        end
+
+        def oriented_properties(orientation, source = @template)
+          props = copy(source)
+          props.type = nil
+          props.page_numbering = nil
+          props.page_size = page_size(orientation)
+          margins = PAGE_MARGINS.fetch(orientation)
+          props.page_margins = Wml::PageMargins.new(**margins)
+          props
         end
 
         def page_size(layout)
           dimensions = [PAGE_WIDTH_A4, PAGE_HEIGHT_A4]
           dimensions.reverse! if layout == :landscape
-          Uniword::Wordprocessingml::PageSize.new(
+          Wml::PageSize.new(
             width: dimensions.first, height: dimensions.last,
             orientation: layout.to_s
           )
         end
 
-        def template_properties
-          props = Uniword::Wordprocessingml::SectionProperties.new
-          return props unless @template
+        def copy(source)
+          return Wml::SectionProperties.new unless source
 
-          copy = Uniword::Wordprocessingml::SectionProperties.from_xml(@template.to_xml)
-          TEMPLATE_PROPERTIES.each do |name|
-            props.public_send("#{name}=", copy.public_send(name))
-          end
-          props
+          Wml::SectionProperties.from_xml(source.to_xml)
         end
       end
     end

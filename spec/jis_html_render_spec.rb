@@ -2,6 +2,7 @@
 
 # Self-contained: avoids the gem spec_helper's heavier requires.
 require "bundler/setup"
+require "nokogiri"
 require "metanorma/jis/document"
 require "metanorma/jis/html"
 require "metanorma/html/generator"
@@ -69,5 +70,16 @@ type="presentation" flavor="jis">
 
   it "keeps the bibdata title when the title paragraphs are not displayed" do
     expect(middle_title_page(false)).not_to include("発明の規則")
+  end
+
+  # The cover title is an h1 inside .main-section, whose heading colour is
+  # the page ink: unreadable on the black cover without a rule of its own.
+  it "colours the cover title like the rest of the cover" do
+    model = Metanorma::Jis::Document::Root.from_xml(xml)
+    css = Nokogiri::HTML(Metanorma::Html::Generator.generate(model))
+      .css("style").text
+
+    expect(css).to include("@media screen { .title-section .cover-title " \
+                           "{ color: inherit; } }")
   end
 end

@@ -73,11 +73,13 @@ RSpec.describe "JDT2019 DOCX covers", type: :feature do
     expect(page_setup(body)[0...-1]).to eq(page_setup(template))
   end
 
+  # Each of the four cover faces closes its own section. Later breaks belong
+  # to the preface and body, which have running heads.
   def body_start(body)
-    breaks = body.xpath("w:p/w:pPr/w:sectPr")
+    breaks = body.xpath("(w:p/w:pPr/w:sectPr)[position() <= 4]")
     expect(breaks.xpath("w:headerReference | w:footerReference")).to be_empty
     expect(body.xpath(".//w:br[@w:type='page']")).to be_empty
-    first = "(w:p[w:pPr/w:sectPr])[last()]/following-sibling::*[1]"
+    first = "(w:p[w:pPr/w:sectPr])[4]/following-sibling::*[1]"
     body.xpath("#{first}/w:r/w:t").text
   end
 

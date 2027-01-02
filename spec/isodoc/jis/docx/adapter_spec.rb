@@ -1,9 +1,13 @@
 # frozen_string_literal: true
 
 require "spec_helper"
+require "metanorma/jis"
+require "nokogiri"
 require "tmpdir"
 require "uniword"
+require "zip"
 
+# rubocop:disable-next RSpec/MultipleDescribes
 RSpec.describe "JIS DOCX preface", type: :feature do
   let(:xml) do
     <<~XML
@@ -39,11 +43,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       .to_h { |style| [style.styleId, style.name.val] }
   end
 
-  let(:rendered_paragraphs) do
-    document.body.paragraphs.map do |para|
-      [para.text, styles.fetch(para.style.value)]
-    end
-  end
+  let(:rendered_paragraphs) { styled(document.body.paragraphs) }
 
   let(:expected) do
     [
@@ -54,9 +54,23 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       %w[改正の経緯 まえがき段落],
       ["目　次", "目次見出し"],
       %w[ページ 目次ページ],
+      :section_break,
       ["1 適用範囲", "序文"],
       %w[本文 段落],
     ]
+  end
+
+  # An empty, unstyled paragraph carries each section break.
+  def styled(paragraphs)
+    paragraphs.map do |para|
+      next :section_break if section_break?(para)
+
+      [para.text, styles.fetch(para.style.value)]
+    end
+  end
+
+  def section_break?(para)
+    para.text.empty? && !para.properties&.section_properties.nil?
   end
 
   it "styles the boilerplate, foreword and contents before clause 1" do
@@ -84,9 +98,12 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       .convert("test", semantic, true)
   end
 
+  # Each of the four cover faces closes its own section. A later break
+  # separates the preface from the body.
   def body_paragraphs
     paragraphs = document.body.paragraphs
-    cover_end = paragraphs.rindex { |p| p.properties&.section_properties }
+    breaks = paragraphs.select { |para| section_break?(para) }
+    cover_end = paragraphs.index { |para| para.equal?(breaks.fetch(3)) }
     paragraphs.drop(cover_end + 1)
   end
 
@@ -95,7 +112,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
   end
 
   def styled_body
-    body_paragraphs.map { |p| [p.text, styles.fetch(p.style.value)] }
+    styled(body_paragraphs)
   end
 
   context "with an executive summary" do
@@ -171,7 +188,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       expect(rendered_paragraphs).to eq(
         [["IMPORTANT　Direct", "注記１（番号付き）"], %w[まえがき まえがき見出し],
          %w[Intro まえがき段落], ["IMPORTANT　Foreword", "注記１（番号付き）"],
-         ["IMPORTANT　Body", "注記１（番号付き）"]],
+         :section_break, ["IMPORTANT　Body", "注記１（番号付き）"]],
       )
     end
   end
@@ -184,7 +201,7 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     it "uses the body quote style in both positions" do
       expect(rendered_paragraphs).to eq(
         [%w[Direct Quote], %w[まえがき まえがき見出し], %w[Intro まえがき段落],
-         %w[Foreword Quote], %w[Body Quote]],
+         %w[Foreword Quote], :section_break, %w[Body Quote]],
       )
     end
   end
@@ -282,6 +299,24 @@ RSpec.describe "JIS DOCX preface", type: :feature do
     end
   end
 
+  context "when a preface block has no display order" do
+    let(:xml) do
+      <<~XML
+        <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+          <preface>
+            <p displayorder="2">Before</p>
+            <sourcecode><body>code</body></sourcecode>
+            <p displayorder="1">After</p>
+          </preface>
+        </jis-standard>
+      XML
+    end
+
+    it "keeps all blocks in XML order" do
+      expect(document.body.paragraphs.map(&:text)).to eq(%w[Before code After])
+    end
+  end
+
   context "with an amendment foreword" do
     let(:xml) do
       presentation(<<~ADOC)
@@ -321,5 +356,58 @@ RSpec.describe "JIS DOCX preface", type: :feature do
       expect(body_texts.each_cons(3).to_a)
         .to include(["sub text", "Custom preface", "custom text"])
     end
+  end
+end
+
+# rubocop:disable-next RSpec/SpecFilePathFormat
+RSpec.describe Metanorma::Jis::Docx::Adapter do
+  let(:parts) do
+    fixture = File.expand_path("../../../fixtures/jis_jdt2026_blocks.xml",
+                               __dir__)
+    Dir.mktmpdir do |dir|
+      path = File.join(dir, "blocks.docx")
+      described_class.new.convert(fixture, path)
+      Zip::File.open(path) do |zip|
+        %w[document styles].map do |part|
+          Nokogiri::XML(zip.read("word/#{part}.xml"))
+        end
+      end
+    end
+  end
+  let(:body) { parts.first.at_xpath("//w:body") }
+  let(:styles) { parts.last }
+
+  let(:expected_paragraphs) do
+    [
+      ["寸法", "くくり見出し"],
+      ["記号の意味は，次のとおりとする。", "字下げなし段落"],
+      ["\u00A0", "レイアウト調整用"],
+    ]
+  end
+
+  let(:expected_rows) do
+    [
+      [["r", "定義リスト"], ["半径", "定義リスト"]],
+      [["d", "定義リスト"], ["直径", "定義リスト"]],
+    ]
+  end
+
+  def styled_text(paragraph)
+    id = paragraph.at_xpath("w:pPr/w:pStyle/@w:val").value
+    name = styles.at_xpath("//w:style[@w:styleId='#{id}']/w:name/@w:val")
+    [paragraph.text, name.value]
+  end
+
+  def definition_rows
+    body.xpath("w:tbl/w:tr").map do |row|
+      row.xpath("w:tc").map { |cell| styled_text(cell.at_xpath("w:p")) }
+    end
+  end
+
+  it "writes the JDT2026 blocks and their styles", :aggregate_failures do
+    expect(body.xpath("w:p | w:tbl").map(&:name)).to eq(%w[p p p tbl])
+    expect(body.xpath("w:p").map { |p| styled_text(p) })
+      .to eq(expected_paragraphs)
+    expect(definition_rows).to eq(expected_rows)
   end
 end

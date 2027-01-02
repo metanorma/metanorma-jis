@@ -120,7 +120,8 @@ lib/metanorma/jis/docx/                        # DOCX Adapter (Layer 3)
   errors.rb                                    # typed errors
 
 data/jis/                                      # runtime assets
-  template.docx                                # JDT2019 body template
+  template.docx                                # JDT2019 preface and body
+  sections.zip                                 # JDT2019 commentary and index
   style_mapping.yml                            # semantic key → styleId
   doctype_overrides.yml                        # doctype → section routing
   document_properties.yml                      # docProps metadata
@@ -169,7 +170,16 @@ $ bundle exec ruby scripts/import_jdt2019_template.rb
 The importer changes only the main document content type in
 `[Content_Types].xml` from a Word template to a Word document. It preserves
 the styles, document defaults, numbering, and sample body. The DOCX adapter
-clears the sample body in memory before rendering each document.
+retains both section layouts when it clears the sample body.
+
+To rebuild `data/jis/sections.zip`, run the section importer. It extracts
+the opening section and its referenced headers and footers from the
+JDT2019 commentary and index templates.
+
+[source,console]
+----
+$ bundle exec ruby scripts/import_jdt2019_sections.rb
+----
 
 To rebuild the four DOCX cover layouts in `data/jis/covers/` from the
 JDT2019 `JDT_表紙_*.dotx` files, run

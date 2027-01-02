@@ -212,9 +212,9 @@ module Metanorma
             return [] unless node
             return node if node.is_a?(Array)
             return content_in_order(node) if node.element_order
-            return Array(node.paragraphs) if node.respond_to?(:paragraphs)
+            return Array(node.p) if node.is_a?(Lists::DdElement)
 
-            Array(node.p)
+            Array(node.paragraphs)
           end
 
           def content_in_order(node)

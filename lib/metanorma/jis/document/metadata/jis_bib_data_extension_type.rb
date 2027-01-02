@@ -15,10 +15,6 @@ module Metanorma
         # Name, address and phone, or the plain text of the :drafter:
         # document attribute.
         attribute :drafter, [JisDrafter, :string], collection: true
-        # Nested XML serialization skips union collections. Map both
-        # forms through a single element type and keep the public values.
-        attribute :drafter_elements, JisDrafter, collection: true,
-                                                 initialize_empty: false
         attribute :patent, JisPatent, collection: true
         attribute :parts, JisParts
         attribute :classification, :string
@@ -26,10 +22,12 @@ module Metanorma
         attribute :investigative_committee_chair, :string
         attribute :same_year_revision, :boolean
 
+        # Lutaml omits nested union collections when writing bibdata XML.
+        # Only XML needs the typed view of the public drafter collection.
+        attribute :drafter_elements, JisDrafter, collection: true
+        fields = attributes.keys - [:drafter_elements]
         key_value do
-          JisBibDataExtensionType.attributes.each_key do |field|
-            map field.to_s, to: field unless field == :drafter_elements
-          end
+          fields.each { |field| map field.to_s, to: field }
         end
 
         xml do
@@ -68,17 +66,11 @@ module Metanorma
         end
 
         def drafter_elements
-          Array(drafter).map do |value|
-            value.is_a?(String) ? JisDrafter.new(text: value) : value
-          end
+          @drafter&.map { |value| JisDrafter.cast(value) }
         end
 
         def drafter_elements=(values)
-          return if values.nil?
-
-          self.drafter = Array(values).map do |entry|
-            entry.text || entry
-          end
+          self.drafter = values.map(&:value) if values
         end
 
         private

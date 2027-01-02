@@ -26,12 +26,12 @@ module Metanorma
           model = parse_xml(xml_input)
           route = select_template(model.cover)
           doc = create_document
-          template_section = doc.model.body.section_properties
-          visit_root(model, doc, route)
+          # Read the template's section layouts before clearing its body.
+          sections = SectionManager.new(doc, cover: model.cover)
+          Uniword::Builder::DocumentBuilder.clear_body_content(doc.model.body)
+          visit_root(model, doc, route, sections)
+          sections.finish
           save_document(doc.model, output_path)
-        ensure
-          # The cached template is reused on the next conversion.
-          doc.model.body.section_properties = template_section if doc
         end
 
         private
@@ -45,9 +45,8 @@ module Metanorma
           end
           return route unless @route_amendments
 
-          path = cover&.amendment? ? route.body : StyleMapping.template_path
-          @template_root = nil if @template_path != path
-          @template_path = path
+          @template_path =
+            cover&.amendment? ? route.body : StyleMapping.template_path
           route
         end
 
@@ -66,8 +65,7 @@ module Metanorma
         end
 
         def create_document
-          root = @template_root ||= load_template
-          Uniword::Builder::DocumentBuilder.clear_body_content(root.body)
+          root = load_template
           Uniword::Builder::DocumentBuilder.new(root, allocator: root.allocator)
         end
 
@@ -76,57 +74,63 @@ module Metanorma
             raise Errors::MissingTemplateError,
                   "template not found at #{@template_path.inspect}"
           end
+          # Section parts and document properties belong to one conversion.
           Uniword.load(@template_path).tap do |template|
             @resolver = resolver.for_template(template)
           end
         end
 
-        def visit_root(model, doc, route)
-          CoverRenderer.new(@resolver).render(
-            model.cover, doc, route, boilerplate: model.boilerplate
-          )
-          render_body(model, doc)
-        end
-
-        def render_body(model, doc)
-          sections = SectionManager.new(doc)
+        def visit_root(model, doc, route, sections)
+          render_cover(model, doc, route)
           walker = Walker.new(doc: doc, resolver: @resolver,
                               language: model.cover&.language,
                               section_manager: sections)
-          walk_preface(model, walker, doc)
-          render_amendment_opening(model.cover, doc) if model.cover&.amendment?
-          walk_sections(model, walker)
-          sections.finish
+          walk_preface(model, walker, doc, sections)
+          walk_body(model, doc, walker, sections)
+          walk_group(model.commentary_sections, :commentary, walker, sections)
+          walk_group(model.index_sections, :index, walker, sections)
         end
 
-        def render_amendment_opening(cover, doc)
-          opening = Renderers::AmendmentOpeningRenderer.new(
-            doc: doc, resolver: @resolver,
+        # The JDT cover layout brings its own section breaks.
+        def render_cover(model, doc, route)
+          return unless route
+
+          CoverRenderer.new(@resolver).render(
+            model.cover, doc, route, boilerplate: model.boilerplate
           )
-          opening.render(cover)
         end
 
-        def walk_sections(model, walker)
-          walk_sections_container(model, walker)
-          walk_annexes(model, walker)
-        end
+        def walk_preface(model, walker, doc, sections)
+          return unless model.front_matter?
 
-        def walk_preface(model, walker, doc)
-          renderer = Renderers::PrefaceRenderer.new(
+          sections.start(:preface)
+          Renderers::PrefaceRenderer.new(
             doc: doc, resolver: @resolver, registry: walker.registry,
-          )
-          renderer.render(model)
+          ).render(model)
+          # PrefaceRenderer leaves a root-level introduction to the caller.
+          walker.walk(model.introduction) unless model.preface&.introduction
         end
 
-        def walk_sections_container(model, walker)
-          sections = model.sections
-          return unless sections
+        def walk_group(nodes, layout, walker, sections)
+          return if nodes.empty?
 
-          walker.walk(sections)
+          sections.start(layout)
+          nodes.each { |node| walker.walk(node) }
         end
 
-        def walk_annexes(model, walker)
-          Array(model.annex).each { |annex| walker.walk(annex) }
+        def walk_body(model, doc, walker, sections)
+          nodes = model.body_nodes
+          amendment = model.cover&.amendment?
+          return if nodes.empty? && !amendment
+
+          sections.start(:body)
+          render_amendment(model.cover, doc) if amendment
+          nodes.each { |node| walker.walk(node) }
+        end
+
+        def render_amendment(cover, doc)
+          Renderers::AmendmentOpeningRenderer.new(doc: doc, resolver: @resolver)
+            .render(cover)
         end
 
         def save_document(model, output_path)

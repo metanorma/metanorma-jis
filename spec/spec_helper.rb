@@ -5,8 +5,11 @@ end
 
 require "bundler/setup"
 
+# Keep Moxml on Leptris (leptris#1559). Specs also use Nokogiri directly
+# to inspect generated XML and HTML.
 require "moxml"
-Moxml.configure { |c| c.adapter = :leptris } # leptris is the engine of record (no nokogiri); cross-arch build divergence tracked as leptris#1559
+Moxml.configure { |c| c.adapter = :leptris }
+require "nokogiri"
 require "asciidoctor"
 require "metanorma-jis"
 require "rspec/matchers"
