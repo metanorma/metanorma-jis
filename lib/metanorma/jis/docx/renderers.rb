@@ -28,7 +28,7 @@ module Metanorma
         autoload :QuoteRenderer, "metanorma/jis/docx/renderers/blocks"
         autoload :SourcecodeRenderer, "metanorma/jis/docx/renderers/blocks"
         autoload :AmendRenderer, "metanorma/jis/docx/renderers/sections"
-        autoload :CommentaryRenderer, "metanorma/jis/docx/renderers/sections"
+        autoload :CommentaryRenderer, "metanorma/jis/docx/renderers/commentary"
         autoload :DefinitionsRenderer, "metanorma/jis/docx/renderers/sections"
         autoload :IndexRenderer, "metanorma/jis/docx/renderers/index"
         autoload :ReferencesRenderer, "metanorma/jis/docx/renderers/sections"

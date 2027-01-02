@@ -8,11 +8,17 @@ require "metanorma/document"
 RSpec.describe Metanorma::Jis::Docx::Renderers::NoteRenderer do
   let(:doc) { Uniword::Builder::DocumentBuilder.new }
   let(:resolver) { Metanorma::Jis::Docx::StyleResolver.new }
+  let(:note_block) { note_from_hash("Note body text") }
 
-  let(:note_block) do
+  def note_from_hash(*paragraphs)
     Metanorma::Document::Components::Blocks::NoteBlock.from_hash(
-      "content" => [{ "text" => ["Note body text"] }],
+      "content" => paragraphs.map { |text| { "text" => [text] } },
     )
+  end
+
+  it "deserializes successive note paragraphs in order" do
+    note = note_from_hash("First", "Second")
+    expect(note.content.map(&:text)).to eq([["First"], ["Second"]])
   end
 
   it "renders the note with its content paragraphs" do

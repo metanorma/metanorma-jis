@@ -64,7 +64,6 @@ RSpec.describe Metanorma::Jis::Docx::Adapter, "#convert" do
 
   it "matches the commentary clause heading style" do
     expected = reference_styles(template_structure("JDT_解説"), /制定の趣旨\z/)
-    pending "c7: implement commentary"
     expect(modified.paragraph_styles(*expected.keys)).to eq(expected)
   end
 

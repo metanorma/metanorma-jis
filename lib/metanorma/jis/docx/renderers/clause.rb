@@ -17,7 +17,10 @@ module Metanorma
 
           def render_title(node, level)
             title = node.fmt_title || node.title
-            doc << paragraph(title, heading_style(level)) if title
+            return unless title
+
+            heading = paragraph(title, heading_style(level))
+            doc << heading unless heading.model.text.empty?
           end
 
           def render_children(node, level)

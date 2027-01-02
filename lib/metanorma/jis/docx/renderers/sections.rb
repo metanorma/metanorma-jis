@@ -131,15 +131,6 @@ module Metanorma
           def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
         end
 
-        class CommentaryRenderer
-          include Base
-          def render(node)
-            title = build_paragraph("解説", style: heading_style_id(1))
-            doc << title
-          end
-          def heading_style_id(level) = resolver.lookup("heading#{level}".to_sym) || "afffff4"
-        end
-
         class AmendRenderer
           include Base
           def render(node)
