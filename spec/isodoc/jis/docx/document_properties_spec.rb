@@ -29,7 +29,19 @@ RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
   let(:amendment) do
     xml = File.read(File.expand_path("../../../fixtures/jis_amendment.xml",
                                      __dir__))
+    # Leave the amendment number only on the structured project number.
+    xml.sub!("/AMD 1:2026", "")
     Metanorma::Jis::Docx::Model::Root.from_xml(xml).cover
+  end
+
+  let(:undated_update) do
+    cover_for("amendment", <<~XML)
+      <docidentifier type="JIS">X 0001:2020/AMD 1:2026</docidentifier>
+      <copyright><from>2026</from></copyright>
+      <relation type="updates">
+        <bibitem><docidentifier type="JIS">JIS X 0001</docidentifier></bibitem>
+      </relation>
+    XML
   end
 
   it "reads the main titles and publication metadata" do
@@ -59,6 +71,14 @@ RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
       .to eq(expected_properties("1", "X 0000", "2026"))
   end
 
+  it "omits the English language suffix from the dated standard number" do
+    cover = cover_for("japanese-industrial-standard", <<~XML)
+      <docidentifier type="JIS">Z 1000-1:2000(E)</docidentifier>
+    XML
+    expect(described_class.new(cover).to_a)
+      .to eq(expected_properties("1", "Z 1000-1", "2000"))
+  end
+
   it "uses the updated standard's year and the structured amendment number" do
     expect(described_class.new(amendment).to_a)
       .to eq(expected_properties("2", "X 0001", "2020", "1"))
@@ -70,6 +90,11 @@ RSpec.describe IsoDoc::Jis::Docx::DocumentProperties do
     XML
     expect(described_class.new(cover).to_a)
       .to eq(expected_properties("2", "X 1000-1", "2020", "12"))
+  end
+
+  it "recovers the base year from the amendment ID for an undated update" do
+    expect(described_class.new(undated_update).to_a)
+      .to eq(expected_properties("2", "X 0001", "2020", "1"))
   end
 
   { "technical-report" => %w[TR 3],

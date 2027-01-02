@@ -251,8 +251,8 @@ module Metanorma
           def parent_docidentifier
             return @parent_docidentifier if @parent_docidentifier
 
-            parent = updated_standard&.docidentifier || amendment_part(:base)
-            parent&.sub(/\AJIS\s+/, "")
+            parent = updated_standard&.docidentifier
+            dated_parent(parent&.sub(/\AJIS\s+/, ""))
           end
 
           def amendment_number
@@ -317,6 +317,14 @@ module Metanorma
 
           def updated_standard
             relations.find { |relation| relation.type == "updates" }&.bibitem
+          end
+
+          # An undated updates relation can omit the base standard's year.
+          def dated_parent(parent)
+            base = amendment_part(:base)&.sub(/\AJIS\s+/, "")
+            return base unless parent
+
+            base&.start_with?("#{parent}:", "#{parent}：") ? base : parent
           end
 
           # AsciiDoc :updates: can supply the base only in the amendment ID.
