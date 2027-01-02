@@ -161,6 +161,85 @@ RSpec.describe "JDT2019 DOCX index", type: :feature do
       end
     end
 
+    context "with an index page range" do
+      let(:source) do
+        presentation_index(<<~ADOC)
+          index-range:rng[((Ranged term))] start
+
+          == B
+
+          middle
+
+          == C
+
+          end [[rng]]here
+        ADOC
+      end
+
+      it "links both endpoints with an en dash", :aggregate_failures do
+        bookmarks = body.xpath(".//w:bookmarkStart").map { |b| b["w:name"] }
+        fields = body.xpath("w:p/w:fldSimple").map { |f| f["w:instr"].split }
+        expect(bookmarks).to match([a_kind_of(String), "rng"])
+        expect(fields).to eq(bookmarks.map { |name| ["PAGEREF", name] })
+        expect(entry_lines).to eq(["Ranged term\tPAGEREF–PAGEREF"])
+      end
+    end
+
+    context "with a nested range and an unrendered endpoint" do
+      let(:source) do
+        <<~XML
+          <jis-standard xmlns="https://www.metanorma.org/ns/jis" type="presentation">
+            <sections><clause><p>
+              <bookmark id="first"/>A<bookmark id="last"/>B<bookmark id="next"/>C
+            </p></clause></sections>
+            <indexsect><ul><li>Parent<ul>
+              <li>Child, <xref target="first" to="last"/>, <xref target="next" to="missing"/></li>
+            </ul></li></ul></indexsect>
+          </jis-standard>
+        XML
+      end
+
+      it "keeps the range and the next start without a dangling field",
+         :aggregate_failures do
+        fields = body.xpath("w:p/w:fldSimple").map do |f|
+          f["w:instr"].split.last
+        end
+        expect(fields).to eq(%w[first last next])
+        expect(entry_lines).to eq(["Parent", "Child\tPAGEREF–PAGEREF, PAGEREF"])
+      end
+    end
+
+    context "with nested Japanese and Latin entries" do
+      let(:source) do
+        presentation_index(<<~ADOC)
+          本文 (((圧力,絶対圧力))) (((圧力,ゲージ圧力,詳細))) (((Pressure,absolute,detail)))
+        ADOC
+      end
+
+      def style_indent(para)
+        id = para.at_xpath("w:pPr/w:pStyle")["w:val"]
+        path = "//w:style[@w:styleId='#{id}']/w:pPr/w:ind"
+        package.fetch("styles").at_xpath(path)["w:left"].to_i
+      end
+
+      def indent_offsets
+        styled_paragraphs.filter_map do |para, name|
+          next unless name.start_with?("索引用語")
+
+          base = style_indent(para)
+          left = para.at_xpath("w:pPr/w:ind")&.[]("w:left")
+          [para.xpath("w:r/w:t").map(&:text).join, (left || base).to_i - base]
+        end.to_h
+      end
+
+      it "adds each level of indentation to the term style's left indent" do
+        expect(indent_offsets).to eq(
+          "圧力" => 0, "ゲージ圧力" => 360, "詳細" => 720, "絶対圧力" => 360,
+          "Pressure" => 0, "absolute" => 360, "detail" => 720
+        )
+      end
+    end
+
     context "with secondary and tertiary terms" do
       let(:source) do
         presentation_index(<<~ADOC)

@@ -55,9 +55,9 @@ module Metanorma
           # The semx copy of a page xref displays a clause label. Word
           # calculates the page number from its target instead.
           def entry(item)
-            refs = item.semx.flat_map(&:fmt_xref)
-            targets = (refs.empty? ? item.xref : refs).map(&:target)
-            targets.select! { |target| bookmark_names.include?(target) }
+            targets = item.page_targets.select do |range|
+              bookmark_names.include?(range.first)
+            end
             children = item.unordered_lists.flat_map(&:listitem)
             Entry.new(term_content(item), targets, children)
           end
@@ -70,21 +70,22 @@ module Metanorma
               .flat_map(&:bookmark_starts).to_set(&:name)
           end
 
-          # Each page xref has its own leading separator. Leave commas in
-          # the headword and before a following see-also label intact.
+          # Strip the separator only from the text directly before a page
+          # reference. Its semx copy must not strip a second comma.
           def term_content(item)
-            item.each_mixed_content.with_object([]) do |part, term|
-              next if part.is_a?(Inline::FmtNameElement)
-              next if part.is_a?(Lists::UnorderedList)
+            parts = item.each_mixed_content.to_a
+            parts.each_with_index.filter_map do |part, index|
+              next if non_term?(part)
+              next part unless part.is_a?(String)
+              next part unless page_reference?(parts[index + 1])
 
-              if page_reference?(part)
-                next unless term.last.is_a?(String)
-
-                term[-1] = term.last.sub(/[,，][[:space:]]*\z/, "")
-              else
-                term << part
-              end
+              part.sub(/[,，][[:space:]]*\z/, "")
             end
+          end
+
+          def non_term?(part)
+            part.is_a?(Inline::FmtNameElement) ||
+              part.is_a?(Lists::UnorderedList) || page_reference?(part)
           end
 
           def page_reference?(part)
@@ -117,17 +118,37 @@ module Metanorma
 
           def entry_paragraph(entry, style, depth)
             para = paragraph(entry.term, style)
-            para.indent(left: depth * 360) if depth.positive?
+            if depth.positive?
+              para.indent(left: base_indent(style) + (depth * 360))
+            end
             page_references(para, entry.targets) if entry.targets.any?
             para
           end
 
+          # Direct indentation replaces the style's left indent in Word.
+          def base_indent(style)
+            @base_indents ||= {}
+            @base_indents[style] ||= begin
+              id = resolver.paragraph_style(style)
+              properties = doc.model.styles_configuration.style_by_id(id)&.pPr
+              properties&.indentation&.left.to_i
+            end
+          end
+
           def page_references(para, targets)
             para << Wml::Run.new(tab: Wml::Tab.new)
-            targets.each_with_index do |target, index|
+            targets.each_with_index do |(start, finish), index|
               para << ", " unless index.zero?
-              para << Wml::SimpleField.new(instr: " PAGEREF #{target} ")
+              para << page_field(start)
+              next unless bookmark_names.include?(finish)
+
+              para << "–"
+              para << page_field(finish)
             end
+          end
+
+          def page_field(target)
+            Wml::SimpleField.new(instr: " PAGEREF #{target} ")
           end
         end
       end
