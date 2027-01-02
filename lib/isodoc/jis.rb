@@ -3,6 +3,7 @@ require "metanorma-iso"
 
 module IsoDoc
   module Jis
+    autoload :Docx, "isodoc/jis/docx"
     autoload :BaseConvert, "isodoc/jis/base_convert"
     autoload :XrefHost, "isodoc/jis/xref_host"
     autoload :PdfConvert, "isodoc/jis/pdf_convert"

@@ -28,12 +28,18 @@ module Metanorma
             end
           end
 
-          # `<doctype>` entry inside `<bibdata>/<ext>`. The presentation step
-          # adds a localized label (`language="ja"`) next to the doctype code.
-          class DoctypeEntry < Lutaml::Model::Serializable
+          # Presentation XML adds localized labels alongside metadata codes.
+          class CodeEntry < Lutaml::Model::Serializable
             attribute :language, :string
             attribute :value, :string
 
+            def self.code(entries)
+              entry = entries.find { |e| e.language.to_s.empty? }
+              (entry || entries.first)&.value
+            end
+          end
+
+          class DoctypeEntry < CodeEntry
             xml do
               element "doctype"
               namespace Namespace
@@ -42,13 +48,57 @@ module Metanorma
             end
           end
 
+          class EditionEntry < CodeEntry
+            xml do
+              element "edition"
+              namespace Namespace
+              map_attribute "language", to: :language
+              map_content to: :value
+            end
+          end
+
+          class StageEntry < CodeEntry
+            xml do
+              element "stage"
+              namespace Namespace
+              map_attribute "language", to: :language
+              map_content to: :value
+            end
+          end
+
+          class Status < Lutaml::Model::Serializable
+            attribute :stages, StageEntry, collection: true
+
+            xml do
+              element "status"
+              namespace Namespace
+              map_element "stage", to: :stages
+            end
+          end
+
+          class Copyright < Lutaml::Model::Serializable
+            attribute :from, :string
+
+            xml do
+              element "copyright"
+              namespace Namespace
+              map_element "from", to: :from
+            end
+          end
+
           class ProjectNumber < Lutaml::Model::Serializable
             attribute :amendment, :string
+            attribute :corrigendum, :string
+
+            def amendment_number
+              corrigendum || amendment
+            end
 
             xml do
               element "project-number"
               namespace Namespace
               map_attribute "amendment", to: :amendment
+              map_attribute "corrigendum", to: :corrigendum
             end
           end
 
@@ -133,9 +183,7 @@ module Metanorma
             # The unlocalized entry is the doctype code; fall back to the
             # first entry when every one carries a language.
             def doctype
-              entry = doctype_entries.find { |e| e.language.to_s.empty? } ||
-                doctype_entries.first
-              entry&.value
+              DoctypeEntry.code(doctype_entries)
             end
 
             xml do
@@ -167,6 +215,11 @@ module Metanorma
           attribute :docnumber, :string
           attribute :language, :string
           attribute :year, :string
+          attribute :copyright, Copyright
+          attribute :edition, :string
+          attribute :editions, EditionEntry, collection: true
+          attribute :status, Status
+          attribute :stage, :string
           attribute :committee, :string
           attribute :titles, Title, collection: true
           attribute :title_ja, :string
@@ -184,6 +237,18 @@ module Metanorma
           def docidentifier
             @docidentifier ||
               DocidentifierEntry.preferred(docidentifier_entries)
+          end
+
+          def year
+            @year || copyright&.from
+          end
+
+          def edition
+            @edition || EditionEntry.code(editions)
+          end
+
+          def stage
+            @stage || StageEntry.code(Array(status&.stages))
           end
 
           def title_ja(formatted: false)
@@ -213,14 +278,14 @@ module Metanorma
           def parent_docidentifier
             return @parent_docidentifier if @parent_docidentifier
 
-            parent = updated_standard&.docidentifier ||
-              amendment_base_identifier
-            parent&.sub(/\AJIS\s+/, "")
+            parent = updated_standard&.docidentifier
+            dated_parent(parent&.sub(/\AJIS\s+/, ""))
           end
 
           def amendment_number
-            identifier = ext&.structuredidentifier
-            @amendment_number || identifier&.project_number&.amendment
+            project = ext&.structuredidentifier&.project_number
+            @amendment_number || project&.amendment_number ||
+              amendment_part(:number)
           end
 
           def valid_doctype?
@@ -260,6 +325,9 @@ module Metanorma
             map_element "relation", to: :relations
             map_element "docidentifier", to: :docidentifier_entries
             map_element "docnumber", to: :docnumber
+            map_element "copyright", to: :copyright
+            map_element "edition", to: :editions
+            map_element "status", to: :status
             map_element "language", to: :language
           end
 
@@ -279,9 +347,18 @@ module Metanorma
             relations.find { |relation| relation.type == "updates" }&.bibitem
           end
 
+          # An undated updates relation can omit the base standard's year.
+          def dated_parent(parent)
+            base = amendment_part(:base)&.sub(/\AJIS\s+/, "")
+            return base unless parent
+
+            base&.start_with?("#{parent}:", "#{parent}：") ? base : parent
+          end
+
           # AsciiDoc :updates: can supply the base only in the amendment ID.
-          def amendment_base_identifier
-            docidentifier&.slice(%r{\A(.+)/AMD\s+}i, 1)
+          def amendment_part(key)
+            pattern = %r{\A(?<base>.+)/(?:AMD|COR)\s+(?<number>\d+)}i
+            docidentifier&.slice(pattern, key)
           end
 
           def adoption_relations

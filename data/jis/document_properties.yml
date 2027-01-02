@@ -1,15 +1,22 @@
 # JIS document properties — populates docProps/custom.xml in the rendered DOCX.
 #
-# Single source of truth for JIS-specific document property values that
-# the PackageBuilder writes into docProps/core.xml, docProps/app.xml,
-# and docProps/custom.xml.
+# Template source: reference-docs/JDT2026/
+# Loaded by: IsoDoc::Jis::Docx::DocumentProperties
 #
-# Template source:  reference-docs/JDT2023/
-# Loaded by:        Metanorma::Jis::Docx::PackageBuilder (TODO 05)
-#
-# Note: data/jis/document_metadata.yml is the EXTRACTION output (raw docProps
-# captured from source DOTX). This file is the INTENTIONAL config — what
-# the Adapter writes into the rendered DOCX.
+# No bibdata source yet for 国際規格_*, IDT番号, 特許権*, 部編成有無,
+# or the まえがき flags. Omit these properties until they can be derived.
+
+document_types:
+  japanese-industrial-standard: "1"
+  amendment: "2"
+  technical-corrigendum: "2"
+  technical-report: "3"
+  technical-specification: "4"
+
+versions:
+  JIS_NewTemplateVer: JDT2026
+  JIS_NewWordVer: Word2019
+  JIS_mode: "1"
 
 # JIS document types and their abbreviation as printed on the cover.
 doctype_abbreviations:
@@ -20,7 +27,6 @@ doctype_abbreviations:
   technical-corrigendum: 追補
 
 # JIS stage codes (subset of ISO stage codes used by JSA).
-# DocumentProperties.release_version buckets via `stage / 10 * 10`.
 stage_abbreviations:
   0: PWI
   10: NP
@@ -45,8 +51,7 @@ publisher:
   name_ja: 日本規格協会
   name_en: Japanese Standards Association
 
-# Document property template — the PackageBuilder fills these into
-# docProps/core.xml and docProps/custom.xml.
+# Core document property defaults.
 core_properties_template:
   creator: 日本規格協会
   description: ""
